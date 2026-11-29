@@ -67,10 +67,13 @@ docs/                     # アーキテクチャ正本（overview.md）と設�
 
 - **Build command**: `pnpm build`
 - **Deploy command（本番 `main`）**: `pnpm exec wrangler deploy`
-- **Non-production branch deploy command（PR プレビュー）**: `pnpm exec wrangler preview`
 - **Build variable**: `SITE_URL`（本番 URL を指定。未設定時は `https://e2e-zero-to-hero.rymetry.workers.dev`）
+- **API トークン**: この Worker 専用のビルドトークンを使い、他のプロジェクトと共有しない。
+- **プレビューブランチのビルド**: 無効
 
-PR プレビュー環境は `WORKERS_CI` / `WORKERS_CI_BRANCH` および `public/_headers` の 3 層で `noindex` 保護されます。
+プレビューのビルドは、依存のインストールスクリプトとビルドを、デプロイ用の API トークンがある Cloudflare 側の環境で実行します。`dependabot/*` ブランチだけを除外する設定は、2026-11-30 時点の Workers Builds の画面に見当たらなかったため、無効にしています（testing-sandbox と同じ判断）。
+
+再び有効にする場合は、「プレビューのベース」で「プレビューブランチのビルド」をオンにし、ビルドコマンドに `pnpm build`、プレビューコマンドに `pnpm exec wrangler preview` を設定します。その前に、`dependabot/*` を除外できるかを確認してください。有効にしたプレビュー環境は、`WORKERS_CI` / `WORKERS_CI_BRANCH` および `public/_headers` の 3 層で `noindex` 保護されます。
 
 ## リリース追従
 
