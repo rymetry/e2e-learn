@@ -37,7 +37,7 @@ const appDir = process.env.APP_DIR;
 
 const app = appDir
   ? {
-      url: process.env.APP_URL ?? 'http://localhost:3000',
+      url: 'http://localhost:3000',
       command: {
         executable: 'npm',
         args: ['run', 'dev'],
@@ -88,7 +88,7 @@ test('Testing Sandbox が開ける', async ({ app, screen }) => {
 npx e2e run tests/smoke.e2e.ts
 ```
 
-ステップ 2 でローカルの Testing Sandbox を準備した場合は、`APP_DIR` を付けて実行するとローカル起動まで確認できます（付けないと公開練習用アプリへ接続します）。この設定は `APP_URL` を `APP_DIR` より優先するため、以前 `APP_URL` を設定した場合は `unset APP_URL` してから実行してください（残っていると Sandbox を起動せず、そのサイトに接続したまま成功することがあります）。
+ステップ 2 でローカルの Testing Sandbox を準備した場合は、`APP_DIR` を付けて実行するとローカル起動まで確認できます（付けないと公開練習用アプリへ接続します）。
 
 ```bash title="ターミナル（ローカルの Testing Sandbox を使う場合）"
 APP_DIR=../testing-sandbox npx e2e run tests/smoke.e2e.ts
