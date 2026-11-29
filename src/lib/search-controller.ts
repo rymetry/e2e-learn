@@ -5,7 +5,7 @@ export interface PagefindResultData {
 }
 
 export interface PagefindModule {
-  init?: () => Promise<void>;
+  preload?: (query: string) => Promise<void>;
   destroy?: () => Promise<void>;
   search: (query: string) => Promise<{
     results: Array<{ data: () => Promise<PagefindResultData> }>;
@@ -182,8 +182,12 @@ export function createSearchController(
     pagefindPromise = (async () => {
       try {
         const mod = await loadPagefind();
-        if (typeof mod.init === 'function') {
-          await mod.init();
+        try {
+          // Pagefind の init() はメタ情報の取得完了を待たない。空の語で索引の準備だけを待つ。
+          await mod.preload?.('');
+        } catch (error) {
+          await mod.destroy?.();
+          throw error;
         }
         pagefind = mod;
         return mod;
@@ -225,11 +229,8 @@ export function createSearchController(
       topItems = response.results.slice(0, maxResults);
     } catch {
       if (currentSeq !== searchSeq) return;
-      // Pagefind はインデックス初期化の失敗をインスタンスに保持する。
-      pagefind = null;
       needsSearch = false;
       applyPlainMessage(SEARCH_MESSAGES.searchError);
-      await pf.destroy?.();
       return;
     }
 

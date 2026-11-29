@@ -70,13 +70,13 @@ describe('isImeComposing', () => {
 
 describe('createSearchController', () => {
   it('starts closed with idle guidance, caches Pagefind across searches, and ignores redundant open/close', async () => {
-    const init = vi.fn(async () => {});
+    const preload = vi.fn(async () => {});
     const search = vi.fn(async (q: string) => ({
       results: [makeHit({ url: `/q/${q}/`, meta: { title: q } })],
     }));
     const loadPagefind = vi.fn(
       async (): Promise<PagefindModule> => ({
-        init,
+        preload,
         search,
       }),
     );
@@ -106,7 +106,8 @@ describe('createSearchController', () => {
     await flushMicrotasks();
 
     expect(loadPagefind).toHaveBeenCalledTimes(1);
-    expect(init).toHaveBeenCalledTimes(1);
+    expect(preload).toHaveBeenCalledTimes(1);
+    expect(preload).toHaveBeenCalledWith('');
     expect(events).toEqual([
       {
         state: {
@@ -142,7 +143,7 @@ describe('createSearchController', () => {
 
     // Cached Pagefind instance is reused across searches without re-loading or re-initializing
     expect(loadPagefind).toHaveBeenCalledTimes(1);
-    expect(init).toHaveBeenCalledTimes(1);
+    expect(preload).toHaveBeenCalledTimes(1);
     expect(search).toHaveBeenCalledTimes(2);
 
     controller.close();
@@ -157,7 +158,7 @@ describe('createSearchController', () => {
     });
   });
 
-  it('deduplicates concurrent Pagefind loads and supports modules without init', async () => {
+  it('deduplicates concurrent Pagefind loads and supports modules without preload', async () => {
     const deferredLoad = createDeferred<PagefindModule>();
     const search = vi.fn(async () => ({
       results: [
@@ -546,14 +547,15 @@ describe('createSearchController', () => {
     expect(controller.getState().expanded).toBe(true);
   });
 
-  it('searches with a fresh instance after an index failure', async () => {
+  it('retries the next input when an older query was waiting on a failed index', async () => {
+    const metadata = createDeferred<void>();
+    const failedSearch = vi.fn(async () => ({ results: [] }));
     const destroy = vi.fn(async () => {});
     const loadPagefind = vi
       .fn<() => Promise<PagefindModule>>()
       .mockResolvedValueOnce({
-        search: async () => {
-          throw new Error('index unavailable');
-        },
+        preload: () => metadata.promise,
+        search: failedSearch,
         destroy,
       })
       .mockResolvedValue({
@@ -561,14 +563,17 @@ describe('createSearchController', () => {
       });
     const controller = createSearchController({ loadPagefind });
     controller.open();
-    controller.handleInput('locator');
+    controller.handleInput('loc');
     await vi.advanceTimersByTimeAsync(150);
+    controller.handleInput('locator');
+    metadata.reject(new Error('entry unavailable'));
+    await flushMicrotasks();
     expect(controller.getState().statusMessage).toBe(
-      EXPECTED_SEARCH_ERROR_MESSAGE,
+      EXPECTED_SEARCHING_MESSAGE,
     );
+    expect(failedSearch).not.toHaveBeenCalled();
     expect(destroy).toHaveBeenCalledTimes(1);
 
-    controller.handleInput('locator');
     await vi.advanceTimersByTimeAsync(150);
     expect(controller.getState().results).toEqual([
       { url: '/recovered/', title: '/recovered/', excerpt: '' },
@@ -689,6 +694,7 @@ describe('createSearchController', () => {
 
     // Omit isDev to verify default production behavior
     let attempt = 0;
+    const disposal = createDeferred<void>();
     const recoveredSearch = vi.fn(async () => ({
       results: [makeHit({ url: '/recovered/', meta: { title: 'Recovered' } })],
     }));
@@ -699,9 +705,10 @@ describe('createSearchController', () => {
       }
       if (attempt === 2) {
         return {
-          init: async () => {
-            throw new Error('init failed');
+          preload: async () => {
+            throw new Error('index unavailable');
           },
+          destroy: () => disposal.promise,
           search: recoveredSearch,
         };
       }
@@ -718,9 +725,13 @@ describe('createSearchController', () => {
     await flushMicrotasks();
     expect(prodLoader).toHaveBeenCalledTimes(1);
 
-    // Attempt 2: init() throws -> user-facing loadError, needsSearch cleared
+    // 失敗したインスタンスを解放してから再試行を受け付ける。
     prodController.handleInput('retry');
     await vi.advanceTimersByTimeAsync(150);
+    expect(prodController.getState().statusMessage).toBe(
+      EXPECTED_SEARCHING_MESSAGE,
+    );
+    disposal.resolve();
     await flushMicrotasks();
     expect(prodLoader).toHaveBeenCalledTimes(2);
     expect(prodController.getState().statusMessage).toBe(
