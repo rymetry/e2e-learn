@@ -173,14 +173,14 @@ Ran on: browser `chromium 159.0.8154.6` · user agent `…`
 ## Steps
 
 1. ✓ `app.open` `/` (475ms) - `tests/01-setup-and-first-run/example.e2e.ts:5`
-   - screen: 140 nodes at `https://testing-sandbox.rymetry.workers.dev/`
+   - screen: 84 nodes at `https://testing-sandbox.rymetry.workers.dev/`
 2. ✓ `expect.toBeVisible` `locator("body")` (23ms) - `tests/01-setup-and-first-run/example.e2e.ts:6`
 ```
 
 **観察ポイント**
 
 - `## Steps` にテストの 1 行ごとの結果が、ファイル名と行番号付きで並びます。
-- `screen: 140 nodes`（数値はページ内容や描画タイミングで変わります）は、開いた画面を e2e が約 140 個の部品として見ている、という意味です。[第 02 章](/chapters/02-locators/)で、この部品（ロール）がロケータの土台になります。
+- `screen: 84 nodes`（数値はページ内容や描画タイミングで変わります）は、開いた画面を e2e が約 84 個の部品として見ている、という意味です。[第 02 章](/chapters/02-locators/)で、この部品（ロール）がロケータの土台になります。
 - 通ったテストの `trace.md` が書かれているのは、config の `trace: 'on'` のおかげです。既定（`retain-on-failure`）では失敗したときだけ書かれます。
 
 ### 6. わざと失敗させる

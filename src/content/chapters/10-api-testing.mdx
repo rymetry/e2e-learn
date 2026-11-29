@@ -353,7 +353,7 @@ import { expect, test } from 'e2e';
 const API_URL = process.env.API_URL ?? 'https://testing-sandbox.rymetry.workers.dev';
 
 test('health answers without a browser', async ({ app, request }) => {
-  expect(app.baseUrl).toBeUndefined(); // エンジンなしターゲットには app.url が無い
+  expect(app.baseUrl).toBeUndefined(); // エンジンなしターゲットには app.url がない
   const response = await request.get(`${API_URL}/health`);
   expect(response).toBeOK();
   expect(await response.json()).toMatchObject({ ok: true, version: expect.any(String) });
