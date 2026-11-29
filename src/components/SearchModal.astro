@@ -336,16 +336,7 @@
     input?.setAttribute('aria-expanded', 'false');
   }
 
-  async function runSearch(query: string) {
-    const trimmed = query.trim();
-    if (!trimmed) {
-      renderPlainMessage(
-        'キーワードを入力してサイト全体を検索できます（模範解答のネタバレは検索対象外です）。',
-      );
-      return;
-    }
-
-    const currentSeq = ++searchSeq;
+  async function runSearch(query: string, currentSeq: number) {
     const pf = await ensurePagefind();
     if (currentSeq !== searchSeq) return;
 
@@ -356,13 +347,12 @@
       return;
     }
 
-    if (statusEl) statusEl.textContent = '検索中...';
-    const response = await pf.search(trimmed);
+    const response = await pf.search(query);
     if (currentSeq !== searchSeq) return;
 
     const topItems = response.results.slice(0, 10);
     if (topItems.length === 0) {
-      renderPlainMessage(`「${trimmed}」に一致するページが見つかりませんでした。`);
+      renderPlainMessage(`「${query}」に一致するページが見つかりませんでした。`);
       return;
     }
 
@@ -405,7 +395,7 @@
     }
 
     setActiveIndex(-1);
-    input?.setAttribute('aria-expanded', 'true');
+    input?.setAttribute('aria-expanded', String(!modal?.hidden));
   }
 
   if (modal && input) {
@@ -419,8 +409,18 @@
 
     input.addEventListener('input', () => {
       window.clearTimeout(debounceTimer);
+      const currentSeq = ++searchSeq;
+      const query = input.value.trim();
+      if (!query) {
+        renderPlainMessage(
+          'キーワードを入力してサイト全体を検索できます（模範解答のネタバレは検索対象外です）。',
+        );
+        return;
+      }
+
+      renderPlainMessage('検索中...');
       debounceTimer = window.setTimeout(() => {
-        void runSearch(input.value);
+        void runSearch(query, currentSeq);
       }, 150);
     });
 
@@ -454,6 +454,7 @@
     });
 
     document.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         if (modal.hidden) {
@@ -465,7 +466,6 @@
       }
 
       if (modal.hidden) return;
-      if (event.isComposing || event.keyCode === 229) return;
 
       if (event.key === 'Escape') {
         event.preventDefault();

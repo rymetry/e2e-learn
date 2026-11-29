@@ -283,8 +283,8 @@ const app = process.env.APP_DIR
 手元で `APP_DIR` を試す場合は、先に Testing Sandbox のリポジトリを clone して依存を入れておきます。
 
 ```bash
-git clone https://github.com/rymetry/testing-sandbox.git
-cd testing-sandbox && npm install
+git clone https://github.com/rymetry/testing-sandbox.git ../testing-sandbox
+npm --prefix ../testing-sandbox install
 ```
 
 `APP_DIR` で動かすと、出力の最初に `✓ target "web" command ready 3.24s` と出て、アプリのログは `.e2e/logs/app.log` に残ります。`reuseExisting: true` は「既に 3000 番で動いていればそれを使う」という意味です（CI では無視されます）。

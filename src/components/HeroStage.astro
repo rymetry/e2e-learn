@@ -25,7 +25,7 @@ interface StageMode {
 const todoAgentCode = `import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-test('adds a todo with agent', async ({ app, screen, agent }) => {
+test('adds a todo with agent', { tags: ['agent'] }, async ({ app, screen, agent }) => {
   await app.open('/todos');
   await agent.act('Add a todo named "Buy milk"');
 
@@ -301,9 +301,10 @@ test('adds a todo item', async ({ app, screen }) => {
 
   .stage-topbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: stretch;
     justify-content: space-between;
-    gap: 1rem;
+    column-gap: 1rem;
     min-height: 46px;
     background-color: var(--bg-surface);
     border-bottom: 1px solid var(--border-hairline);
@@ -353,7 +354,8 @@ test('adds a todo item', async ({ app, screen }) => {
     display: none;
     align-items: center;
     gap: 0.5rem;
-    padding-right: 1rem;
+    margin-inline-start: auto;
+    padding: 0.375rem 1rem;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     color: var(--text-muted);
