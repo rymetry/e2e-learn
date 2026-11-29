@@ -1,18 +1,38 @@
 ---
+import { Code } from 'astro-expressive-code/components';
+
+type TokenKind = 'muted' | 'primary' | 'strong' | 'accent' | 'pass' | 'agent';
+
+interface OutputToken {
+  text: string;
+  kind: TokenKind;
+}
+
+type OutputLine = OutputToken[];
+
 interface StageMode {
   id: 'locator' | 'agent' | 'replay';
   label: string;
   filename: string;
   metric: string;
-  command: string;
   code: string;
-  terminalLines: Array<{
-    text: string;
-    tone?: 'pass' | 'agent' | 'muted' | 'primary';
-  }>;
+  terminalTitle: string;
+  terminalLines: OutputLine[];
   traceTitle: string;
-  traceLines: string[];
+  traceLines: OutputLine[];
 }
+
+const todoAgentCode = `import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+test('adds a todo with agent', async ({ app, screen, agent }) => {
+  await app.open('/todos');
+  await agent.act('Add a todo named "Buy milk"');
+
+  await expect(
+    screen.getByRole('checkbox', { name: 'Buy milk' }),
+  ).toBeVisible();
+});`;
 
 const modes: StageMode[] = [
   {
@@ -20,90 +40,175 @@ const modes: StageMode[] = [
     label: 'ロケータ',
     filename: 'tests/02-locators/todo.e2e.ts',
     metric: '0 tokens',
-    command: 'npx e2e run tests/02-locators',
     code: `import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-test('Todo を追加して一覧に表示する', async ({ app, screen }) => {
+test('adds a todo item', async ({ app, screen }) => {
   await app.open('/todos');
-  await screen.getByLabel('新しいタスク').fill('デプロイ手順を確認');
-  await screen.getByRole('button', { name: '追加' }).tap();
+  await screen.getByLabel('New todo').fill('Buy milk');
+  await screen.getByRole('button', { name: 'Add' }).tap();
 
   await expect(
-    screen.getByRole('listitem', { name: 'デプロイ手順を確認' }),
+    screen.getByRole('checkbox', { name: 'Buy milk' }),
   ).toBeVisible();
 });`,
+    terminalTitle: '実行結果',
     terminalLines: [
-      { text: '$ npx e2e run tests/02-locators', tone: 'muted' },
-      { text: 'RUN  e2e v0.25.0 · targets: web', tone: 'muted' },
-      { text: ' ✓ |web| tests/02-locators/todo.e2e.ts (1 test) 920ms', tone: 'pass' },
-      { text: 'Tests  1 passed (1) | model: none | 0 tokens', tone: 'primary' },
+      [
+        { text: '$ ', kind: 'muted' },
+        { text: 'npx e2e run tests/02-locators/todo.e2e.ts', kind: 'primary' },
+      ],
+      [
+        { text: 'RUN', kind: 'accent' },
+        { text: '  e2e · targets: web', kind: 'muted' },
+      ],
+      [
+        { text: ' ✓ ', kind: 'pass' },
+        { text: '|web|', kind: 'accent' },
+        { text: ' tests/02-locators/todo.e2e.ts ', kind: 'primary' },
+        { text: '(1 test) 920ms', kind: 'muted' },
+      ],
+      [
+        { text: 'Tests', kind: 'muted' },
+        { text: '  ', kind: 'muted' },
+        { text: '1 passed', kind: 'pass' },
+        { text: ' (1) · ', kind: 'muted' },
+        { text: 'model: none · 0 tokens', kind: 'strong' },
+      ],
     ],
     traceTitle: 'trace.md (抜粋)',
     traceLines: [
-      'step 1: app.open("/todos") -> 140ms',
-      'step 2: getByLabel(...).fill(...) -> 18ms',
-      'step 3: expect(...).toBeVisible() -> pass',
+      [
+        { text: 'step 1', kind: 'muted' },
+        { text: '  app.open(\'/todos\')', kind: 'primary' },
+        { text: ' -> ', kind: 'muted' },
+        { text: '140ms', kind: 'accent' },
+      ],
+      [
+        { text: 'step 2', kind: 'muted' },
+        { text: '  getByLabel(\'New todo\').fill(\'Buy milk\')', kind: 'primary' },
+        { text: ' -> ', kind: 'muted' },
+        { text: '18ms', kind: 'accent' },
+      ],
+      [
+        { text: 'step 3', kind: 'muted' },
+        { text: '  getByRole(\'button\', { name: \'Add\' }).tap()', kind: 'primary' },
+        { text: ' -> ', kind: 'muted' },
+        { text: '24ms', kind: 'accent' },
+      ],
+      [
+        { text: 'step 4', kind: 'muted' },
+        { text: '  expect(checkbox \'Buy milk\').toBeVisible()', kind: 'primary' },
+        { text: ' -> ', kind: 'muted' },
+        { text: 'pass', kind: 'pass' },
+      ],
     ],
   },
   {
     id: 'agent',
     label: 'AI Agent',
-    filename: 'tests/06-agent-steps/checkout.e2e.ts',
-    metric: '1,420 tokens',
-    command: 'npx e2e run tests/06-agent-steps',
-    code: `import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
-import { z } from 'zod';
-
-test('AI Agent で購入フローを検証する', async ({ app, agent }) => {
-  await app.open('/shop');
-  await agent.act('在庫ありの商品を 1 件カートへ追加し、確認画面へ進む');
-  await agent.assert('注文確認画面に小計と確定ボタンが表示されている');
-
-  const total = await agent.extract('小計の金額を数値で取得', z.number());
-  expect(total).toBeGreaterThan(0);
-});`,
+    filename: 'tests/07-replay-cache/todo-agent.e2e.ts',
+    metric: '初回実行時の出力例',
+    code: todoAgentCode,
+    terminalTitle: '実行結果（初回記録時の出力例）',
     terminalLines: [
-      { text: '$ npx e2e run tests/06-agent-steps', tone: 'muted' },
-      { text: '[agent] act: 3 actions -> .e2e/cache/', tone: 'agent' },
-      { text: ' ✓ |web| checkout.e2e.ts (1 test) 4.8s', tone: 'pass' },
-      { text: 'Tests  1 passed (1) | 1,420 tokens', tone: 'primary' },
+      [
+        { text: '$ ', kind: 'muted' },
+        { text: 'npx e2e run tests/07-replay-cache/todo-agent.e2e.ts', kind: 'primary' },
+      ],
+      [
+        { text: 'RUN', kind: 'accent' },
+        { text: '  e2e · targets: web · cache: record', kind: 'muted' },
+      ],
+      [
+        { text: '[agent]', kind: 'agent' },
+        { text: ' act: fill \'New todo\' -> tap button \'Add\'', kind: 'primary' },
+      ],
+      [
+        { text: ' ✓ ', kind: 'pass' },
+        { text: '|web|', kind: 'accent' },
+        { text: ' tests/07-replay-cache/todo-agent.e2e.ts ', kind: 'primary' },
+        { text: '(1 test) 3.4s', kind: 'muted' },
+      ],
+      [
+        { text: 'Tests', kind: 'muted' },
+        { text: '  ', kind: 'muted' },
+        { text: '1 passed', kind: 'pass' },
+        { text: ' (1) · ', kind: 'muted' },
+        { text: 'cache: saved (.e2e/cache/)', kind: 'strong' },
+      ],
     ],
-    traceTitle: 'trace.md (抜粋)',
+    traceTitle: 'trace.md（初回記録時の出力例）',
     traceLines: [
-      'act -> button "カートに追加" -> link "購入手続き"',
-      'assert -> 小計 ¥2,400 / "注文を確定" を確認',
-      'cache -> .e2e/cache/checkout.json 保存',
+      [
+        { text: 'act', kind: 'agent' },
+        { text: '     fill \'New todo\' -> tap button \'Add\'', kind: 'primary' },
+      ],
+      [
+        { text: 'expect', kind: 'accent' },
+        { text: '  checkbox \'Buy milk\' toBeVisible()', kind: 'primary' },
+        { text: ' -> ', kind: 'muted' },
+        { text: 'pass', kind: 'pass' },
+      ],
+      [
+        { text: 'cache', kind: 'strong' },
+        { text: '   後続の決定論 expect で記録を確認し、試行終了時に .e2e/cache/ へ保存', kind: 'muted' },
+      ],
     ],
   },
   {
     id: 'replay',
     label: 'リプレイ',
-    filename: 'tests/07-replay-cache/checkout.e2e.ts',
-    metric: '0 tokens (cache hit)',
-    command: 'npx e2e run tests/07-replay-cache --strict-cache',
-    code: `import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
-
-test('キャッシュ済み手順をモデル無しで再生する', async ({ app, screen, agent }) => {
-  await app.open('/shop');
-  // --strict-cache では保存済みの agent.act 手順のみを高速リプレイ
-  await agent.act('在庫ありの商品を 1 件カートへ追加し、確認画面へ進む');
-
-  await expect(screen.getByRole('button', { name: '注文を確定' })).toBeEnabled();
-});`,
+    filename: 'tests/07-replay-cache/todo-agent.e2e.ts',
+    metric: 'キャッシュヒット時の出力例',
+    code: todoAgentCode,
+    terminalTitle: '実行結果（キャッシュヒット時の出力例）',
     terminalLines: [
-      { text: '$ npx e2e run tests/07-replay-cache --strict-cache', tone: 'muted' },
-      { text: 'RUN  e2e v0.25.0 · targets: web · strict-cache', tone: 'muted' },
-      { text: ' ✓ |web| checkout.e2e.ts (1 test) 880ms', tone: 'pass' },
-      { text: 'Tests  1 passed (1) | cache: hit | 0 tokens', tone: 'primary' },
+      [
+        { text: '$ ', kind: 'muted' },
+        {
+          text: 'npx e2e run tests/07-replay-cache/todo-agent.e2e.ts --strict-cache',
+          kind: 'primary',
+        },
+      ],
+      [
+        { text: 'RUN', kind: 'accent' },
+        { text: '  e2e · targets: web · strict-cache', kind: 'muted' },
+      ],
+      [
+        { text: '[cache]', kind: 'accent' },
+        { text: ' hit: 2 recorded actions replayed (0 LLM calls)', kind: 'primary' },
+      ],
+      [
+        { text: ' ✓ ', kind: 'pass' },
+        { text: '|web|', kind: 'accent' },
+        { text: ' tests/07-replay-cache/todo-agent.e2e.ts ', kind: 'primary' },
+        { text: '(1 test) 880ms', kind: 'muted' },
+      ],
+      [
+        { text: 'Tests', kind: 'muted' },
+        { text: '  ', kind: 'muted' },
+        { text: '1 passed', kind: 'pass' },
+        { text: ' (1) · ', kind: 'muted' },
+        { text: 'cache: hit · 0 tokens', kind: 'strong' },
+      ],
     ],
-    traceTitle: 'trace.md (抜粋)',
+    traceTitle: 'trace.md（キャッシュヒット時の出力例）',
     traceLines: [
-      'replay: hit (.e2e/cache/checkout.json)',
-      'step 1: 3 cached actions in 310ms (0 LLM)',
-      'step 2: expect(...).toBeEnabled() -> pass',
+      [
+        { text: 'replay', kind: 'accent' },
+        { text: '  同一キー一致により記録済み操作を再生 (0 tokens)', kind: 'primary' },
+      ],
+      [
+        { text: 'expect', kind: 'accent' },
+        { text: '  checkbox \'Buy milk\' toBeVisible()', kind: 'primary' },
+        { text: ' -> ', kind: 'muted' },
+        { text: 'pass', kind: 'pass' },
+      ],
+      [
+        { text: 'strict', kind: 'muted' },
+        { text: '  未記録ステップはライブ実行、壊れたキャッシュのみ REPLAY_STALE で停止', kind: 'muted' },
+      ],
     ],
   },
 ];
@@ -149,28 +254,40 @@ test('キャッシュ済み手順をモデル無しで再生する', async ({ ap
       >
         <div class="stage-code-pane">
           <div class="pane-header">
-            <span class="pane-label">テストコード (e2e 0.25.0)</span>
+            <span class="pane-label">テストコード</span>
             <span class="pane-file-mobile">{mode.filename}</span>
           </div>
-          <pre class="stage-pre"><code>{mode.code}</code></pre>
+          <Code code={mode.code} lang="ts" frame="none" />
         </div>
 
         <div class="stage-output-pane">
           <div class="stage-terminal">
             <div class="pane-header">
-              <span class="pane-label">実行結果</span>
+              <span class="pane-label">{mode.terminalTitle}</span>
               <span class="pane-metric-mobile tabular-nums">{mode.metric}</span>
             </div>
-            <pre class="stage-terminal-pre">{mode.terminalLines.map((line) => (
-              <span class:list={['term-line', line.tone ? `tone-${line.tone}` : '']}>{line.text}{'\n'}</span>
-            ))}</pre>
+            <pre class="stage-terminal-pre"><code>{mode.terminalLines.map((line, lineIdx) => (
+              <span class="output-line">
+                {line.map((tok) => (
+                  <span class={`tok-${tok.kind}`}>{tok.text}</span>
+                ))}
+                {lineIdx < mode.terminalLines.length - 1 ? '\n' : ''}
+              </span>
+            ))}</code></pre>
           </div>
 
           <div class="stage-trace">
             <div class="pane-header">
               <span class="pane-label">{mode.traceTitle}</span>
             </div>
-            <pre class="stage-trace-pre">{mode.traceLines.join('\n')}</pre>
+            <pre class="stage-trace-pre"><code>{mode.traceLines.map((line, lineIdx) => (
+              <span class="output-line">
+                {line.map((tok) => (
+                  <span class={`tok-${tok.kind}`}>{tok.text}</span>
+                ))}
+                {lineIdx < mode.traceLines.length - 1 ? '\n' : ''}
+              </span>
+            ))}</code></pre>
           </div>
         </div>
       </div>
@@ -275,6 +392,40 @@ test('キャッシュ済み手順をモデル無しで再生する', async ({ ap
     border-bottom: 1px solid var(--border-hairline);
   }
 
+  .stage-code-pane :global(.expressive-code) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    --ec-brdWd: 0px;
+    --ec-brdRad: 0px;
+    --ec-codePadBlk: 1rem;
+    --ec-codePadInl: 1rem;
+  }
+
+  .stage-code-pane :global(.expressive-code .frame) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .stage-code-pane :global(.expressive-code pre) {
+    flex: 1 1 auto;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+  }
+
+  .stage-code-pane :global(.expressive-code .copy) {
+    display: none;
+  }
+
+  .stage-code-pane :global(.expressive-code :nth-child(1 of .ec-line) .code) {
+    padding-inline-end: 1rem;
+  }
+
   .stage-output-pane {
     display: flex;
     flex-direction: column;
@@ -308,6 +459,7 @@ test('キャッシュ済み手順をモデル無しで再生する', async ({ ap
 
   .pane-label {
     font-weight: 500;
+    flex-shrink: 0;
   }
 
   .pane-file-mobile,
@@ -320,7 +472,6 @@ test('キャッシュ済み手順をモデル無しで再生する', async ({ ap
     white-space: nowrap;
   }
 
-  .stage-pre,
   .stage-terminal-pre,
   .stage-trace-pre {
     margin: 0;
@@ -333,30 +484,36 @@ test('キャッシュ済み手順をモデル無しで再生する', async ({ ap
     tab-size: 2;
   }
 
-  .stage-trace-pre {
-    color: var(--text-muted);
-  }
-
-  .term-line {
+  .output-line {
     display: inline;
   }
 
-  .tone-pass {
+  .tok-muted {
+    color: var(--text-muted);
+  }
+
+  .tok-primary {
+    color: var(--text-primary);
+  }
+
+  .tok-strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .tok-accent {
     color: var(--accent);
     font-weight: 600;
   }
 
-  .tone-agent {
+  .tok-pass {
+    color: var(--semantic-pass);
+    font-weight: 600;
+  }
+
+  .tok-agent {
     color: var(--semantic-agent);
-    font-weight: 500;
-  }
-
-  .tone-muted {
-    color: var(--text-muted);
-  }
-
-  .tone-primary {
-    color: var(--text-primary);
+    font-weight: 600;
   }
 
   @media (min-width: 768px) {

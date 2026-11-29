@@ -40,14 +40,14 @@ function splitInlineCode(input: string): InlineSegment[] {
 
 <BaseLayout
   title="エラーコード逆引き"
-  description="e2e 0.25.0 の全エラーコードとつまずきやすい症状を、原因・対処法・該当章リンク付きで逆引き検索できます。"
+  description="e2e の全エラーコードとつまずきやすい症状を、原因・対処法・該当章リンク付きで逆引き検索できます。"
   isHome={false}
 >
   <div class="errors-page lab-container">
     <header class="errors-header">
       <h1 class="errors-h1">エラーコード逆引き</h1>
       <p class="errors-desc">
-        <code>e2e 0.25.0</code> で発生する代表的なエラーコードと解決策を一覧で検索できます。コード名やメッセージの一部で絞り込んでください。
+        <code>e2e</code> で発生する代表的なエラーコードと解決策を一覧で検索できます。コード名やメッセージの一部で絞り込んでください。
       </p>
     </header>
 
@@ -191,19 +191,25 @@ function splitInlineCode(input: string): InlineSegment[] {
   .error-search-input {
     width: 100%;
     padding: 0.625rem 0.875rem;
-    border: 1px solid var(--border-hairline);
+    border: 1px solid var(--border-control);
     border-radius: 4px;
     background-color: var(--bg-elevated);
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: 1.4;
-    transition: border-color 160ms var(--ease-precision);
+    transition: border-color 160ms var(--ease-precision), box-shadow 160ms var(--ease-precision);
   }
 
   .error-search-input:focus {
     outline: none;
     border-color: var(--accent);
+  }
+
+  .error-search-input:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-subtle);
   }
 
   .category-row {
@@ -217,6 +223,7 @@ function splitInlineCode(input: string): InlineSegment[] {
   .category-tabs {
     max-width: 100%;
     overflow-x: auto;
+    border-color: var(--border-control);
   }
 
   .result-count {

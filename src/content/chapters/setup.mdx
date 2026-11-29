@@ -1,0 +1,116 @@
+---
+chapterNumber: "準備"
+order: -1
+part: "setup"
+title: "環境セットアップ"
+summary: "Node.js と e2e の学習プロジェクトを用意し、Testing Sandbox に対して最初のテストを動かします。"
+modelRequirement: "none"
+estimatedMinutes: 10
+prerequisites:
+  - "Node.js 24.8 以上（または 22.22.3 以上）"
+---
+
+このハンズオンでは、既存リポジトリを clone する代わりに、自分の作業ディレクトリ `my-e2e-hands-on/` を 3 ステップで構築して進めます。ステップ 3 で書くテストコードの意味は後続の章で順に解説するため、この時点でコードの内容が分からなくても問題ありません。`1 passed` が出れば準備完了です。
+
+## ステップ 1: 動作要件の確認とプロジェクト初期化
+
+`e2e` は **Node.js 24.8 以上**（または **22.22.3 以上**）で動作します。Web テストのみを実行する場合は **Bun 1.4.3 以上** も利用できます。
+
+空のディレクトリ `my-e2e-hands-on/` を作成し、初期化ウィザードを実行します。第 05 章までは AI モデルを使わないため、モデル設定の質問では **Skip for now** を選んでください（Next.js プロジェクト内では自動でフレームワーク設定も検出されます）。
+
+```bash title="ターミナル"
+mkdir my-e2e-hands-on
+cd my-e2e-hands-on
+npx e2e@latest init
+```
+
+## ステップ 2: e2e.config.ts を 3 接続モード対応テンプレートに整える
+
+生成された `e2e.config.ts` を以下の内容へ置き換えます。既定では公開練習用アプリ [Testing Sandbox](https://testing-sandbox.rymetry.workers.dev/) へ接続し、環境変数 `APP_URL` または `APP_DIR` を渡すだけで接続先を切り替えられます。手元でアプリを動かしたい場合は [Testing Sandbox リポジトリ（github.com/rymetry/testing-sandbox）](https://github.com/rymetry/testing-sandbox) を clone して `APP_DIR` で指定できます。
+
+```ts title="my-e2e-hands-on/e2e.config.ts"
+import { web } from '@e2e-dev/web';
+import { defineConfig } from 'e2e';
+
+const PUBLIC_APP_URL = 'https://testing-sandbox.rymetry.workers.dev/';
+const appDir = process.env.APP_DIR;
+
+const app = appDir
+  ? {
+      url: process.env.APP_URL ?? 'http://localhost:3000',
+      command: {
+        executable: 'npm',
+        args: ['run', 'dev'],
+        cwd: appDir,
+        log: '.e2e/logs/app.log',
+        reuseExisting: true,
+      },
+    }
+  : {
+      url: process.env.APP_URL ?? PUBLIC_APP_URL,
+    };
+
+export default defineConfig({
+  tests: ['tests/**/*.e2e.ts'],
+  trace: 'on',
+  targets: [{ engine: web(), app }],
+});
+```
+
+| 接続モード | 実行時の指定例 | 用途 |
+| --- | --- | --- |
+| 公開練習用アプリ（既定） | `npx e2e run` | 準備ゼロですぐに全章を実行したいとき |
+| 任意の URL へ接続 | `APP_URL=http://localhost:3000 npx e2e run` | 起動済みローカルサーバーや検証環境へ向けたいとき |
+| ローカルアプリを自動起動 | `APP_DIR=../testing-sandbox npx e2e run` | e2e からローカルの Testing Sandbox 起動と終了をまとめて管理したいとき |
+
+## ステップ 3: 最初のスモークテストを実行する
+
+第 01 章以降の演習ディレクトリと分離するため、プロジェクト直下の `tests/smoke.e2e.ts` を作成し、Testing Sandbox の見出しが表示されることを確認します。
+
+```ts title="my-e2e-hands-on/tests/smoke.e2e.ts"
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+test('Testing Sandbox が開ける', async ({ app, screen }) => {
+  await app.open('/');
+  await expect(screen.getByRole('heading', { level: 1 })).toBeVisible();
+});
+```
+
+```bash title="ターミナル"
+npx e2e run tests/smoke.e2e.ts
+```
+
+次のように `1 passed` が表示され、最初のテストが成功すれば初期セットアップは完了です。
+
+```text title="期待される出力"
+ RUN  e2e /path/to/my-e2e-hands-on
+      run 01a185cd-... · targets: web
+
+ ✓ |web| tests/smoke.e2e.ts (1 test) 954ms
+   ✓ Testing Sandbox が開ける 954ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Duration  1.45s
+     Traces  .e2e/results/ (1 page, trace.md in each test's directory)
+```
+
+## 第 06 章以降で使う AI モデル認証（この時点では設定不要）
+
+第 06 章（AI Agent ステップ）に進むタイミングで、サブスクリプションログインまたは `AI_GATEWAY_API_KEY` のどちらかを設定します。第 05 章までの範囲では未設定のままで問題ありません。
+
+```bash title="第 06 章以降での認証設定"
+# 方法 1: サブスクリプション認証（openai / github-copilot / opencode-console / spacexsi）
+npx e2e login openai
+
+# 方法 2: API キー設定（Anthropic / Google / AI Gateway 等）
+export AI_GATEWAY_API_KEY="your-api-key"
+```
+
+もし `NODE_UNSUPPORTED` や `APP_UNREACHABLE` などのエラーが出た場合は、[エラーコード逆引き](/errors/)を確認してください。
+
+## 次のステップ
+
+- TypeScript に不安がある方は、このまま次の [第 00 章（テストコードを読むための最小限の TypeScript）](/chapters/00-typescript-basics/) へ進んでください。
+- TypeScript の経験がある方は、第 00 章をスキップして [第 01 章（セットアップと初回実行）](/chapters/01-setup-and-first-run/) へ直接進めます。

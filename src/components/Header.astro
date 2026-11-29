@@ -10,8 +10,7 @@ const { isHome = false, currentPath } = Astro.props;
 
 const navItems = [
   { href: '/curriculum/', label: 'カリキュラム' },
-  { href: '/setup/', label: 'セットアップ' },
-  { href: '/errors/', label: 'エラー逆引き' },
+  { href: '/errors/', label: 'エラーコード逆引き' },
   { href: '/reference/', label: 'リファレンス' },
 ];
 
@@ -119,28 +118,37 @@ function isActive(href: string, path: string): boolean {
     top: 0;
     z-index: 40;
     width: 100%;
-    transition: background-color 180ms var(--ease-precision), border-color 180ms var(--ease-precision);
+    transition: background-color 180ms var(--ease-precision), box-shadow 180ms var(--ease-precision);
   }
 
   .site-header-home {
     background-color: transparent;
-    border-bottom: 1px solid transparent;
+    box-shadow: inset 0 -1px 0 0 transparent;
   }
 
   .site-header-home.is-scrolled {
     background-color: var(--header-scrolled-bg);
-    border-bottom-color: var(--border-hairline);
+    box-shadow: inset 0 -1px 0 0 var(--border-hairline);
     backdrop-filter: blur(10px);
+  }
+
+  .site-header-home:has(.mobile-nav-panel:not([hidden])) {
+    background-color: var(--bg-page);
+    box-shadow: inset 0 -1px 0 0 var(--border-hairline);
   }
 
   .site-header-workspace {
     background-color: var(--header-scrolled-bg);
-    border-bottom: 1px solid var(--border-hairline);
+    box-shadow: inset 0 -1px 0 0 var(--border-hairline);
     backdrop-filter: blur(10px);
   }
 
+  .site-header-workspace:has(.mobile-nav-panel:not([hidden])) {
+    background-color: var(--bg-page);
+  }
+
   .header-inner {
-    height: 60px;
+    height: var(--header-height);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -176,7 +184,7 @@ function isActive(href: string, path: string): boolean {
   .desktop-nav {
     display: none;
     align-items: center;
-    gap: 1.5rem;
+    gap: clamp(1rem, 2vw, 1.5rem);
   }
 
   .nav-link {
@@ -222,7 +230,7 @@ function isActive(href: string, path: string): boolean {
     gap: 0.5rem;
     height: 36px;
     padding: 0 0.625rem;
-    border: 1px solid var(--border-hairline);
+    border: 1px solid var(--border-control);
     border-radius: 4px;
     background-color: transparent;
     color: var(--text-muted);
@@ -234,7 +242,7 @@ function isActive(href: string, path: string): boolean {
 
   .search-trigger:hover {
     color: var(--text-primary);
-    border-color: var(--text-muted);
+    border-color: var(--accent);
     background-color: var(--bg-surface);
   }
 
@@ -256,7 +264,7 @@ function isActive(href: string, path: string): boolean {
     width: 36px;
     height: 36px;
     padding: 0;
-    border: 1px solid var(--border-hairline);
+    border: 1px solid var(--border-control);
     border-radius: 4px;
     background-color: transparent;
     color: var(--text-primary);
@@ -265,12 +273,12 @@ function isActive(href: string, path: string): boolean {
   }
 
   .mobile-menu-toggle:hover {
+    border-color: var(--accent);
     background-color: var(--bg-surface);
   }
 
   .mobile-nav-panel {
     border-top: 1px solid var(--border-hairline);
-    border-bottom: 1px solid var(--border-hairline);
     background-color: var(--bg-page);
   }
 
@@ -299,7 +307,7 @@ function isActive(href: string, path: string): boolean {
     font-weight: 600;
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 820px) {
     .desktop-nav {
       display: flex;
     }

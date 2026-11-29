@@ -33,6 +33,10 @@
         id="search-input"
         type="search"
         class="search-input"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="search-results"
         placeholder="章・API・エラーコードを検索（例: request, locator, CACHE_MISS）"
         autocomplete="off"
         spellcheck="false"
@@ -44,7 +48,7 @@
 
     <div class="search-body">
       <p id="search-status" class="search-status" aria-live="polite">
-        キーワードを入力して教材全体を検索できます（模範解答のネタバレは検索対象外です）。
+        キーワードを入力してサイト全体を検索できます（模範解答のネタバレは検索対象外です）。
       </p>
       <ul id="search-results" class="search-results" role="listbox" aria-label="検索結果"></ul>
     </div>
@@ -93,7 +97,7 @@
     display: flex;
     flex-direction: column;
     background-color: var(--bg-elevated);
-    border: 1px solid var(--border-hairline);
+    border: 1px solid var(--border-control);
     border-radius: 6px;
     overflow: hidden;
   }
@@ -103,8 +107,13 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border-hairline);
+    border-bottom: 1px solid var(--border-control);
     background-color: var(--bg-surface);
+    transition: box-shadow 160ms var(--ease-precision);
+  }
+
+  .search-header:focus-within {
+    box-shadow: inset 0 -2px 0 0 var(--accent);
   }
 
   .search-icon {
@@ -135,7 +144,7 @@
   .search-close-btn {
     flex-shrink: 0;
     padding: 0.25rem 0.625rem;
-    border: 1px solid var(--border-hairline);
+    border: 1px solid var(--border-control);
     border-radius: 4px;
     background-color: var(--bg-elevated);
     color: var(--text-muted);
@@ -147,7 +156,7 @@
 
   .search-close-btn:hover {
     color: var(--text-primary);
-    border-color: var(--text-muted);
+    border-color: var(--accent);
   }
 
   .search-body {
@@ -174,14 +183,16 @@
 
   .search-results :global(.search-result-link) {
     display: block;
-    padding: 0.75rem 0.5rem;
+    padding: 0.75rem 0.625rem;
     text-decoration: none;
-    transition: background-color 140ms var(--ease-precision);
+    transition: background-color 140ms var(--ease-precision), box-shadow 140ms var(--ease-precision);
   }
 
   .search-results :global(.search-result-link:hover),
-  .search-results :global(.search-result-link:focus-visible) {
+  .search-results :global(.search-result-link:focus-visible),
+  .search-results :global(.search-result-link.is-active) {
     background-color: var(--bg-surface);
+    box-shadow: inset 2px 0 0 0 var(--accent);
   }
 
   .search-results :global(.search-result-title) {
@@ -201,7 +212,7 @@
 
   .search-results :global(mark) {
     background-color: var(--accent-subtle);
-    color: var(--accent);
+    color: var(--accent-hover);
     font-weight: 600;
     padding: 0 0.15rem;
     border-radius: 2px;
@@ -232,6 +243,39 @@
   let lastFocused: HTMLElement | null = null;
   let debounceTimer: number | undefined;
   let searchSeq = 0;
+  let activeIndex = -1;
+
+  function getOptionLinks(): HTMLAnchorElement[] {
+    if (!resultsEl) return [];
+    return Array.from(resultsEl.querySelectorAll<HTMLAnchorElement>('[role="option"]'));
+  }
+
+  function setActiveIndex(nextIndex: number, scrollIntoView = false) {
+    const options = getOptionLinks();
+    if (options.length === 0 || nextIndex < 0 || nextIndex >= options.length) {
+      activeIndex = -1;
+      for (const option of options) {
+        option.classList.remove('is-active');
+        option.setAttribute('aria-selected', 'false');
+      }
+      input?.removeAttribute('aria-activedescendant');
+      return;
+    }
+
+    activeIndex = nextIndex;
+    for (let i = 0; i < options.length; i += 1) {
+      const option = options[i];
+      const isSelected = i === activeIndex;
+      option.classList.toggle('is-active', isSelected);
+      option.setAttribute('aria-selected', String(isSelected));
+    }
+
+    const activeOption = options[activeIndex];
+    input?.setAttribute('aria-activedescendant', activeOption.id);
+    if (scrollIntoView) {
+      activeOption.scrollIntoView({ block: 'nearest' });
+    }
+  }
 
   async function ensurePagefind(): Promise<PagefindModule | null> {
     if (pagefind) return pagefind;
@@ -267,6 +311,7 @@
     lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
+    input.setAttribute('aria-expanded', String(getOptionLinks().length > 0));
     input.focus();
     input.select();
     void ensurePagefind();
@@ -276,6 +321,8 @@
     if (!modal) return;
     modal.hidden = true;
     document.body.style.overflow = '';
+    setActiveIndex(-1);
+    input?.setAttribute('aria-expanded', 'false');
     if (lastFocused) {
       lastFocused.focus();
       lastFocused = null;
@@ -285,13 +332,15 @@
   function renderPlainMessage(message: string) {
     if (statusEl) statusEl.textContent = message;
     if (resultsEl) resultsEl.innerHTML = '';
+    setActiveIndex(-1);
+    input?.setAttribute('aria-expanded', 'false');
   }
 
   async function runSearch(query: string) {
     const trimmed = query.trim();
     if (!trimmed) {
       renderPlainMessage(
-        'キーワードを入力して教材全体を検索できます（模範解答のネタバレは検索対象外です）。',
+        'キーワードを入力してサイト全体を検索できます（模範解答のネタバレは検索対象外です）。',
       );
       return;
     }
@@ -302,7 +351,7 @@
 
     if (!pf) {
       renderPlainMessage(
-        '検索インデックスはビルド後（pnpm build）に有効になります。開発中はカリキュラムやエラー逆引きから探してください。',
+        '検索インデックスはビルド後（pnpm build）に有効になります。開発中はカリキュラムやエラーコード逆引きから探してください。',
       );
       return;
     }
@@ -326,13 +375,21 @@
     if (!resultsEl) return;
 
     resultsEl.innerHTML = '';
-    for (const item of resolved) {
+    for (let i = 0; i < resolved.length; i += 1) {
+      const item = resolved[i];
       const li = document.createElement('li');
       li.className = 'search-result-item';
+      li.setAttribute('role', 'presentation');
 
       const link = document.createElement('a');
+      link.id = `search-result-option-${i}`;
       link.className = 'search-result-link';
+      link.setAttribute('role', 'option');
+      link.setAttribute('aria-selected', 'false');
       link.href = item.url;
+      link.addEventListener('mouseenter', () => {
+        setActiveIndex(i, false);
+      });
 
       const title = document.createElement('span');
       title.className = 'search-result-title';
@@ -346,6 +403,9 @@
       li.append(link);
       resultsEl.append(li);
     }
+
+    setActiveIndex(-1);
+    input?.setAttribute('aria-expanded', 'true');
   }
 
   if (modal && input) {
@@ -364,6 +424,35 @@
       }, 150);
     });
 
+    input.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+
+      const options = getOptionLinks();
+      if (event.key === 'ArrowDown') {
+        if (options.length === 0) return;
+        event.preventDefault();
+        const nextIndex = activeIndex < 0 ? 0 : (activeIndex + 1) % options.length;
+        setActiveIndex(nextIndex, true);
+        return;
+      }
+
+      if (event.key === 'ArrowUp') {
+        if (options.length === 0) return;
+        event.preventDefault();
+        const nextIndex = activeIndex <= 0 ? options.length - 1 : activeIndex - 1;
+        setActiveIndex(nextIndex, true);
+        return;
+      }
+
+      if (event.key === 'Enter' && activeIndex >= 0) {
+        const activeOption = options[activeIndex];
+        if (!activeOption) return;
+        event.preventDefault();
+        closeSearch();
+        window.location.assign(activeOption.href);
+      }
+    });
+
     document.addEventListener('keydown', (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -376,6 +465,7 @@
       }
 
       if (modal.hidden) return;
+      if (event.isComposing || event.keyCode === 229) return;
 
       if (event.key === 'Escape') {
         event.preventDefault();

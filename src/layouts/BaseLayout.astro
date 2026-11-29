@@ -13,7 +13,7 @@ interface Props {
 
 const {
   title,
-  description = 'e2e inc. のエージェント型 E2E テストフレームワークをゼロから実務レベルまで学べる日本語ハンズオン教材（全 16 章・e2e 0.25.0 対応）。',
+  description = 'e2e inc. の E2E テストフレームワーク e2e を、コードと AI エージェントの両面から実践的に学べる日本語ハンズオンサイトです。',
   isHome = false,
 } = Astro.props;
 
@@ -58,6 +58,8 @@ const previewBuild = isPreviewBuild(process.env);
       rel="stylesheet"
     />
 
+    <meta name="theme-color" content="#f7f9fc" />
+
     <script is:inline>
       (() => {
         const key = 'e2e-learn:theme';
@@ -74,6 +76,10 @@ const previewBuild = isPreviewBuild(process.env);
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
         document.documentElement.dataset.theme = theme;
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) {
+          themeColor.setAttribute('content', theme === 'dark' ? '#0d121a' : '#f7f9fc');
+        }
       })();
     </script>
   </head>

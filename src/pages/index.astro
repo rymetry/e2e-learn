@@ -14,15 +14,29 @@ const resumePayload = JSON.stringify(
   })),
 );
 
+const frameworkPillars = [
+  {
+    title: 'コードと AI のハイブリッド記述',
+    body: '安定した操作はアクセシビリティ重視のロケータで高速に検証し、文言や導線が変わりやすい手順だけ agent.act などの自然言語ステップを同じテスト内で併用できます。',
+  },
+  {
+    title: 'リプレイキャッシュでゼロトークン CI 再生',
+    body: '初回に AI Agent が解決した操作手順を .e2e/cache/ へ記録し、2 回目以降の CI 実行ではモデル呼び出しなし（0 tokens）で高速かつ再現性高く再生します。',
+  },
+  {
+    title: 'API テスト・自律探索・MCP まで一貫対応',
+    body: '組み込みの request フィクスチャによる API 検証から、変更差分を対象にした e2e explore、コーディングエージェント向け MCP サーバーまで標準で統合されています。',
+  },
+];
+
 const stages = [
   {
-    range: '第 00〜05 章',
+    range: '環境セットアップ・第 00〜05 章',
     name: '基礎と決定論テスト',
     model: 'モデル不要',
     summary:
-      'TypeScript の最小文法から環境構築、ロケータ優先順、expect マッチャー、フィクスチャ、ネットワークモックまでを固めます。',
-    href: '/chapters/00-typescript-basics/',
-    cta: '第 00 章から読む',
+      '環境セットアップと TypeScript の最小文法から、ロケータ優先順、expect マッチャー、フィクスチャ、ネットワーク制御までを固めます。',
+    href: '/chapters/setup/',
   },
   {
     range: '第 06〜08 章',
@@ -31,7 +45,6 @@ const stages = [
     summary:
       'agent.act / assert / extract の使い分け、リプレイキャッシュによるゼロトークン再生、--step と trace.md 解析を実践します。',
     href: '/chapters/06-agent-steps/',
-    cta: '第 06 章から読む',
   },
   {
     range: '第 09〜11 章',
@@ -40,7 +53,6 @@ const stages = [
     summary:
       '認証セッション再利用、組み込み request フィクスチャによる API テスト、Page Object とビジュアル回帰を習得します。',
     href: '/chapters/09-authentication/',
-    cta: '第 09 章から読む',
   },
   {
     range: '第 12〜14 章・付録 A',
@@ -49,7 +61,6 @@ const stages = [
     summary:
       'HTML レポーターと CI 並列実行、e2e explore --changed-since、MCP run_code と周辺エコシステムまで網羅します。',
     href: '/chapters/12-ci-and-reporters/',
-    cta: '第 12 章から読む',
   },
 ];
 
@@ -57,7 +68,7 @@ const connectionModes = [
   {
     mode: '既定の公開 URL',
     env: '設定不要（既定）',
-    target: 'https://test-automation-practice-app.rymetry.workers.dev',
+    target: 'https://testing-sandbox.rymetry.workers.dev/',
     useCase: 'ローカルサーバー起動なしで即座に全章を試したいとき',
   },
   {
@@ -68,7 +79,7 @@ const connectionModes = [
   },
   {
     mode: 'ローカル起動連携',
-    env: 'APP_DIR=../practice-app',
+    env: 'APP_DIR=../testing-sandbox',
     target: 'e2e が app.command で自動起動するローカルプロセス',
     useCase: 'オフライン実行やバックエンド挙動を直接確認したいとき',
   },
@@ -80,19 +91,19 @@ const connectionModes = [
     <div class="lab-container hero-inner">
       <div class="hero-copy">
         <h1 class="hero-h1">
-          コードと AI で、<span class="inline-block">壊れにくい</span> E2E を書く。
+          <span class="hero-phrase">e2eフレームワークを利用した</span><span class="hero-phrase">コードとAIで、</span><span class="hero-phrase">壊れにくいE2Eを書く</span>
         </h1>
         <p class="hero-sub">
-          e2e inc. のフレームワークを全 16 章で手を動かして学ぶ実践ハンズオン。
+          Playwright 基盤のコードテストと自然言語の AI ステップを組み合わせる e2e の実践ハンズオンです。
         </p>
         <div class="hero-action">
           <a
             id="hero-primary-cta"
-            href="/chapters/00-typescript-basics/"
+            href="/chapters/setup/"
             class="lab-cta"
             data-chapters-meta={resumePayload}
           >
-            第 00 章から始める
+            環境セットアップから始める →
           </a>
         </div>
       </div>
@@ -101,11 +112,38 @@ const connectionModes = [
     </div>
   </section>
 
+  <!-- What & Why: e2e Framework Overview -->
+  <section class="home-section lab-container" aria-labelledby="what-is-e2e-heading">
+    <div class="framework-intro">
+      <h2 id="what-is-e2e-heading" class="lab-heading">e2e フレームワークとは</h2>
+      <p class="framework-lead">
+        <a
+          href="https://e2e.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="lab-link"
+        >
+          e2e（e2e.com）
+        </a>
+        は、e2e inc. が開発するオープンソースの E2E テストフレームワークです。従来のセレクタ保守の負担が大きいスクリプト一辺倒でも、毎回トークンを消費して結果がぶれやすい AI 一辺倒でもなく、コードテストの再現性と AI の柔軟さを 1 つのテストスイートに統合します。
+      </p>
+    </div>
+
+    <div class="framework-pillars">
+      {frameworkPillars.map((pillar) => (
+        <div class="framework-pillar">
+          <h3 class="framework-pillar-title">{pillar.title}</h3>
+          <p class="framework-pillar-body">{pillar.body}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
   <!-- 5:7 Asymmetric Editorial Value Section -->
   <section class="home-section lab-container" aria-labelledby="value-heading">
     <div class="editorial-split">
       <div class="editorial-lead">
-        <h2 id="value-heading" class="lab-heading">この教材で身につくこと</h2>
+        <h2 id="value-heading" class="lab-heading">このサイトで身につくこと</h2>
         <p class="editorial-intro">
           決定論的なロケータ設計を土台に、必要な箇所だけ AI Agent とリプレイキャッシュを組み合わせる実務の判断軸を段階的に習得します。
         </p>
@@ -194,21 +232,21 @@ const connectionModes = [
         <div class="editorial-row">
           <h3 class="editorial-row-title">コード未経験から実務レベルへ</h3>
           <p class="editorial-row-body">
-            第 00 章で async/await と型注釈の最小限を押さえてから進むため、テスト自動化が初めてでも途中でつまずきません。TypeScript 経験者はセットアップから第 01 章へ直接進めます。
+            まず環境セットアップで最初のテストを動かし、TypeScript に不安がある方は第 00 章で async/await と型注釈の最小限を押さえてから進めます。TypeScript 経験者は第 00 章をスキップして第 01 章へ直接進めます。
           </p>
         </div>
 
         <div class="editorial-row">
-          <h3 class="editorial-row-title">公開練習用アプリで準備ゼロ開始</h3>
+          <h3 class="editorial-row-title">Testing Sandbox で準備ゼロ開始</h3>
           <p class="editorial-row-body">
-            テスト対象の Todo・認証・API 機能を備えた公開練習用アプリを用意しています。訪問者ごとにセッションが分離されるため、手元でアプリを起動しなくても第 01 章から全テストを実行できます。
+            Todo・認証・API に加え、フォーム・UI コントロール・ファイル送信・iframe・ネットワーク遅延などの練習画面を備えた Testing Sandbox を公開しています。訪問者ごとにセッションが独立し、Reset session ボタンでいつでも初期化できます。
           </p>
         </div>
 
         <div class="editorial-row">
-          <h3 class="editorial-row-title">第 05 章までは AI モデル不要で無料完結</h3>
+          <h3 class="editorial-row-title">環境セットアップから第 05 章までは AI モデル不要で学べる</h3>
           <p class="editorial-row-body">
-            ロケータ・アサーション・フィクスチャ・ネットワーク制御といった壊れにくい E2E の基礎を API キー無しで完走できます。第 06 章から AI Agent とリプレイキャッシュへ自然に接続します。
+            ロケータ・アサーション・フィクスチャ・ネットワーク制御といった壊れにくい E2E の基礎を API キーなしで完走できます。第 06 章から AI Agent とリプレイキャッシュへ自然に接続します。
           </p>
         </div>
       </div>
@@ -219,7 +257,7 @@ const connectionModes = [
   <section class="home-section lab-container" aria-labelledby="stages-heading">
     <div class="section-header-row">
       <h2 id="stages-heading" class="lab-heading">4 つのステージで進むカリキュラム</h2>
-      <a href="/curriculum/" class="lab-link section-all-link">全 16 章のカリキュラムを見る →</a>
+      <a href="/curriculum/" class="lab-link section-all-link">カリキュラム一覧を見る →</a>
     </div>
 
     <div class="stage-summary-list">
@@ -230,12 +268,12 @@ const connectionModes = [
             <span class="stage-model">{stage.model}</span>
           </div>
           <div class="stage-summary-main">
-            <h3 class="stage-summary-title">{stage.name}</h3>
+            <h3 class="stage-summary-title">
+              <a href={stage.href} class="stage-summary-link">{stage.name}</a>
+            </h3>
             <p class="stage-summary-desc">{stage.summary}</p>
           </div>
-          <div class="stage-summary-action">
-            <a href={stage.href} class="lab-link">{stage.cta} →</a>
-          </div>
+          <span class="stage-summary-arrow" aria-hidden="true">→</span>
         </div>
       ))}
     </div>
@@ -244,21 +282,30 @@ const connectionModes = [
   <!-- Practice App 3-Mode Connection Table -->
   <section class="home-section lab-container" aria-labelledby="practice-app-heading">
     <div class="section-header-row">
-      <h2 id="practice-app-heading" class="lab-heading">練習用アプリの 3 つの接続モード</h2>
-      <a href="/setup/" class="lab-link section-all-link">セットアップ手順を見る →</a>
+      <h2 id="practice-app-heading" class="lab-heading">練習用アプリ Testing Sandbox の 3 つの接続モード</h2>
+      <a href="/chapters/setup/" class="lab-link section-all-link">セットアップ手順を見る →</a>
     </div>
 
     <p class="section-note">
-      公開練習用アプリ（
+      公開練習用アプリ
       <a
-        href="https://test-automation-practice-app.rymetry.workers.dev"
+        href="https://testing-sandbox.rymetry.workers.dev/"
         target="_blank"
         rel="noopener noreferrer"
         class="lab-link"
       >
-        test-automation-practice-app.rymetry.workers.dev
+        Testing Sandbox
       </a>
-      ）は訪問者ごとにセッションが独立しています。学習スタイルに合わせて 3 通りの接続先を環境変数だけで切り替えられます。
+      （ソースコード:
+      <a
+        href="https://github.com/rymetry/testing-sandbox"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="lab-link"
+      >
+        github.com/rymetry/testing-sandbox
+      </a>
+      ）は訪問者ごとにセッションが独立しており、画面上の Reset session ボタンや API から状態を戻せます。Todo・認証・API に加え、フォーム・UI コントロール・ファイル・iframe・ネットワーク遅延などの画面を環境変数だけで 3 通りの接続先から試せます。
     </p>
 
     <div class="table-scroll">
@@ -288,8 +335,22 @@ const connectionModes = [
 
 <style>
   .hero-section {
-    padding-top: 1.5rem;
+    margin-top: calc(-1 * var(--header-height));
+    padding-top: calc(var(--header-height) + clamp(1.25rem, 3vw, 2rem));
     padding-bottom: 3rem;
+    background: radial-gradient(
+      ellipse 80% 70% at 50% 0%,
+      rgba(29, 95, 214, 0.06) 0%,
+      transparent 70%
+    );
+  }
+
+  :global([data-theme="dark"]) .hero-section {
+    background: radial-gradient(
+      ellipse 80% 70% at 50% 0%,
+      rgba(96, 165, 250, 0.1) 0%,
+      transparent 70%
+    );
   }
 
   .hero-inner {
@@ -306,20 +367,24 @@ const connectionModes = [
   }
 
   .hero-h1 {
-    margin: 0 0 0.75rem;
-    font-size: clamp(2rem, 5.2vw, 4.25rem);
+    margin: 0 0 0.875rem;
+    font-size: clamp(1.625rem, 3.6vw, 3.125rem);
     font-weight: 700;
-    line-height: 1.18;
+    line-height: 1.22;
     letter-spacing: -0.03em;
     color: var(--text-primary);
     text-wrap: balance;
   }
 
+  .hero-phrase {
+    display: inline-block;
+  }
+
   .hero-sub {
-    margin: 0 auto 1.25rem;
-    max-width: 44ch;
+    margin: 0 auto 1.375rem;
+    max-width: 56ch;
     font-size: var(--text-body);
-    line-height: 1.6;
+    line-height: 1.65;
     color: var(--text-muted);
   }
 
@@ -335,6 +400,46 @@ const connectionModes = [
 
   .home-section + .home-section {
     margin-top: 4rem;
+  }
+
+  /* What & Why: e2e Framework Overview */
+  .framework-intro {
+    margin-bottom: 2rem;
+  }
+
+  .framework-intro h2 {
+    margin: 0 0 0.875rem;
+  }
+
+  .framework-lead {
+    margin: 0;
+    max-width: 65ch;
+    font-size: var(--text-body);
+    color: var(--text-muted);
+  }
+
+  .framework-pillars {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem 2.25rem;
+  }
+
+  .framework-pillar {
+    border-top: 1px solid var(--border-hairline);
+    padding-top: 1.125rem;
+  }
+
+  .framework-pillar-title {
+    margin: 0 0 0.5rem;
+    font-size: var(--text-body);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .framework-pillar-body {
+    margin: 0;
+    font-size: var(--text-body);
+    color: var(--text-muted);
   }
 
   /* 5:7 Asymmetric Editorial Split */
@@ -389,7 +494,7 @@ const connectionModes = [
     max-width: 60ch;
   }
 
-  /* 4-Stage Summary */
+  /* 4-Stage Summary (Stretched-Link Pattern) */
   .section-header-row {
     display: flex;
     flex-wrap: wrap;
@@ -414,15 +519,28 @@ const connectionModes = [
   }
 
   .stage-summary-row {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.625rem 1.5rem;
-    padding-block: 1.25rem;
+    padding: 1.25rem 0.75rem;
     border-bottom: 1px solid var(--border-hairline);
-    align-items: baseline;
+    align-items: center;
+    transition: background-color 160ms var(--ease-precision);
+  }
+
+  .stage-summary-row:hover {
+    background-color: var(--bg-surface);
+  }
+
+  .stage-summary-row:has(.stage-summary-link:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    background-color: var(--bg-surface);
   }
 
   .stage-summary-meta {
+    grid-column: 1;
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.875rem;
@@ -439,11 +557,36 @@ const connectionModes = [
     color: var(--text-muted);
   }
 
+  .stage-summary-main {
+    grid-column: 1;
+    min-width: 0;
+  }
+
   .stage-summary-title {
     margin: 0 0 0.375rem;
     font-size: var(--text-body);
     font-weight: 700;
     color: var(--text-primary);
+  }
+
+  .stage-summary-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 160ms var(--ease-precision);
+  }
+
+  .stage-summary-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .stage-summary-link:focus-visible {
+    outline: none;
+  }
+
+  .stage-summary-row:hover .stage-summary-link {
+    color: var(--accent);
   }
 
   .stage-summary-desc {
@@ -453,9 +596,19 @@ const connectionModes = [
     max-width: 60ch;
   }
 
-  .stage-summary-action {
-    font-size: var(--text-sm);
+  .stage-summary-arrow {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: var(--text-body);
     font-weight: 600;
+    color: var(--text-muted);
+    justify-self: end;
+    transition: color 160ms var(--ease-precision), transform 160ms var(--ease-precision);
+  }
+
+  .stage-summary-row:hover .stage-summary-arrow {
+    color: var(--accent);
+    transform: translateX(3px);
   }
 
   /* Practice App Table */
@@ -508,6 +661,12 @@ const connectionModes = [
     color: var(--text-muted);
   }
 
+  @media (min-width: 768px) {
+    .framework-pillars {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   @media (min-width: 960px) {
     .editorial-split {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -521,28 +680,39 @@ const connectionModes = [
     }
 
     .stage-summary-row {
-      grid-template-columns: 12.5rem minmax(0, 1fr) 10.5rem;
+      grid-template-columns: 16rem minmax(0, 1fr) 2rem;
     }
 
     .stage-summary-meta {
+      grid-column: 1;
       flex-direction: column;
     }
 
-    .stage-summary-action {
-      text-align: right;
+    .stage-summary-main {
+      grid-column: 2;
+    }
+
+    .stage-summary-arrow {
+      grid-column: 3;
+      grid-row: 1;
     }
   }
 </style>
 
 <script>
-  import { getChapterUrl, getResumeChapter } from '../lib/chapter-utils';
+  import {
+    type ChapterPart,
+    formatChapterShortLabel,
+    getChapterUrl,
+    getResumeChapter,
+  } from '../lib/chapter-utils';
   import { loadProgress } from '../lib/progress-store';
 
   interface MinimalChapter {
     slug: string;
     order: number;
     chapterNumber: string;
-    part: 'part-1' | 'appendix';
+    part: ChapterPart;
   }
 
   const cta = document.getElementById('hero-primary-cta') as HTMLAnchorElement | null;
@@ -554,16 +724,13 @@ const connectionModes = [
         const completedSet = new Set(progress.completed);
         const resumeTarget = getResumeChapter(chapters, completedSet);
         if (resumeTarget) {
-          const label =
-            resumeTarget.part === 'appendix'
-              ? `付録 ${resumeTarget.chapterNumber}`
-              : `第 ${resumeTarget.chapterNumber} 章`;
+          const label = formatChapterShortLabel(resumeTarget);
           cta.href = getChapterUrl(resumeTarget.slug);
-          cta.textContent = `続きから再開（${label}）`;
+          cta.textContent = `続きから再開（${label}） →`;
         }
       }
     } catch {
-      // Fall back to default Chapter 00 CTA
+      // Fall back to default setup CTA
     }
   }
 </script>

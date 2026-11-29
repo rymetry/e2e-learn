@@ -1,6 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatModelRequirement, getChapterUrl } from '../lib/chapter-utils';
+import {
+  formatChapterDisplayTitle,
+  formatChapterListLabel,
+  formatModelRequirement,
+  getChapterUrl,
+} from '../lib/chapter-utils';
 import { getAllChapters, toChapterMeta } from '../lib/chapters';
 
 const entries = await getAllChapters();
@@ -27,14 +32,25 @@ const part2Preview = [
 
 <BaseLayout
   title="カリキュラム"
-  description="e2e Zero to Hero の全 16 章（第 00〜14 章・付録 A）ロードマップ、学習進捗管理、AI モデル要否フィルタ。"
+  description="e2e Zero to Hero の学習ロードマップ、章ごとの進捗管理、AI モデル要否フィルタ。"
   isHome={false}
 >
   <div class="workspace-page lab-container">
     <header class="workspace-header">
       <h1 class="workspace-h1">カリキュラム</h1>
       <p class="workspace-desc">
-        Part 1（全 15 章）と付録 A を合わせて全 16 章の構成です。第 05 章までは AI モデル不要で完走できます。
+        <a
+          href="https://e2e.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="lab-link"
+        >
+          e2e（e2e.com）
+        </a>
+        は、決定論的なコードテストと自然言語の AI Agent ステップを 1 つのテストスイートに統合できるオープンソースの E2E テストフレームワークです。
+      </p>
+      <p class="workspace-roadmap">
+        まずは環境セットアップでテスト実行環境を整え、第 00〜05 章（AI モデル不要）でロケータ・アサーション・ネットワーク制御の基礎を固めます。第 06 章以降は AI Agent・リプレイキャッシュ・デバッグ・API テスト・CI/MCP へと段階的に進みます（TypeScript 経験者は第 00 章をスキップできます）。
       </p>
     </header>
 
@@ -55,7 +71,7 @@ const part2Preview = [
         </div>
 
         <div class="progress-actions">
-          <a href="/chapters/00-typescript-basics/" class="lab-link resume-link" data-resume-link hidden>
+          <a href="/chapters/setup/" class="lab-link resume-link" data-resume-link hidden>
             続きから再開 →
           </a>
           <button type="button" class="reset-trigger" data-reset-trigger hidden>
@@ -76,76 +92,54 @@ const part2Preview = [
 
     <!-- Segmented Filter (non-button selection control) -->
     <div class="filter-bar">
-      <div class="segmented-control" role="radiogroup" aria-label="章の絞り込み">
+      <div class="segmented-control curriculum-filter" role="radiogroup" aria-label="章の絞り込み">
         <button type="button" role="radio" aria-checked="true" data-filter="all">すべて</button>
         <button type="button" role="radio" aria-checked="false" data-filter="no-model">モデル不要</button>
         <button type="button" role="radio" aria-checked="false" data-filter="uses-model">AI モデル使用</button>
         <button type="button" role="radio" aria-checked="false" data-filter="incomplete">未完了</button>
       </div>
       <span class="filter-count tabular-nums" data-filter-count aria-live="polite">
-        全 {chapters.length} 章を表示中
+        {chapters.length} / {chapters.length} 章を表示中
       </span>
     </div>
 
-    <!-- Part 1 + Appendix A Hairline List -->
-    <section aria-label="Part 1 および付録 A の章一覧">
+    <!-- Flat Curriculum List -->
+    <section aria-label="カリキュラム一覧">
       <div class="chapter-list" data-chapter-list>
         {chapters.map((ch) => (
-          <>
-            <div class="chapter-row" data-chapter-row={ch.slug}>
-              <div class="chapter-row-check">
-                <input
-                  type="checkbox"
-                  id={`curr-check-${ch.slug}`}
-                  class="chapter-checkbox"
-                  data-curriculum-checkbox={ch.slug}
-                  aria-label={`${ch.part === 'appendix' ? `付録 ${ch.chapterNumber}` : `第 ${ch.chapterNumber} 章`} ${ch.title} を完了にする`}
-                />
-              </div>
-
-              <div class="chapter-row-num tabular-nums">
-                {ch.part === 'appendix' ? `付録 ${ch.chapterNumber}` : `第 ${ch.chapterNumber} 章`}
-              </div>
-
-              <div class="chapter-row-main">
-                <a href={getChapterUrl(ch.slug)} class="chapter-row-link">
-                  {ch.title}
-                </a>
-                <p class="chapter-row-summary">{ch.summary}</p>
-              </div>
-
-              <div class="chapter-row-meta tabular-nums">
-                <span>{formatModelRequirement(ch.modelRequirement)}</span>
-                <span class="meta-sep" aria-hidden="true">/</span>
-                <span>約 {ch.estimatedMinutes} 分</span>
-              </div>
+          <div class="chapter-row" data-chapter-row={ch.slug}>
+            <div class="chapter-row-check">
+              <input
+                type="checkbox"
+                id={`curr-check-${ch.slug}`}
+                class="chapter-checkbox"
+                data-curriculum-checkbox={ch.slug}
+                aria-label={`${formatChapterDisplayTitle(ch, ' ')} を完了にする`}
+              />
             </div>
 
-            {ch.order === 0 && (
-              <div class="chapter-row setup-guide-row" data-setup-row>
-                <div class="chapter-row-check" aria-hidden="true">→</div>
-                <div class="chapter-row-num">準備</div>
-                <div class="chapter-row-main">
-                  <a href="/setup/" class="chapter-row-link">
-                    環境セットアップ（my-e2e-hands-on/ の初期構築）
-                  </a>
-                  <p class="chapter-row-summary">
-                    TypeScript 経験者はここから開始できます。e2e.config.ts の完全テンプレートと初回スモークテストを 3 ステップで完了します。
-                  </p>
-                </div>
-                <div class="chapter-row-meta tabular-nums">
-                  <span>モデル不要</span>
-                  <span class="meta-sep" aria-hidden="true">/</span>
-                  <span>約 10 分</span>
-                </div>
-              </div>
-            )}
-          </>
+            <div class="chapter-row-num tabular-nums">
+              {formatChapterListLabel(ch)}
+            </div>
+
+            <div class="chapter-row-main">
+              <a href={getChapterUrl(ch.slug)} class="chapter-row-link">
+                {ch.title}
+              </a>
+              <p class="chapter-row-summary">{ch.summary}</p>
+            </div>
+
+            <div class="chapter-row-meta tabular-nums">
+              <span>{formatModelRequirement(ch.modelRequirement)}</span>
+              <span class="meta-sep" aria-hidden="true">/</span>
+              <span>約 {ch.estimatedMinutes} 分</span>
+            </div>
+          </div>
         ))}
       </div>
 
       <p class="empty-message" data-empty-message hidden>
-        条件に一致する章がありません。絞り込みを「すべて」に戻すと全 16 章が表示されます。
+        条件に一致する章がありません。絞り込みを「すべて」に戻すとすべて表示されます。
       </p>
     </section>
 
@@ -153,7 +147,7 @@ const part2Preview = [
     <section class="part2-section" aria-labelledby="part2-heading">
       <h2 id="part2-heading" class="lab-heading">Part 2 モバイルテスト（Expo）</h2>
       <p class="part2-note">
-        モバイルアプリ向け E2E テストの続編パートは現在執筆を進めています。
+        モバイルアプリ向け E2E テスト編は現在準備中です。
       </p>
       <div class="part2-list">
         {part2Preview.map((item) => (
@@ -170,6 +164,7 @@ const part2Preview = [
 
 <style>
   .workspace-page {
+    max-width: 64rem;
     padding-top: 2rem;
     padding-bottom: 3rem;
   }
@@ -179,7 +174,7 @@ const part2Preview = [
   }
 
   .workspace-h1 {
-    margin: 0 0 0.5rem;
+    margin: 0 0 0.625rem;
     font-size: clamp(1.75rem, 3.2vw, 2.25rem);
     font-weight: 700;
     line-height: 1.25;
@@ -188,6 +183,12 @@ const part2Preview = [
   }
 
   .workspace-desc {
+    margin: 0 0 0.625rem;
+    max-width: 65ch;
+    color: var(--text-primary);
+  }
+
+  .workspace-roadmap {
     margin: 0;
     max-width: 65ch;
     color: var(--text-muted);
@@ -303,6 +304,10 @@ const part2Preview = [
     margin-bottom: 1.25rem;
   }
 
+  .curriculum-filter {
+    border-color: var(--border-control);
+  }
+
   .filter-count {
     font-size: var(--text-sm);
     color: var(--text-muted);
@@ -323,11 +328,6 @@ const part2Preview = [
 
   .chapter-row[hidden] {
     display: none;
-  }
-
-  .setup-guide-row {
-    background-color: var(--bg-surface);
-    padding-inline: 0.75rem;
   }
 
   .chapter-row-check {
@@ -452,10 +452,12 @@ const part2Preview = [
 
 <script>
   import {
+    type ChapterPart,
     type CurriculumFilter,
     type ModelRequirement,
     calculateProgress,
     filterChapters,
+    formatChapterShortLabel,
     getChapterUrl,
     getResumeChapter,
   } from '../lib/chapter-utils';
@@ -470,7 +472,7 @@ const part2Preview = [
     slug: string;
     order: number;
     chapterNumber: string;
-    part: 'part-1' | 'appendix';
+    part: ChapterPart;
     modelRequirement: ModelRequirement;
     estimatedMinutes: number;
   }
@@ -491,7 +493,6 @@ const part2Preview = [
     const resetCancel = document.querySelector<HTMLButtonElement>('[data-reset-cancel]');
     const filterCountEl = document.querySelector<HTMLElement>('[data-filter-count]');
     const emptyEl = document.querySelector<HTMLElement>('[data-empty-message]');
-    const setupRow = document.querySelector<HTMLElement>('[data-setup-row]');
 
     const filterRadios = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
     const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter-row]'));
@@ -517,7 +518,7 @@ const part2Preview = [
         remainingEl.textContent =
           remainingMinutes > 0
             ? `推定残り時間 約 ${remainingMinutes} 分`
-            : '全 16 章を完了しました';
+            : 'すべての章を完了しました';
       }
       if (barEl) {
         barEl.setAttribute('aria-valuenow', String(summary.percent));
@@ -530,10 +531,7 @@ const part2Preview = [
         if (summary.completed > 0) {
           const target = getResumeChapter(chapters, completedSet);
           if (target) {
-            const label =
-              target.part === 'appendix'
-                ? `付録 ${target.chapterNumber}`
-                : `第 ${target.chapterNumber} 章`;
+            const label = formatChapterShortLabel(target);
             resumeLink.href = getChapterUrl(target.slug);
             resumeLink.textContent = `続きから再開（${label}） →`;
             resumeLink.hidden = false;
@@ -565,10 +563,6 @@ const part2Preview = [
       for (const row of rows) {
         const slug = row.dataset.chapterRow;
         row.hidden = !(slug && visibleSlugs.has(slug));
-      }
-
-      if (setupRow) {
-        setupRow.hidden = activeFilter !== 'all' && activeFilter !== 'no-model';
       }
 
       if (filterCountEl) {

@@ -47,7 +47,7 @@
     width: 36px;
     height: 36px;
     padding: 0;
-    border: 1px solid var(--border-hairline);
+    border: 1px solid var(--border-control);
     border-radius: 4px;
     background-color: transparent;
     color: var(--text-muted);
@@ -57,7 +57,7 @@
 
   .theme-toggle:hover {
     color: var(--text-primary);
-    border-color: var(--text-muted);
+    border-color: var(--accent);
     background-color: var(--bg-surface);
   }
 
@@ -81,8 +81,16 @@
 <script>
   const THEME_KEY = 'e2e-learn:theme';
 
+  function syncThemeColorMeta(theme: string) {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) {
+      meta.content = theme === 'dark' ? '#0d121a' : '#f7f9fc';
+    }
+  }
+
   function syncThemeButtons(theme: string) {
     const isDark = theme === 'dark';
+    syncThemeColorMeta(theme);
     const buttons = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
     for (const button of buttons) {
       button.setAttribute('aria-pressed', String(isDark));
