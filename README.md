@@ -4,7 +4,7 @@
 
 - **対象バージョン**: `e2e@0.25.0` / `@e2e-dev/web@0.17.0` / `@e2e-dev/github@0.4.7`
 - **練習用アプリ**: Testing Sandbox（公開 URL: `https://testing-sandbox.rymetry.workers.dev/` / リポジトリ: `https://github.com/rymetry/testing-sandbox`）に対して手元からすぐテストを実行可能
-- **構成**: 環境セットアップ + Part 1（第 00〜14 章）+ 付録 A、エラーコード逆引き、リファレンス
+- **構成**: 環境セットアップ + Part 1（第 00〜14 章）+ 付録 A、エラーコード逆引き、リファレンス。Part 2（モバイル、第 15〜17 章）は準備中
 
 ## 技術スタック
 
