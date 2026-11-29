@@ -146,7 +146,7 @@ export default {
 npx e2e report
 # 出力先を変えている場合
 npx e2e report reports/custom.html
-npx e2e report --output .e2e/merged
+npx e2e report --output .e2e/shard-1
 ```
 
 HTML レポートでは、失敗箇所のコード抜粋、動画タイムラインとステップの同期再生、コーディングエージェントにそのまま貼れる「copy prompt」ボタンが使えます。
@@ -162,7 +162,7 @@ npx e2e run --shard 2/3 --pass-with-no-tests --output .e2e/shard-2
 npx e2e run --shard 3/3 --pass-with-no-tests --output .e2e/shard-3
 ```
 
-`e2e` 0.25.0 には、複数シャードのレポートを 1 つに統合するコマンドがありません（`e2e merge-reports` は `unknown command` になります）。公式ドキュメントの「Sharding」にも「e2e can't merge shard reports yet」と書かれています。各シャードの `report.json` と `junit.xml` は、シャード番号を付けた名前でアップロードします。レポートには、どのシャードかが `run.shard` に記録されます。
+`e2e` 0.25.0 には、複数シャードのレポートを 1 つに統合するコマンドがありません（`e2e@0.25.0` で `e2e merge-reports` を実行すると `unknown command` になります）。公式ドキュメントの「Sharding」にも「e2e can't merge shard reports yet」と書かれています。各シャードの `report.json` と `junit.xml` は、シャード番号を付けた名前でアップロードします。レポートには、どのシャードかが `run.shard` に記録されます。
 
 ### 5. ワークフローを書く（または `e2e init --ci` で生成する）
 

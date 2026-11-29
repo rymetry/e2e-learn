@@ -207,7 +207,7 @@ E2E_USER_ALICE_PASSWORD=wrongpass npx e2e run tests/09-authentication
 
 `tests/09-authentication/todos-signed-in.e2e.ts` を作り、次を満たすテストを書いてください。
 
-1. `session: 'alice'` で `/todos` を開く。
+1. 保存セッションは使わず、`credentials.user('alice')` で自分でサインインしてから `/todos` を開く（サインアウトが同じ `sid` を使う他のテストを巻き込むため。理由は「3. セッションを使う」の説明のとおり）。
 2. ヘッダーに "Signed in as alice" が出ていることを確認する。
 3. todo を 1 件追加する。
 4. "Sign out" ボタンを押し、ヘッダーが "Sign in" リンクに戻ることを確認する。

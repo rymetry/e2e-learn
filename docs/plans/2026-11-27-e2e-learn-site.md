@@ -266,7 +266,7 @@ flowchart TD
 | **第 14 章** (`14-coding-agents-mcp-bug-bash`) | **破壊的刷新** | ① `e2e mcp` から **`run_tests` 削除**（テスト実行は `npx e2e run`） ② **`run_code` 全面刷新**（任意 JS・変数・ループ・`try/catch`・`return`・`console.log`・`await` 必須・テストファイル同等権限） ③ `open_session` の `path` / `attach: "<id>"` 対応 ④ `e2e init` の `AGENTS.md` / `CLAUDE.md` への skill 参照自動追記。 |
 | **付録 A** (`a1-appendix-tools-and-settings`) | 中規模 | 読むだけ案内表へ `@e2e-dev/core` (`docs/core.mdx`), `@e2e-dev/desktop` (`docs/desktop.mdx`), `docs/frameworks/nextjs.mdx`, `docs/services.mdx`, `docs/self-healing.mdx`, 新ホステッド環境（`moli`, `notte`, `revyl`）を追記。 |
 | **`/errors/`** | 新規・最新化 | 最新 `docs/reference/errors.mdx` と完全同期（`NODE_UNSUPPORTED`, `INVALID_LOCATOR`, `STEP_NOT_AWAITED`, `MODEL_REFUSED`, `CANCELLED`, `TYPESCRIPT_COMPILER_UNAVAILABLE`, `IMAGE_CODEC_UNAVAILABLE` 等を網羅）。 |
-| **`/reference/`** | 新規・最新化 | `request`、新マッチャー（`toBeOK`, `toPass`, `toBeEmpty`, `toBeInViewport`）、新 CLI（`e2e report`, `e2e run --step`, `e2e explore --changed-since`, `e2e merge-reports`）、新レポーター（`dot`, `line`, `ctrf`, `htmlReporter()`）、`platforms` を網羅。 |
+| **`/reference/`** | 新規・最新化 | `request`、新マッチャー（`toBeOK`, `toPass`, `toBeEmpty`, `toBeInViewport`）、新 CLI（`e2e report`, `e2e run --step`, `e2e explore --changed-since`）、新レポーター（`dot`, `line`, `ctrf`, `htmlReporter()`）、`platforms` を網羅。 |
 
 ---
 
