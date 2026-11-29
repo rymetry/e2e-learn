@@ -24,6 +24,13 @@ cd my-e2e-hands-on
 npx e2e@latest init
 ```
 
+ウィザードに答えずに作るには、次のようにフラグで指定します。`--yes` は残りの項目を既定にし、`--gateway none` はモデルを設定しません。`--yes` では依存関係をインストールしないので、あとで `npm install` を実行します。
+
+```bash title="ターミナル"
+npx e2e@latest init --yes --engine web --gateway none
+npm install
+```
+
 ## ステップ 2: e2e.config.ts を 3 接続モード対応テンプレートに整える
 
 生成された `e2e.config.ts` を以下の内容へ置き換えます。既定では公開練習用アプリ [Testing Sandbox](https://testing-sandbox.rymetry.workers.dev/) へ接続し、環境変数 `APP_URL` または `APP_DIR` を渡すだけで接続先を切り替えられます。手元でアプリを動かしたい場合は [Testing Sandbox リポジトリ（github.com/rymetry/testing-sandbox）](https://github.com/rymetry/testing-sandbox) を clone して `APP_DIR` で指定できます。

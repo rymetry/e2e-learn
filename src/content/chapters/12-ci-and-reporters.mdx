@@ -3,7 +3,7 @@ chapterNumber: "12"
 order: 12
 part: "part-1"
 title: "CI とレポーター"
-summary: "CI モードの挙動、タグ・シャードによる絞り込み、新レポーター群（dot / line / ctrf / htmlReporter）、e2e report / merge-reports、GitHub Actions や Vercel Previews 連携を学びます。"
+summary: "CI モードの挙動、タグ・シャードによる絞り込み、新レポーター群（dot / line / ctrf / htmlReporter）、e2e report、GitHub Actions や Vercel Previews 連携を学びます。"
 modelRequirement: "optional"
 estimatedMinutes: 35
 e2eVersion: "0.25.0"
@@ -17,7 +17,7 @@ solutionFiles: []
 
 - `CI` 環境変数が何を変えるか（再試行、並列数、キャッシュのモード、`.only` の扱い）。
 - タグとフィルタ、シャードで「CI で走らせるもの」を選ぶ（`--tag`、`--exclude-tag`、`--grep`、`--target`、`--last-failed`、`--shard`）。
-- 最新レポーター群（`list`、`dot`、`line`、`json`、`junit`、`markdown`、`ctrf`、`@e2e-dev/github`、`@e2e-dev/html-reporter`）、stdout / stderr 分離、`e2e/reporters` ファクトリ、`e2e report`、`e2e merge-reports`。
+- 最新レポーター群（`list`、`dot`、`line`、`json`、`junit`、`markdown`、`ctrf`、`@e2e-dev/github`、`@e2e-dev/html-reporter`）、stdout / stderr 分離、`e2e/reporters` ファクトリ、`e2e report`。
 - `e2e init --ci` によるワークフロー自動生成、GitHub Actions の書き方、Vercel Previews 連携。
 
 ## 前提
@@ -146,26 +146,23 @@ export default {
 npx e2e report
 # 出力先を変えている場合
 npx e2e report reports/custom.html
-npx e2e report --output .e2e/merged
+npx e2e report --output reports/custom
 ```
 
 HTML レポートでは、失敗箇所のコード抜粋、動画タイムラインとステップの同期再生、コーディングエージェントにそのまま貼れる「copy prompt」ボタンが使えます。
 
-### 4. シャード並列と `e2e merge-reports`
+### 4. シャード並列
 
-テスト数が増えたら、CI のマトリクスで `--shard` を使って複数ジョブに分割し、最終ジョブで `e2e merge-reports` を使って 1 つのレポートへ統合できます。
+テスト数が増えたら、CI のマトリクスで `--shard` を使って複数ジョブに分割できます。各ジョブは同じコマンドを、自分の番号で実行します。
 
 ```bash
-# 各シャードジョブ
+# 各シャードジョブ（番号だけ変える）
 npx e2e run --shard 1/3 --pass-with-no-tests --output .e2e/shard-1
 npx e2e run --shard 2/3 --pass-with-no-tests --output .e2e/shard-2
 npx e2e run --shard 3/3 --pass-with-no-tests --output .e2e/shard-3
-
-# 全シャードの成果物を集めた最終ジョブでマージ
-npx e2e merge-reports .e2e/shard-* --output .e2e/merged --reporter junit,markdown,ctrf
 ```
 
-マージジョブ側にだけ `github()` レポーターを置けば、分割実行した全シャードの結果を 1 つの PR コメントにまとめて投稿できます。
+`e2e` 0.25.0 には、複数シャードのレポートを 1 つに統合するコマンドがありません（`e2e@0.25.0` で `e2e merge-reports` を実行すると `unknown command` になります）。公式ドキュメントの「Sharding」にも「e2e can't merge shard reports yet」と書かれています。各シャードの `report.json` と `junit.xml` は、シャード番号を付けた名前でアップロードします。レポートには、どのシャードかが `run.shard` に記録されます。
 
 ### 5. ワークフローを書く（または `e2e init --ci` で生成する）
 
@@ -270,7 +267,7 @@ jobs:
 - [Vercel Previews](https://e2e.com/docs/ci/vercel-previews): プレビュー環境テストと本番ゲート。
 - [Reporters リファレンス](https://e2e.com/docs/reference/reporters): 「Built-in reporters」（`dot`、`line`、`ctrf`、`htmlReporter()`、stdout/stderr 契約）。
 - [Pull request comments](https://e2e.com/docs/github): `@e2e-dev/github` の設定と PR コメントの形。
-- [CLI リファレンス](https://e2e.com/docs/reference/cli): `e2e init --ci`、`e2e report`、`e2e merge-reports`。
+- [CLI リファレンス](https://e2e.com/docs/reference/cli): `e2e init --ci`、`e2e report`。
 - オフライン補足: `npx e2e guide running`。
 
 ## 自分の言葉で書き直す
@@ -296,7 +293,7 @@ jobs:
 ## まとめ
 
 - `CI=1` で再試行 1、並列 1、キャッシュ `read-only`、`.only` 禁止、`reuseExisting` 無視。
-- タグやシャードで CI の対象を選ぶ。`e2e list` で事前に確認し、シャード結果は `e2e merge-reports` で統合できる。
+- タグやシャードで CI の対象を選ぶ。`e2e list` で事前に確認する。シャードごとのレポートを 1 つに統合するコマンドは、0.25.0 にはまだない。
 - `--reporter list,json` の併用が可能になり、`dot`・`line`・`ctrf`・`htmlReporter()`（`npx e2e report`）など用途別のレポーターを選べる。
 - ワークフローは `e2e init --ci` で生成でき、GitHub Actions や Vercel Previews と連携できる。
 
