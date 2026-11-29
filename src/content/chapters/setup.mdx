@@ -63,6 +63,13 @@ export default defineConfig({
 | 任意の URL へ接続 | `APP_URL=http://localhost:3000 npx e2e run` | 起動済みローカルサーバーや検証環境へ向けたいとき |
 | ローカルアプリを自動起動 | `APP_DIR=../testing-sandbox npx e2e run` | e2e からローカルの Testing Sandbox 起動と終了をまとめて管理したいとき |
 
+`APP_DIR` を使う場合は、`my-e2e-hands-on/` にいるまま隣のディレクトリへ Testing Sandbox を clone し、依存を入れておきます（入れていないと起動できず `APP_UNREACHABLE` になります）。
+
+```bash title="ターミナル"
+git clone https://github.com/rymetry/testing-sandbox.git ../testing-sandbox
+npm --prefix ../testing-sandbox install
+```
+
 ## ステップ 3: 最初のスモークテストを実行する
 
 第 01 章以降の演習ディレクトリと分離するため、プロジェクト直下の `tests/smoke.e2e.ts` を作成し、Testing Sandbox の見出しが表示されることを確認します。

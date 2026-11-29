@@ -132,19 +132,22 @@ function isActive(href: string, path: string): boolean {
     backdrop-filter: blur(10px);
   }
 
-  .site-header-home:has(.mobile-nav-panel:not([hidden])) {
-    background-color: var(--bg-page);
-    box-shadow: inset 0 -1px 0 0 var(--border-hairline);
-  }
-
   .site-header-workspace {
     background-color: var(--header-scrolled-bg);
     box-shadow: inset 0 -1px 0 0 var(--border-hairline);
     backdrop-filter: blur(10px);
   }
 
-  .site-header-workspace:has(.mobile-nav-panel:not([hidden])) {
-    background-color: var(--bg-page);
+  /* 820px 以上ではパネルを CSS で隠すため、hidden 属性が外れたままでも背景を切り替えない */
+  @media (max-width: 819.98px) {
+    .site-header-home:has(.mobile-nav-panel:not([hidden])) {
+      background-color: var(--bg-page);
+      box-shadow: inset 0 -1px 0 0 var(--border-hairline);
+    }
+
+    .site-header-workspace:has(.mobile-nav-panel:not([hidden])) {
+      background-color: var(--bg-page);
+    }
   }
 
   .header-inner {
