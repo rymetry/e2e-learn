@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  createPagefindInstance,
   createSearchController,
   isImeComposing,
   type PagefindModule,
   type PagefindResultData,
+  resolveFocusTrapTarget,
   type SearchState,
   type SearchStateDiff,
 } from './search-controller';
@@ -39,7 +41,7 @@ function makeHit(data: PagefindResultData) {
 }
 
 async function flushMicrotasks(): Promise<void> {
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 12; i += 1) {
     await Promise.resolve();
   }
 }
@@ -65,6 +67,83 @@ describe('isImeComposing', () => {
     expect(isImeComposing({ isComposing: false, keyCode: 228 })).toBe(false);
     expect(isImeComposing({ isComposing: false, keyCode: 230 })).toBe(false);
     expect(isImeComposing({ isComposing: false, keyCode: 13 })).toBe(false);
+  });
+});
+
+describe('createPagefindInstance', () => {
+  it('calls createInstance and returns a validated PagefindModule', () => {
+    const instance: PagefindModule = {
+      search: vi.fn(async () => ({ results: [] })),
+    };
+    const createInstance = vi.fn(() => instance);
+
+    expect(createPagefindInstance({ createInstance })).toBe(instance);
+    expect(createInstance).toHaveBeenCalledTimes(1);
+  });
+
+  it('throws when module export is invalid or createInstance is missing', () => {
+    for (const invalid of [
+      null,
+      undefined,
+      'pagefind',
+      123,
+      {},
+      { createInstance: 'nope' },
+    ]) {
+      expect(() => createPagefindInstance(invalid)).toThrow(
+        'Invalid Pagefind module: createInstance is missing',
+      );
+    }
+  });
+
+  it('throws when createInstance returns an object without search()', () => {
+    for (const badInstance of [
+      null,
+      undefined,
+      'bad',
+      42,
+      {},
+      { search: true },
+    ]) {
+      expect(() =>
+        createPagefindInstance({ createInstance: () => badInstance }),
+      ).toThrow('Invalid Pagefind instance: search is missing');
+    }
+  });
+});
+
+describe('resolveFocusTrapTarget', () => {
+  const first = { id: 'first' };
+  const middle = { id: 'middle' };
+  const last = { id: 'last' };
+
+  it('returns null when no focusable elements exist', () => {
+    expect(resolveFocusTrapTarget([], null, false, false)).toBeNull();
+    expect(resolveFocusTrapTarget([], null, true, true)).toBeNull();
+  });
+
+  it('pulls focus back into the modal when activeElement is outside', () => {
+    expect(
+      resolveFocusTrapTarget([first, middle, last], null, false, false),
+    ).toBe(first);
+    expect(
+      resolveFocusTrapTarget([first, middle, last], null, false, true),
+    ).toBe(last);
+  });
+
+  it('wraps only at first/last boundaries when focus is inside the modal', () => {
+    const list = [first, middle, last];
+    expect(resolveFocusTrapTarget(list, first, true, true)).toBe(last);
+    expect(resolveFocusTrapTarget(list, first, true, false)).toBeNull();
+    expect(resolveFocusTrapTarget(list, middle, true, false)).toBeNull();
+    expect(resolveFocusTrapTarget(list, middle, true, true)).toBeNull();
+    expect(resolveFocusTrapTarget(list, last, true, false)).toBe(first);
+    expect(resolveFocusTrapTarget(list, last, true, true)).toBeNull();
+  });
+
+  it('keeps focus trapped on a single focusable element for both Tab directions', () => {
+    expect(resolveFocusTrapTarget([first], first, true, false)).toBe(first);
+    expect(resolveFocusTrapTarget([first], first, true, true)).toBe(first);
   });
 });
 
@@ -581,6 +660,167 @@ describe('createSearchController', () => {
     expect(loadPagefind).toHaveBeenCalledTimes(2);
   });
 
+  it('disposes a broken instance on pf.search failure, waits for disposal before reloading, and recovers', async () => {
+    const disposal = createDeferred<void>();
+    const brokenDestroy = vi.fn(() => disposal.promise);
+    const brokenSearch = vi.fn(async () => {
+      throw new Error('Worker not initialized');
+    });
+    const recoveredSearch = vi.fn(async () => ({
+      results: [
+        makeHit({ url: '/after-worker-crash/', meta: { title: 'OK' } }),
+      ],
+    }));
+    const loadPagefind = vi
+      .fn<() => Promise<PagefindModule>>()
+      .mockResolvedValueOnce({
+        search: brokenSearch,
+        destroy: brokenDestroy,
+      })
+      .mockResolvedValueOnce({
+        search: recoveredSearch,
+      });
+
+    const controller = createSearchController({ loadPagefind });
+    controller.open();
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(1);
+
+    controller.handleInput('crash');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+
+    expect(controller.getState().statusMessage).toBe(
+      EXPECTED_SEARCH_ERROR_MESSAGE,
+    );
+    expect(brokenDestroy).toHaveBeenCalledTimes(1);
+
+    // Retry must wait for disposal to complete before loading a fresh instance
+    controller.handleInput('recover');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(1);
+
+    disposal.resolve();
+    await flushMicrotasks();
+
+    expect(loadPagefind).toHaveBeenCalledTimes(2);
+    expect(recoveredSearch).toHaveBeenCalledTimes(1);
+    expect(controller.getState().results).toEqual([
+      { url: '/after-worker-crash/', title: 'OK', excerpt: '' },
+    ]);
+  });
+
+  it('disposes a broken instance once even when a stale pf.search rejects and ignores late failures from old instances', async () => {
+    const firstBroken = createDeferred<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>();
+    const secondBroken = createDeferred<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>();
+    let brokenCall = 0;
+    const brokenDestroy = vi.fn(async () => {
+      throw new Error('destroy failed');
+    });
+    const healthySearch = vi.fn(async (q: string) => ({
+      results: [makeHit({ url: `/healthy/${q}/`, meta: { title: q } })],
+    }));
+
+    const loadPagefind = vi
+      .fn<() => Promise<PagefindModule>>()
+      .mockResolvedValueOnce({
+        search: () => {
+          brokenCall += 1;
+          return brokenCall === 1 ? firstBroken.promise : secondBroken.promise;
+        },
+        destroy: brokenDestroy,
+      })
+      .mockResolvedValueOnce({
+        search: healthySearch,
+      });
+
+    const controller = createSearchController({ loadPagefind });
+    controller.open();
+    await flushMicrotasks();
+
+    // Start two searches on the same broken instance, then type a third query
+    controller.handleInput('q1');
+    await vi.advanceTimersByTimeAsync(150);
+    controller.handleInput('q2');
+    await vi.advanceTimersByTimeAsync(150);
+    controller.handleInput('q3');
+
+    // First stale failure disposes broken instance once (even if destroy() rejects) without clobbering status
+    firstBroken.reject(new Error('Worker crashed'));
+    await flushMicrotasks();
+    expect(controller.getState().statusMessage).toBe(
+      EXPECTED_SEARCHING_MESSAGE,
+    );
+    expect(brokenDestroy).toHaveBeenCalledTimes(1);
+
+    // Query 3 loads a fresh healthy instance and succeeds
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(2);
+    expect(controller.getState().results).toEqual([
+      { url: '/healthy/q3/', title: 'q3', excerpt: '' },
+    ]);
+
+    // Late rejection from the old broken instance must NOT wipe or re-destroy the new healthy instance
+    secondBroken.reject(new Error('late error from old worker'));
+    await flushMicrotasks();
+    expect(brokenDestroy).toHaveBeenCalledTimes(1);
+
+    controller.handleInput('q4');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(2);
+    expect(controller.getState().results).toEqual([
+      { url: '/healthy/q4/', title: 'q4', excerpt: '' },
+    ]);
+  });
+
+  it('recovers cleanly even when destroy() rejects during preload failure', async () => {
+    const preloadDeferred = createDeferred<void>();
+    const destroy = vi.fn(async () => {
+      throw new Error('destroy error');
+    });
+    const loadPagefind = vi
+      .fn<() => Promise<PagefindModule>>()
+      .mockResolvedValueOnce({
+        preload: () => preloadDeferred.promise,
+        destroy,
+        search: async () => ({ results: [] }),
+      })
+      .mockResolvedValueOnce({
+        search: async () => ({
+          results: [makeHit({ url: '/ok/', meta: { title: 'OK' } })],
+        }),
+      });
+
+    const controller = createSearchController({ loadPagefind });
+    controller.open();
+    controller.handleInput('test');
+    await vi.advanceTimersByTimeAsync(150);
+
+    preloadDeferred.reject(new Error('meta 500'));
+    await flushMicrotasks();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(controller.getState().statusMessage).toBe(
+      EXPECTED_LOAD_ERROR_MESSAGE,
+    );
+
+    controller.handleInput('retry');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+
+    expect(loadPagefind).toHaveBeenCalledTimes(2);
+    expect(controller.getState().results).toEqual([
+      { url: '/ok/', title: 'OK', excerpt: '' },
+    ]);
+  });
+
   it('recovers from pf.search errors and partial/total item.data() failures without re-searching on reopen', async () => {
     let mode: 'throw-search' | 'partial-data' | 'all-data-fail' =
       'throw-search';
@@ -647,7 +887,7 @@ describe('createSearchController', () => {
     await vi.advanceTimersByTimeAsync(150);
     await flushMicrotasks();
     expect(controller.getState().statusMessage).toBe(
-      '4 件中 2 件を表示しました。1 件を読み込めませんでした。',
+      '4 件ヒット（上位 3 件中 2 件を表示、1 件を読み込めませんでした）',
     );
     expect(controller.getState().results).toEqual([
       { url: '/a/', title: 'A', excerpt: 'ok A' },

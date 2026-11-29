@@ -81,13 +81,56 @@ export const SEARCH_MESSAGES = {
     `「${query}」に一致するページが見つかりませんでした。`,
   hitCount: (total: number, shown: number) =>
     `${total} 件ヒット（上位 ${shown} 件を表示）`,
-  partialResults: (total: number, shown: number, failed: number) =>
-    `${total} 件中 ${shown} 件を表示しました。${failed} 件を読み込めませんでした。`,
+  partialResults: (
+    total: number,
+    attempted: number,
+    shown: number,
+    failed: number,
+  ) =>
+    `${total} 件ヒット（上位 ${attempted} 件中 ${shown} 件を表示、${failed} 件を読み込めませんでした）`,
 } as const;
 
 const EMPTY_RESULTS: SearchResultItem[] = [];
 const DEFAULT_DEBOUNCE_MS = 150;
 const DEFAULT_MAX_RESULTS = 10;
+
+export function createPagefindInstance(moduleExport: unknown): PagefindModule {
+  const createInstance =
+    moduleExport !== null && typeof moduleExport === 'object'
+      ? Reflect.get(moduleExport, 'createInstance')
+      : undefined;
+  if (typeof createInstance !== 'function') {
+    throw new Error('Invalid Pagefind module: createInstance is missing');
+  }
+
+  const instance: unknown = createInstance();
+  const search =
+    instance !== null && typeof instance === 'object'
+      ? Reflect.get(instance, 'search')
+      : undefined;
+  if (typeof search !== 'function') {
+    throw new Error('Invalid Pagefind instance: search is missing');
+  }
+
+  return instance as PagefindModule;
+}
+
+export function resolveFocusTrapTarget<T>(
+  focusables: readonly T[],
+  activeElement: unknown,
+  isInsideModal: boolean,
+  shiftKey: boolean,
+): T | null {
+  if (focusables.length === 0) return null;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (!isInsideModal) {
+    return shiftKey ? last : first;
+  }
+  if (shiftKey && activeElement === first) return last;
+  if (!shiftKey && activeElement === last) return first;
+  return null;
+}
 
 export function isImeComposing(
   event: Pick<KeyEventLike, 'isComposing' | 'keyCode'>,
@@ -119,6 +162,7 @@ export function createSearchController(
 
   let pagefind: PagefindModule | null = null;
   let pagefindPromise: Promise<PagefindModule | null> | null = null;
+  let disposalPromise: Promise<void> | null = null;
   let pagefindUnavailable = false;
 
   let prevState: SearchState = {
@@ -174,6 +218,14 @@ export function createSearchController(
     emit();
   }
 
+  async function safeDestroy(instance: PagefindModule): Promise<void> {
+    try {
+      await instance.destroy?.();
+    } catch {
+      // 破棄時のエラーで再試行経路を塞がない
+    }
+  }
+
   async function ensurePagefind(): Promise<PagefindModule | null> {
     if (pagefind) return pagefind;
     if (pagefindUnavailable) return null;
@@ -181,12 +233,13 @@ export function createSearchController(
 
     pagefindPromise = (async () => {
       try {
+        await disposalPromise;
         const mod = await loadPagefind();
         try {
           // Pagefind の init() はメタ情報の取得完了を待たない。空の語で索引の準備だけを待つ。
           await mod.preload?.('');
         } catch (error) {
-          await mod.destroy?.();
+          await safeDestroy(mod);
           throw error;
         }
         pagefind = mod;
@@ -228,6 +281,11 @@ export function createSearchController(
       totalCount = response.results.length;
       topItems = response.results.slice(0, maxResults);
     } catch {
+      if (pagefind === pf) {
+        pagefind = null;
+        // 壊れた共有 Worker を終了させてから次回インスタンスを生成できるよう破棄完了を待つ
+        disposalPromise = safeDestroy(pf);
+      }
       if (currentSeq !== searchSeq) return;
       needsSearch = false;
       applyPlainMessage(SEARCH_MESSAGES.searchError);
@@ -264,7 +322,12 @@ export function createSearchController(
 
     const failed = topItems.length - resolved.length;
     statusMessage = failed
-      ? SEARCH_MESSAGES.partialResults(totalCount, resolved.length, failed)
+      ? SEARCH_MESSAGES.partialResults(
+          totalCount,
+          topItems.length,
+          resolved.length,
+          failed,
+        )
       : SEARCH_MESSAGES.hitCount(totalCount, resolved.length);
     results = resolved;
     activeIndex = -1;

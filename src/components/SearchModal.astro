@@ -222,8 +222,9 @@ import { SEARCH_MESSAGES } from '../lib/search-controller';
 
 <script>
   import {
+    createPagefindInstance,
     createSearchController,
-    type PagefindModule,
+    resolveFocusTrapTarget,
     type SearchResultItem,
   } from '../lib/search-controller';
 
@@ -317,8 +318,9 @@ import { SEARCH_MESSAGES } from '../lib/search-controller';
       isDev: import.meta.env.DEV,
       loadPagefind: async () => {
         const pagefindPath = '/pagefind/pagefind.js';
-        const { createInstance } = await import(/* @vite-ignore */ pagefindPath);
-        return createInstance() as PagefindModule;
+        return createPagefindInstance(
+          await import(/* @vite-ignore */ pagefindPath),
+        );
       },
       onStateChange(state, diff) {
         if (diff.openChanged) {
@@ -395,16 +397,15 @@ import { SEARCH_MESSAGES } from '../lib/search-controller';
         return;
       }
 
-      const focusables = getFocusableElements(modal);
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      const target = resolveFocusTrapTarget(
+        getFocusableElements(modal),
+        document.activeElement,
+        modal.contains(document.activeElement),
+        event.shiftKey,
+      );
+      if (target) {
         event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
+        target.focus();
       }
     });
   }
