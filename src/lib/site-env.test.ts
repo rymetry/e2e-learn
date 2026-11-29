@@ -60,15 +60,15 @@ describe('isPreviewBuild', () => {
 describe('buildCanonicalUrl', () => {
   it('combines pathname and site origin for strings and URL objects', () => {
     expect(
-      buildCanonicalUrl('/', 'https://e2e-learn.rymetry.workers.dev'),
-    ).toBe('https://e2e-learn.rymetry.workers.dev/');
+      buildCanonicalUrl('/', 'https://e2e-zero-to-hero.rymetry.workers.dev'),
+    ).toBe('https://e2e-zero-to-hero.rymetry.workers.dev/');
     expect(
       buildCanonicalUrl(
         '/chapters/01-setup-and-first-run/',
-        new URL('https://e2e-learn.rymetry.workers.dev/'),
+        new URL('https://e2e-zero-to-hero.rymetry.workers.dev/'),
       ),
     ).toBe(
-      'https://e2e-learn.rymetry.workers.dev/chapters/01-setup-and-first-run/',
+      'https://e2e-zero-to-hero.rymetry.workers.dev/chapters/01-setup-and-first-run/',
     );
   });
 
@@ -82,30 +82,35 @@ describe('buildCanonicalUrl', () => {
     expect(
       buildCanonicalUrl(
         '//evil.example/phish',
-        'https://e2e-learn.rymetry.workers.dev',
+        'https://e2e-zero-to-hero.rymetry.workers.dev',
       ),
-    ).toBe('https://e2e-learn.rymetry.workers.dev//evil.example/phish');
+    ).toBe('https://e2e-zero-to-hero.rymetry.workers.dev//evil.example/phish');
   });
 });
 
 describe('buildRobotsTxt', () => {
   it('blocks indexing on preview builds', () => {
     expect(
-      buildRobotsTxt(true, 'https://preview.e2e-learn.rymetry.workers.dev'),
+      buildRobotsTxt(
+        true,
+        'https://preview.e2e-zero-to-hero.rymetry.workers.dev',
+      ),
     ).toBe('User-agent: *\nDisallow: /\n');
   });
 
   it('allows indexing and includes sitemap URL on production builds', () => {
-    expect(buildRobotsTxt(false, 'https://e2e-learn.rymetry.workers.dev')).toBe(
-      'User-agent: *\nAllow: /\n\nSitemap: https://e2e-learn.rymetry.workers.dev/sitemap-index.xml\n',
+    expect(
+      buildRobotsTxt(false, 'https://e2e-zero-to-hero.rymetry.workers.dev'),
+    ).toBe(
+      'User-agent: *\nAllow: /\n\nSitemap: https://e2e-zero-to-hero.rymetry.workers.dev/sitemap-index.xml\n',
     );
     expect(
       buildRobotsTxt(
         false,
-        new URL('https://e2e-learn.rymetry.workers.dev/nested/'),
+        new URL('https://e2e-zero-to-hero.rymetry.workers.dev/nested/'),
       ),
     ).toBe(
-      'User-agent: *\nAllow: /\n\nSitemap: https://e2e-learn.rymetry.workers.dev/sitemap-index.xml\n',
+      'User-agent: *\nAllow: /\n\nSitemap: https://e2e-zero-to-hero.rymetry.workers.dev/sitemap-index.xml\n',
     );
   });
 });

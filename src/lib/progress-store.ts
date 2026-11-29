@@ -1,4 +1,6 @@
-export const PROGRESS_STORAGE_KEY = 'e2e-learn:progress:v1';
+export const PROGRESS_STORAGE_KEY = 'e2e-zero-to-hero:progress:v1';
+// 改名前のキー。既存の読者の進捗を引き継ぐため読み取りと削除だけに使い、書き込まない
+export const LEGACY_PROGRESS_STORAGE_KEY = 'e2e-learn:progress:v1';
 
 export interface ProgressState {
   completed: string[];
@@ -87,7 +89,10 @@ export function loadProgress(
     return createEmptyProgress();
   }
   try {
-    return parseProgress(target.getItem(PROGRESS_STORAGE_KEY));
+    return parseProgress(
+      target.getItem(PROGRESS_STORAGE_KEY) ??
+        target.getItem(LEGACY_PROGRESS_STORAGE_KEY),
+    );
   } catch {
     return createEmptyProgress();
   }
@@ -115,6 +120,8 @@ export function resetProgress(storage?: Pick<Storage, 'removeItem'>): void {
   }
   try {
     target.removeItem(PROGRESS_STORAGE_KEY);
+    // 旧キーを残すと、リセット後の読み込みで古い進捗が戻る
+    target.removeItem(LEGACY_PROGRESS_STORAGE_KEY);
   } catch {
     // ストレージアクセスが制限された環境でも安全に終了する
   }

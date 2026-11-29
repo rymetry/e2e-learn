@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { buildRobotsTxt, isPreviewBuild } from '../lib/site-env';
 
-const DEFAULT_SITE = 'https://e2e-learn.rymetry.workers.dev';
+const DEFAULT_SITE = 'https://e2e-zero-to-hero.rymetry.workers.dev';
 
 export const GET: APIRoute = (context) => {
   const body = buildRobotsTxt(
