@@ -289,8 +289,14 @@ export function createSearchController(
       totalCount = response.results.length;
       topItems = response.results.slice(0, maxResults);
     } catch {
+      const disposedByOther = pagefind !== pf;
       invalidatePagefind(pf);
       if (currentSeq !== searchSeq) return;
+      if (disposedByOther) {
+        // 古い検索の失敗で共有インスタンスが破棄され、巻き込まれて失敗しただけなので作り直して再検索する
+        void runSearch(targetQuery, currentSeq);
+        return;
+      }
       needsSearch = false;
       applyPlainMessage(SEARCH_MESSAGES.searchError);
       return;
@@ -317,10 +323,15 @@ export function createSearchController(
     }
 
     const failed = topItems.length - resolved.length;
+    const disposedByOther = pagefind !== pf;
     if (failed > 0) {
       invalidatePagefind(pf);
     }
     if (currentSeq !== searchSeq) return;
+    if (failed > 0 && disposedByOther) {
+      void runSearch(targetQuery, currentSeq);
+      return;
+    }
 
     needsSearch = false;
     if (resolved.length === 0) {

@@ -869,6 +869,127 @@ describe('createSearchController', () => {
     ]);
   });
 
+  it('re-runs the current query on a fresh instance when a stale failure disposed the instance it was using', async () => {
+    type SearchResponse = {
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    };
+    const staleSearch = createDeferred<SearchResponse>();
+    const currentSearch = createDeferred<SearchResponse>();
+    const firstDestroy = vi.fn(async () => {});
+    let firstCall = 0;
+
+    const staleData = createDeferred<PagefindResultData>();
+    const currentData = createDeferred<PagefindResultData>();
+    const secondDestroy = vi.fn(async () => {});
+    const secondSearch = vi.fn(async (q: string) => {
+      const dataByQuery: Record<string, () => Promise<PagefindResultData>> = {
+        q3: () => staleData.promise,
+        q4: () => currentData.promise,
+      };
+      return {
+        results: [
+          dataByQuery[q]
+            ? { data: dataByQuery[q] }
+            : makeHit({ url: `/second/${q}/`, meta: { title: q } }),
+        ],
+      };
+    });
+
+    const loadPagefind = vi
+      .fn<() => Promise<PagefindModule>>()
+      .mockResolvedValueOnce({
+        search: () => {
+          firstCall += 1;
+          return firstCall === 1 ? staleSearch.promise : currentSearch.promise;
+        },
+        destroy: firstDestroy,
+      })
+      .mockResolvedValueOnce({ search: secondSearch, destroy: secondDestroy })
+      .mockResolvedValueOnce({
+        search: async (q: string) => ({
+          results: [makeHit({ url: `/third/${q}/`, meta: { title: q } })],
+        }),
+      });
+
+    const controller = createSearchController({ loadPagefind });
+    controller.open();
+    await flushMicrotasks();
+
+    // pf.search: q1 の失敗で破棄されたインスタンス上の q2 も失敗するが、エラーを出さず作り直して再検索する
+    controller.handleInput('q1');
+    await vi.advanceTimersByTimeAsync(150);
+    controller.handleInput('q2');
+    await vi.advanceTimersByTimeAsync(150);
+    staleSearch.reject(new Error('Worker crashed'));
+    await flushMicrotasks();
+    expect(firstDestroy).toHaveBeenCalledTimes(1);
+    currentSearch.reject(new Error('Pagefind worker terminated'));
+    await flushMicrotasks();
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(2);
+    expect(controller.getState().results).toEqual([
+      { url: '/second/q2/', title: 'q2', excerpt: '' },
+    ]);
+
+    // item.data(): q3 の失敗で破棄された後の q4 の取得失敗も、作り直して再検索する
+    controller.handleInput('q3');
+    await vi.advanceTimersByTimeAsync(150);
+    controller.handleInput('q4');
+    await vi.advanceTimersByTimeAsync(150);
+    staleData.reject(new Error('Worker crashed'));
+    await flushMicrotasks();
+    expect(secondDestroy).toHaveBeenCalledTimes(1);
+    currentData.reject(new Error('Pagefind worker terminated'));
+    await flushMicrotasks();
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(3);
+    expect(controller.getState().results).toEqual([
+      { url: '/third/q4/', title: 'q4', excerpt: '' },
+    ]);
+    expect(controller.getState().statusMessage).toBe(
+      '1 件ヒット（上位 1 件を表示）',
+    );
+  });
+
+  it('keeps successfully fetched results without re-searching after a stale failure disposed the instance', async () => {
+    const staleData = createDeferred<PagefindResultData>();
+    const currentData = createDeferred<PagefindResultData>();
+    const destroy = vi.fn(async () => {});
+    const loadPagefind = vi
+      .fn<() => Promise<PagefindModule>>()
+      .mockResolvedValueOnce({
+        search: async (q: string) => ({
+          results: [
+            {
+              data: () =>
+                q === 'q1' ? staleData.promise : currentData.promise,
+            },
+          ],
+        }),
+        destroy,
+      });
+
+    const controller = createSearchController({ loadPagefind });
+    controller.open();
+    await flushMicrotasks();
+
+    controller.handleInput('q1');
+    await vi.advanceTimersByTimeAsync(150);
+    controller.handleInput('q2');
+    await vi.advanceTimersByTimeAsync(150);
+    staleData.reject(new Error('Worker crashed'));
+    await flushMicrotasks();
+    expect(destroy).toHaveBeenCalledTimes(1);
+
+    currentData.resolve({ url: '/kept/', meta: { title: 'Kept' } });
+    await flushMicrotasks();
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(1);
+    expect(controller.getState().results).toEqual([
+      { url: '/kept/', title: 'Kept', excerpt: '' },
+    ]);
+  });
+
   it('recovers cleanly even when destroy() rejects during preload failure', async () => {
     const preloadDeferred = createDeferred<void>();
     const destroy = vi.fn(async () => {
