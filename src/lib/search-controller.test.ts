@@ -208,7 +208,7 @@ describe('createSearchController', () => {
       },
     ]);
 
-    // Calling open() again while debouncing must not bypass the debounce timer
+    // デバウンス待機中に open() を再呼び出ししても即時実行しない
     controller.handleInput('first');
     controller.open();
     expect(search).not.toHaveBeenCalled();
@@ -220,7 +220,6 @@ describe('createSearchController', () => {
     await vi.advanceTimersByTimeAsync(150);
     await flushMicrotasks();
 
-    // Cached Pagefind instance is reused across searches without re-loading or re-initializing
     expect(loadPagefind).toHaveBeenCalledTimes(1);
     expect(preload).toHaveBeenCalledTimes(1);
     expect(search).toHaveBeenCalledTimes(2);
@@ -366,7 +365,6 @@ describe('createSearchController', () => {
     expect(onStateChange).toHaveBeenCalledTimes(2);
     expect(vi.getTimerCount()).toBe(1);
 
-    // Consecutive keystrokes while already searching must not re-emit onStateChange
     controller.handleInput('lo');
     controller.handleInput('loc');
     expect(onStateChange).toHaveBeenCalledTimes(2);
@@ -379,7 +377,6 @@ describe('createSearchController', () => {
     expect(search).toHaveBeenCalledWith('loc');
     expect(onStateChange).toHaveBeenCalledTimes(3);
 
-    // Clearing input cancels pending debounce and resets needsSearch
     controller.handleInput('temp');
     expect(vi.getTimerCount()).toBe(1);
     controller.handleInput('   ');
@@ -396,7 +393,6 @@ describe('createSearchController', () => {
       expanded: false,
     });
 
-    // Reopening after clearing must not re-trigger search
     controller.close();
     controller.open();
     await flushMicrotasks();
@@ -568,7 +564,6 @@ describe('createSearchController', () => {
     ]);
     expect(controller.getState().expanded).toBe(true);
 
-    // Closing and reopening after results preserve results and restore expanded without re-searching
     controller.setActiveIndex(0, false);
     controller.close();
     expect(controller.getState().activeIndex).toBe(-1);
@@ -695,7 +690,7 @@ describe('createSearchController', () => {
     );
     expect(brokenDestroy).toHaveBeenCalledTimes(1);
 
-    // Retry must wait for disposal to complete before loading a fresh instance
+    // 破棄完了を待ってから次回ロードが走ることを検証する
     controller.handleInput('recover');
     await vi.advanceTimersByTimeAsync(150);
     await flushMicrotasks();
@@ -708,6 +703,101 @@ describe('createSearchController', () => {
     expect(recoveredSearch).toHaveBeenCalledTimes(1);
     expect(controller.getState().results).toEqual([
       { url: '/after-worker-crash/', title: 'OK', excerpt: '' },
+    ]);
+  });
+
+  it('disposes a broken instance when item.data() fails during total, partial, or stale fetches and recovers on next search', async () => {
+    const disposal = createDeferred<void>();
+    const firstDestroy = vi.fn(() => disposal.promise);
+    const secondDestroy = vi.fn(async () => {});
+    const thirdDestroy = vi.fn(async () => {});
+    const staleData = createDeferred<PagefindResultData>();
+
+    const loadPagefind = vi
+      .fn<() => Promise<PagefindModule>>()
+      .mockResolvedValueOnce({
+        search: async () => ({
+          results: [
+            {
+              data: async () => {
+                throw new Error('Worker failed, falling back to main thread');
+              },
+            },
+          ],
+        }),
+        destroy: firstDestroy,
+      })
+      .mockResolvedValueOnce({
+        search: async () => ({
+          results: [
+            makeHit({ url: '/partial-ok/', meta: { title: 'Partial OK' } }),
+            {
+              data: async () => {
+                throw new Error('Worker failed, falling back to main thread');
+              },
+            },
+          ],
+        }),
+        destroy: secondDestroy,
+      })
+      .mockResolvedValueOnce({
+        search: async () => ({
+          results: [{ data: () => staleData.promise }],
+        }),
+        destroy: thirdDestroy,
+      })
+      .mockResolvedValueOnce({
+        search: async (q: string) => ({
+          results: [makeHit({ url: `/fresh/${q}/`, meta: { title: q } })],
+        }),
+      });
+
+    const controller = createSearchController({ loadPagefind });
+    controller.open();
+    await flushMicrotasks();
+
+    // 候補詳細の全件失敗後に破棄完了を待ってから新インスタンスで復帰する
+    controller.handleInput('all-fail');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(controller.getState().statusMessage).toBe(
+      EXPECTED_SEARCH_ERROR_MESSAGE,
+    );
+    expect(firstDestroy).toHaveBeenCalledTimes(1);
+
+    controller.handleInput('partial-fail');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(1);
+
+    disposal.resolve();
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(2);
+    expect(controller.getState().results).toEqual([
+      { url: '/partial-ok/', title: 'Partial OK', excerpt: '' },
+    ]);
+    expect(secondDestroy).toHaveBeenCalledTimes(1);
+
+    // 部分失敗後の次回検索は新インスタンスで実行される
+    controller.handleInput('stale-data-fail');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(3);
+
+    // 新しい検索語を入力した後に古い候補詳細取得が失敗しても、壊れたインスタンスを破棄して次回検索で復帰する
+    controller.handleInput('recovered');
+    staleData.reject(new Error('Worker failed, falling back to main thread'));
+    await flushMicrotasks();
+    expect(controller.getState().statusMessage).toBe(
+      EXPECTED_SEARCHING_MESSAGE,
+    );
+    expect(thirdDestroy).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(loadPagefind).toHaveBeenCalledTimes(4);
+    expect(controller.getState().results).toEqual([
+      { url: '/fresh/recovered/', title: 'recovered', excerpt: '' },
     ]);
   });
 
@@ -743,14 +833,14 @@ describe('createSearchController', () => {
     controller.open();
     await flushMicrotasks();
 
-    // Start two searches on the same broken instance, then type a third query
+    // 同一の壊れたインスタンス上で 2 件の検索を走らせた後、3 件目の入力へ移る
     controller.handleInput('q1');
     await vi.advanceTimersByTimeAsync(150);
     controller.handleInput('q2');
     await vi.advanceTimersByTimeAsync(150);
     controller.handleInput('q3');
 
-    // First stale failure disposes broken instance once (even if destroy() rejects) without clobbering status
+    // 先行クエリの失敗で表示中ステータスを上書きせず、destroy() が失敗しても破棄を 1 回で終える
     firstBroken.reject(new Error('Worker crashed'));
     await flushMicrotasks();
     expect(controller.getState().statusMessage).toBe(
@@ -758,7 +848,6 @@ describe('createSearchController', () => {
     );
     expect(brokenDestroy).toHaveBeenCalledTimes(1);
 
-    // Query 3 loads a fresh healthy instance and succeeds
     await vi.advanceTimersByTimeAsync(150);
     await flushMicrotasks();
     expect(loadPagefind).toHaveBeenCalledTimes(2);
@@ -766,7 +855,7 @@ describe('createSearchController', () => {
       { url: '/healthy/q3/', title: 'q3', excerpt: '' },
     ]);
 
-    // Late rejection from the old broken instance must NOT wipe or re-destroy the new healthy instance
+    // 旧インスタンスの遅延失敗で、差し替え済みの正常インスタンスを破棄しない
     secondBroken.reject(new Error('late error from old worker'));
     await flushMicrotasks();
     expect(brokenDestroy).toHaveBeenCalledTimes(1);
@@ -875,13 +964,11 @@ describe('createSearchController', () => {
     expect(controller.getState().results).toEqual([]);
     expect(controller.getState().expanded).toBe(false);
 
-    // Closing & reopening after search error must not automatically re-run the failed search
     controller.close();
     controller.open();
     await flushMicrotasks();
     expect(search).toHaveBeenCalledTimes(1);
 
-    // Partial item.data() failure keeps fulfilled entries
     mode = 'partial-data';
     controller.handleInput('partial');
     await vi.advanceTimersByTimeAsync(150);
@@ -895,7 +982,6 @@ describe('createSearchController', () => {
     ]);
     expect(controller.getState().expanded).toBe(true);
 
-    // Total item.data() failure transitions cleanly to error message
     mode = 'all-data-fail';
     controller.handleInput('all-fail');
     await vi.advanceTimersByTimeAsync(150);
@@ -932,7 +1018,7 @@ describe('createSearchController', () => {
     await flushMicrotasks();
     expect(devLoader).toHaveBeenCalledTimes(1);
 
-    // Omit isDev to verify default production behavior
+    // isDev を省略して本番既定の挙動を検証する
     let attempt = 0;
     const disposal = createDeferred<void>();
     const recoveredSearch = vi.fn(async () => ({
@@ -978,14 +1064,12 @@ describe('createSearchController', () => {
       EXPECTED_LOAD_ERROR_MESSAGE,
     );
 
-    // Reopening after loadError preloads Pagefind (attempt 3) without running pf.search
     prodController.close();
     prodController.open();
     await flushMicrotasks();
     expect(prodLoader).toHaveBeenCalledTimes(3);
     expect(recoveredSearch).not.toHaveBeenCalled();
 
-    // Next search succeeds using recovered Pagefind
     prodController.handleInput('retry-ok');
     await vi.advanceTimersByTimeAsync(150);
     await flushMicrotasks();
@@ -1013,7 +1097,6 @@ describe('createSearchController', () => {
       },
     });
 
-    // Global shortcut while closed: IME blocks Cmd+K / Ctrl+K; non-K modifiers and Escape ignored
     expect(
       controller.handleGlobalKeydown({
         key: 'k',
@@ -1039,7 +1122,6 @@ describe('createSearchController', () => {
     expect(controller.handleGlobalKeydown({ key: 'Tab' })).toBe('ignore');
     expect(controller.getState().isOpen).toBe(false);
 
-    // Open via Ctrl+K (uppercase K also works)
     expect(controller.handleGlobalKeydown({ key: 'K', ctrlKey: true })).toBe(
       'open',
     );
@@ -1055,7 +1137,6 @@ describe('createSearchController', () => {
     expect(controller.handleGlobalKeydown({ key: 'a' })).toBe('ignore');
     expect(controller.getState().isOpen).toBe(true);
 
-    // Empty results: ArrowDown / ArrowUp / Enter are ignored
     expect(controller.handleInputKeydown({ key: 'ArrowDown' })).toEqual({
       type: 'ignore',
     });
@@ -1066,18 +1147,15 @@ describe('createSearchController', () => {
       type: 'ignore',
     });
 
-    // Populate 3 results
     controller.handleInput('items');
     await vi.advanceTimersByTimeAsync(150);
     await flushMicrotasks();
 
-    // Enter before selecting an option does not navigate or close
     expect(controller.handleInputKeydown({ key: 'Enter' })).toEqual({
       type: 'ignore',
     });
     expect(controller.getState().isOpen).toBe(true);
 
-    // ArrowDown cycles -1 -> 0 -> 1 -> 2 -> 0 with scrollIntoView: true
     expect(controller.handleInputKeydown({ key: 'ArrowDown' })).toEqual({
       type: 'move',
       activeIndex: 0,
@@ -1103,7 +1181,6 @@ describe('createSearchController', () => {
       activeIndex: 0,
     });
 
-    // ArrowUp cycles 0 -> 2 -> 1 -> 0 with scrollIntoView: true
     expect(controller.handleInputKeydown({ key: 'ArrowUp' })).toEqual({
       type: 'move',
       activeIndex: 2,
@@ -1121,7 +1198,6 @@ describe('createSearchController', () => {
       activeIndex: 1,
     });
 
-    // setActiveIndex defaults scrollIntoView to false, deduplicates same index, and normalizes out-of-range
     const countBeforeSame = diffs.length;
     controller.setActiveIndex(1);
     expect(diffs).toHaveLength(countBeforeSame);
@@ -1137,13 +1213,11 @@ describe('createSearchController', () => {
     controller.setActiveIndex(3);
     expect(controller.getState().activeIndex).toBe(-1);
 
-    // ArrowUp from -1 jumps to last item (2)
     expect(controller.handleInputKeydown({ key: 'ArrowUp' })).toEqual({
       type: 'move',
       activeIndex: 2,
     });
 
-    // IME composing blocks ArrowDown, ArrowUp, Enter, and Escape even with active item
     expect(
       controller.handleInputKeydown({ key: 'ArrowDown', isComposing: true }),
     ).toEqual({ type: 'ignore' });
@@ -1165,12 +1239,10 @@ describe('createSearchController', () => {
     expect(controller.getState().activeIndex).toBe(2);
     expect(controller.getState().isOpen).toBe(true);
 
-    // Unrelated key is ignored
     expect(controller.handleInputKeydown({ key: 'a' })).toEqual({
       type: 'ignore',
     });
 
-    // Enter on active item closes modal and returns navigate URL
     expect(controller.handleInputKeydown({ key: 'Enter' })).toEqual({
       type: 'navigate',
       url: '/r2/',
@@ -1179,7 +1251,6 @@ describe('createSearchController', () => {
     expect(controller.getState().activeIndex).toBe(-1);
     expect(controller.getState().expanded).toBe(false);
 
-    // Cmd+K toggles open -> close -> open, Escape closes
     expect(controller.handleGlobalKeydown({ key: 'k', metaKey: true })).toBe(
       'open',
     );

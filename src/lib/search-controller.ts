@@ -226,6 +226,14 @@ export function createSearchController(
     }
   }
 
+  function invalidatePagefind(instance: PagefindModule): void {
+    if (pagefind === instance) {
+      pagefind = null;
+      // 壊れた共有 Worker を終了させてから次回インスタンスを生成できるよう破棄完了を待つ
+      disposalPromise = safeDestroy(instance);
+    }
+  }
+
   async function ensurePagefind(): Promise<PagefindModule | null> {
     if (pagefind) return pagefind;
     if (pagefindUnavailable) return null;
@@ -281,11 +289,7 @@ export function createSearchController(
       totalCount = response.results.length;
       topItems = response.results.slice(0, maxResults);
     } catch {
-      if (pagefind === pf) {
-        pagefind = null;
-        // 壊れた共有 Worker を終了させてから次回インスタンスを生成できるよう破棄完了を待つ
-        disposalPromise = safeDestroy(pf);
-      }
+      invalidatePagefind(pf);
       if (currentSeq !== searchSeq) return;
       needsSearch = false;
       applyPlainMessage(SEARCH_MESSAGES.searchError);
@@ -301,8 +305,6 @@ export function createSearchController(
     const settled = await Promise.allSettled(
       topItems.map((item) => item.data()),
     );
-    if (currentSeq !== searchSeq) return;
-
     const resolved: SearchResultItem[] = [];
     for (const entry of settled) {
       if (entry.status === 'fulfilled') {
@@ -314,13 +316,18 @@ export function createSearchController(
       }
     }
 
+    const failed = topItems.length - resolved.length;
+    if (failed > 0) {
+      invalidatePagefind(pf);
+    }
+    if (currentSeq !== searchSeq) return;
+
     needsSearch = false;
     if (resolved.length === 0) {
       applyPlainMessage(SEARCH_MESSAGES.searchError);
       return;
     }
 
-    const failed = topItems.length - resolved.length;
     statusMessage = failed
       ? SEARCH_MESSAGES.partialResults(
           totalCount,
