@@ -317,7 +317,8 @@ import { SEARCH_MESSAGES } from '../lib/search-controller';
       isDev: import.meta.env.DEV,
       loadPagefind: async () => {
         const pagefindPath = '/pagefind/pagefind.js';
-        return (await import(/* @vite-ignore */ pagefindPath)) as PagefindModule;
+        const { createInstance } = await import(/* @vite-ignore */ pagefindPath);
+        return createInstance() as PagefindModule;
       },
       onStateChange(state, diff) {
         if (diff.openChanged) {
@@ -388,25 +389,22 @@ import { SEARCH_MESSAGES } from '../lib/search-controller';
 
     document.addEventListener('keydown', (event) => {
       const action = controller.handleGlobalKeydown(event);
-      if (action !== 'ignore') {
+      if (action === 'ignore') return;
+      if (action !== 'trapTab') {
         event.preventDefault();
         return;
       }
 
-      if (!controller.getState().isOpen) return;
-
-      if (event.key === 'Tab') {
-        const focusables = getFocusableElements(modal);
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
+      const focusables = getFocusableElements(modal);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     });
   }

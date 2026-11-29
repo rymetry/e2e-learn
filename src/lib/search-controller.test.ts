@@ -546,6 +546,36 @@ describe('createSearchController', () => {
     expect(controller.getState().expanded).toBe(true);
   });
 
+  it('searches with a fresh instance after an index failure', async () => {
+    const destroy = vi.fn(async () => {});
+    const loadPagefind = vi
+      .fn<() => Promise<PagefindModule>>()
+      .mockResolvedValueOnce({
+        search: async () => {
+          throw new Error('index unavailable');
+        },
+        destroy,
+      })
+      .mockResolvedValue({
+        search: async () => ({ results: [makeHit({ url: '/recovered/' })] }),
+      });
+    const controller = createSearchController({ loadPagefind });
+    controller.open();
+    controller.handleInput('locator');
+    await vi.advanceTimersByTimeAsync(150);
+    expect(controller.getState().statusMessage).toBe(
+      EXPECTED_SEARCH_ERROR_MESSAGE,
+    );
+    expect(destroy).toHaveBeenCalledTimes(1);
+
+    controller.handleInput('locator');
+    await vi.advanceTimersByTimeAsync(150);
+    expect(controller.getState().results).toEqual([
+      { url: '/recovered/', title: '/recovered/', excerpt: '' },
+    ]);
+    expect(loadPagefind).toHaveBeenCalledTimes(2);
+  });
+
   it('recovers from pf.search errors and partial/total item.data() failures without re-searching on reopen', async () => {
     let mode: 'throw-search' | 'partial-data' | 'all-data-fail' =
       'throw-search';
@@ -563,6 +593,7 @@ describe('createSearchController', () => {
               }),
             },
             makeHit({ url: '/c/', meta: { title: 'C' }, excerpt: 'ok C' }),
+            makeHit({ url: '/outside-limit/' }),
           ],
         };
       }
@@ -584,6 +615,7 @@ describe('createSearchController', () => {
 
     const controller = createSearchController({
       loadPagefind: async () => ({ search }),
+      maxResults: 3,
     });
 
     controller.open();
@@ -610,7 +642,7 @@ describe('createSearchController', () => {
     await vi.advanceTimersByTimeAsync(150);
     await flushMicrotasks();
     expect(controller.getState().statusMessage).toBe(
-      '3 件ヒット（上位 2 件を表示）',
+      '4 件中 2 件を表示しました。1 件を読み込めませんでした。',
     );
     expect(controller.getState().results).toEqual([
       { url: '/a/', title: 'A', excerpt: 'ok A' },
@@ -753,6 +785,7 @@ describe('createSearchController', () => {
       'ignore',
     );
     expect(controller.handleGlobalKeydown({ key: 'Escape' })).toBe('ignore');
+    expect(controller.handleGlobalKeydown({ key: 'Tab' })).toBe('ignore');
     expect(controller.getState().isOpen).toBe(false);
 
     // Open via Ctrl+K (uppercase K also works)
@@ -761,8 +794,13 @@ describe('createSearchController', () => {
     );
     expect(controller.getState().isOpen).toBe(true);
 
-    // Non-Escape keys while open are ignored by global key handler
-    expect(controller.handleGlobalKeydown({ key: 'Tab' })).toBe('ignore');
+    expect(controller.handleGlobalKeydown({ key: 'Tab' })).toBe('trapTab');
+    expect(
+      controller.handleGlobalKeydown({ key: 'Tab', isComposing: true }),
+    ).toBe('ignore');
+    expect(controller.handleGlobalKeydown({ key: 'Tab', keyCode: 229 })).toBe(
+      'ignore',
+    );
     expect(controller.handleGlobalKeydown({ key: 'a' })).toBe('ignore');
     expect(controller.getState().isOpen).toBe(true);
 

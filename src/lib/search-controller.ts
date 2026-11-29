@@ -6,6 +6,7 @@ export interface PagefindResultData {
 
 export interface PagefindModule {
   init?: () => Promise<void>;
+  destroy?: () => Promise<void>;
   search: (query: string) => Promise<{
     results: Array<{ data: () => Promise<PagefindResultData> }>;
   }>;
@@ -48,7 +49,7 @@ export type InputKeyAction =
   | { type: 'move'; activeIndex: number }
   | { type: 'navigate'; url: string };
 
-export type GlobalKeyAction = 'ignore' | 'open' | 'close';
+export type GlobalKeyAction = 'ignore' | 'open' | 'close' | 'trapTab';
 
 export interface SearchControllerOptions {
   loadPagefind: () => Promise<PagefindModule>;
@@ -80,6 +81,8 @@ export const SEARCH_MESSAGES = {
     `「${query}」に一致するページが見つかりませんでした。`,
   hitCount: (total: number, shown: number) =>
     `${total} 件ヒット（上位 ${shown} 件を表示）`,
+  partialResults: (total: number, shown: number, failed: number) =>
+    `${total} 件中 ${shown} 件を表示しました。${failed} 件を読み込めませんでした。`,
 } as const;
 
 const EMPTY_RESULTS: SearchResultItem[] = [];
@@ -222,8 +225,11 @@ export function createSearchController(
       topItems = response.results.slice(0, maxResults);
     } catch {
       if (currentSeq !== searchSeq) return;
+      // Pagefind はインデックス初期化の失敗をインスタンスに保持する。
+      pagefind = null;
       needsSearch = false;
       applyPlainMessage(SEARCH_MESSAGES.searchError);
+      await pf.destroy?.();
       return;
     }
 
@@ -255,7 +261,10 @@ export function createSearchController(
       return;
     }
 
-    statusMessage = SEARCH_MESSAGES.hitCount(totalCount, resolved.length);
+    const failed = topItems.length - resolved.length;
+    statusMessage = failed
+      ? SEARCH_MESSAGES.partialResults(totalCount, resolved.length, failed)
+      : SEARCH_MESSAGES.hitCount(totalCount, resolved.length);
     results = resolved;
     activeIndex = -1;
     emit();
@@ -353,6 +362,7 @@ export function createSearchController(
       return 'close';
     }
 
+    if (isOpen && event.key === 'Tab') return 'trapTab';
     return 'ignore';
   }
 
