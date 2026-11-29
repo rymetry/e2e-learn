@@ -1,0 +1,906 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  createSearchController,
+  isImeComposing,
+  type PagefindModule,
+  type PagefindResultData,
+  type SearchState,
+  type SearchStateDiff,
+} from './search-controller';
+
+const EXPECTED_IDLE_MESSAGE =
+  'キーワードを入力してサイト全体を検索できます（模範解答のネタバレは検索対象外です）。';
+const EXPECTED_SEARCHING_MESSAGE = '検索中...';
+const EXPECTED_DEV_UNAVAILABLE_MESSAGE =
+  '検索インデックスはビルド後（pnpm build）に有効になります。開発中はカリキュラムやエラーコード逆引きから探してください。';
+const EXPECTED_LOAD_ERROR_MESSAGE =
+  '検索インデックスの読み込みに失敗しました。時間をおいて再度お試しください。';
+const EXPECTED_SEARCH_ERROR_MESSAGE =
+  '検索中にエラーが発生しました。時間をおいて再度お試しください。';
+
+interface Deferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (reason?: unknown) => void;
+}
+
+function createDeferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function makeHit(data: PagefindResultData) {
+  return { data: vi.fn(async () => data) };
+}
+
+async function flushMicrotasks(): Promise<void> {
+  for (let i = 0; i < 6; i += 1) {
+    await Promise.resolve();
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('isImeComposing', () => {
+  it('returns true during composition via isComposing or Safari keyCode 229', () => {
+    expect(isImeComposing({ isComposing: true })).toBe(true);
+    expect(isImeComposing({ isComposing: true, keyCode: 13 })).toBe(true);
+    expect(isImeComposing({ isComposing: false, keyCode: 229 })).toBe(true);
+    expect(isImeComposing({ keyCode: 229 })).toBe(true);
+  });
+
+  it('returns false when not composing and keyCode is outside 229', () => {
+    expect(isImeComposing({})).toBe(false);
+    expect(isImeComposing({ isComposing: false, keyCode: 228 })).toBe(false);
+    expect(isImeComposing({ isComposing: false, keyCode: 230 })).toBe(false);
+    expect(isImeComposing({ isComposing: false, keyCode: 13 })).toBe(false);
+  });
+});
+
+describe('createSearchController', () => {
+  it('starts closed with idle guidance, caches Pagefind across searches, and ignores redundant open/close', async () => {
+    const init = vi.fn(async () => {});
+    const search = vi.fn(async (q: string) => ({
+      results: [makeHit({ url: `/q/${q}/`, meta: { title: q } })],
+    }));
+    const loadPagefind = vi.fn(
+      async (): Promise<PagefindModule> => ({
+        init,
+        search,
+      }),
+    );
+    const events: Array<{ state: SearchState; diff: SearchStateDiff }> = [];
+
+    const controller = createSearchController({
+      loadPagefind,
+      onStateChange: (state, diff) => {
+        events.push({ state, diff });
+      },
+    });
+
+    expect(controller.getState()).toEqual({
+      isOpen: false,
+      query: '',
+      statusMessage: EXPECTED_IDLE_MESSAGE,
+      results: [],
+      activeIndex: -1,
+      expanded: false,
+    });
+
+    controller.close();
+    expect(events).toHaveLength(0);
+
+    controller.open();
+    controller.open();
+    await flushMicrotasks();
+
+    expect(loadPagefind).toHaveBeenCalledTimes(1);
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(events).toEqual([
+      {
+        state: {
+          isOpen: true,
+          query: '',
+          statusMessage: EXPECTED_IDLE_MESSAGE,
+          results: [],
+          activeIndex: -1,
+          expanded: false,
+        },
+        diff: {
+          openChanged: true,
+          statusChanged: false,
+          resultsChanged: false,
+          activeChanged: false,
+          expandedChanged: false,
+          scrollActiveIntoView: false,
+        },
+      },
+    ]);
+
+    // Calling open() again while debouncing must not bypass the debounce timer
+    controller.handleInput('first');
+    controller.open();
+    expect(search).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+
+    controller.handleInput('second');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+
+    // Cached Pagefind instance is reused across searches without re-loading or re-initializing
+    expect(loadPagefind).toHaveBeenCalledTimes(1);
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledTimes(2);
+
+    controller.close();
+    controller.close();
+    expect(events.at(-1)?.diff).toEqual({
+      openChanged: true,
+      statusChanged: false,
+      resultsChanged: false,
+      activeChanged: false,
+      expandedChanged: true,
+      scrollActiveIntoView: false,
+    });
+  });
+
+  it('deduplicates concurrent Pagefind loads and supports modules without init', async () => {
+    const deferredLoad = createDeferred<PagefindModule>();
+    const search = vi.fn(async () => ({
+      results: [
+        makeHit({
+          url: '/chapters/02-locators/',
+          meta: { title: '第2章 ロケータ' },
+          excerpt: 'getByRole',
+        }),
+      ],
+    }));
+    const loadPagefind = vi.fn(() => deferredLoad.promise);
+
+    const controller = createSearchController({ loadPagefind });
+    controller.open();
+    controller.handleInput('locator');
+    await vi.advanceTimersByTimeAsync(150);
+
+    expect(loadPagefind).toHaveBeenCalledTimes(1);
+
+    deferredLoad.resolve({ search });
+    await flushMicrotasks();
+
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledWith('locator');
+    expect(controller.getState().results).toEqual([
+      {
+        url: '/chapters/02-locators/',
+        title: '第2章 ロケータ',
+        excerpt: 'getByRole',
+      },
+    ]);
+  });
+
+  it('debounces at 150ms, trims queries, caps at 10 results, and emits accurate diffs', async () => {
+    const hits = Array.from({ length: 11 }, (_, idx) =>
+      makeHit(
+        idx === 0
+          ? {
+              url: '/chapters/01/',
+              meta: { title: '第1章' },
+              excerpt: '<b>hit</b>',
+            }
+          : idx === 1
+            ? { url: '/chapters/02/', meta: {} }
+            : { url: `/chapters/${String(idx + 1).padStart(2, '0')}/` },
+      ),
+    );
+    const search = vi.fn(async () => ({ results: hits }));
+    const diffs: SearchStateDiff[] = [];
+    const controller = createSearchController({
+      loadPagefind: async () => ({ search }),
+      onStateChange: (_state, diff) => {
+        diffs.push(diff);
+      },
+    });
+
+    controller.open();
+    await flushMicrotasks();
+
+    controller.handleInput('  locator  ');
+    expect(controller.getState().statusMessage).toBe(
+      EXPECTED_SEARCHING_MESSAGE,
+    );
+    expect(controller.getState().expanded).toBe(false);
+    expect(diffs.at(-1)).toEqual({
+      openChanged: false,
+      statusChanged: true,
+      resultsChanged: false,
+      activeChanged: false,
+      expandedChanged: false,
+      scrollActiveIntoView: false,
+    });
+
+    await vi.advanceTimersByTimeAsync(149);
+    expect(search).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await flushMicrotasks();
+
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledWith('locator');
+    expect(hits[9].data).toHaveBeenCalledTimes(1);
+    expect(hits[10].data).not.toHaveBeenCalled();
+
+    const state = controller.getState();
+    expect(state.statusMessage).toBe('11 件ヒット（上位 10 件を表示）');
+    expect(state.results).toHaveLength(10);
+    expect(state.results[0]).toEqual({
+      url: '/chapters/01/',
+      title: '第1章',
+      excerpt: '<b>hit</b>',
+    });
+    expect(state.results[1]).toEqual({
+      url: '/chapters/02/',
+      title: '/chapters/02/',
+      excerpt: '',
+    });
+    expect(state.activeIndex).toBe(-1);
+    expect(state.expanded).toBe(true);
+    expect(diffs.at(-1)).toEqual({
+      openChanged: false,
+      statusChanged: true,
+      resultsChanged: true,
+      activeChanged: false,
+      expandedChanged: true,
+      scrollActiveIntoView: false,
+    });
+  });
+
+  it('deduplicates repeated searching updates, clears pending timer on empty input, and does not search on reopen', async () => {
+    const search = vi.fn(async () => ({
+      results: [makeHit({ url: '/chapters/03/', meta: { title: '第3章' } })],
+    }));
+    const onStateChange = vi.fn();
+
+    const controller = createSearchController({
+      loadPagefind: async () => ({ search }),
+      onStateChange,
+    });
+
+    controller.open();
+    await flushMicrotasks();
+    expect(onStateChange).toHaveBeenCalledTimes(1);
+
+    controller.handleInput('l');
+    expect(onStateChange).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(1);
+
+    // Consecutive keystrokes while already searching must not re-emit onStateChange
+    controller.handleInput('lo');
+    controller.handleInput('loc');
+    expect(onStateChange).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(1);
+    expect(controller.getState().query).toBe('loc');
+
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledWith('loc');
+    expect(onStateChange).toHaveBeenCalledTimes(3);
+
+    // Clearing input cancels pending debounce and resets needsSearch
+    controller.handleInput('temp');
+    expect(vi.getTimerCount()).toBe(1);
+    controller.handleInput('   ');
+    expect(vi.getTimerCount()).toBe(0);
+
+    await vi.advanceTimersByTimeAsync(300);
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(controller.getState()).toEqual({
+      isOpen: true,
+      query: '',
+      statusMessage: EXPECTED_IDLE_MESSAGE,
+      results: [],
+      activeIndex: -1,
+      expanded: false,
+    });
+
+    // Reopening after clearing must not re-trigger search
+    controller.close();
+    controller.open();
+    await flushMicrotasks();
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows empty-match guidance and does not re-search on reopen after zero hits', async () => {
+    const search = vi.fn(async () => ({ results: [] }));
+    const controller = createSearchController({
+      loadPagefind: async () => ({ search }),
+    });
+
+    controller.open();
+    controller.handleInput('  missing-keyword  ');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+
+    expect(controller.getState().statusMessage).toBe(
+      '「missing-keyword」に一致するページが見つかりませんでした。',
+    );
+    expect(controller.getState().results).toEqual([]);
+    expect(controller.getState().expanded).toBe(false);
+
+    controller.close();
+    controller.open();
+    await flushMicrotasks();
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards stale async responses across Pagefind load, search, rejection, and data resolution', async () => {
+    const firstSearch = createDeferred<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>();
+    const secondSearch = createDeferred<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>();
+    const firstData = createDeferred<PagefindResultData>();
+    const thirdSearch = createDeferred<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>();
+
+    let call = 0;
+    const search = vi.fn(() => {
+      call += 1;
+      if (call === 1) return firstSearch.promise;
+      if (call === 2) return secondSearch.promise;
+      return thirdSearch.promise;
+    });
+
+    const controller = createSearchController({
+      loadPagefind: async () => ({ search }),
+    });
+
+    controller.open();
+    await flushMicrotasks();
+
+    controller.handleInput('first');
+    await vi.advanceTimersByTimeAsync(150);
+
+    controller.handleInput('second');
+    await vi.advanceTimersByTimeAsync(150);
+
+    secondSearch.resolve({
+      results: [{ data: () => firstData.promise }],
+    });
+    await flushMicrotasks();
+
+    firstSearch.resolve({
+      results: [makeHit({ url: '/stale/', meta: { title: 'Stale' } })],
+    });
+    await flushMicrotasks();
+    expect(controller.getState().results).toEqual([]);
+
+    controller.handleInput('third');
+    await vi.advanceTimersByTimeAsync(150);
+
+    thirdSearch.resolve({
+      results: [makeHit({ url: '/fresh/', meta: { title: 'Fresh' } })],
+    });
+    await flushMicrotasks();
+
+    firstData.resolve({ url: '/stale-data/', meta: { title: 'Stale Data' } });
+    await flushMicrotasks();
+
+    expect(controller.getState().results).toEqual([
+      { url: '/fresh/', title: 'Fresh', excerpt: '' },
+    ]);
+    expect(controller.getState().statusMessage).toBe(
+      '1 件ヒット（上位 1 件を表示）',
+    );
+  });
+
+  it('discards stale search rejection and stale loadPagefind resolution after newer input', async () => {
+    const loadDeferred = createDeferred<PagefindModule>();
+    const staleRejectSearch = createDeferred<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>();
+
+    let searchCount = 0;
+    const search = vi.fn(() => {
+      searchCount += 1;
+      if (searchCount === 1) return staleRejectSearch.promise;
+      return Promise.resolve({
+        results: [makeHit({ url: '/ok/', meta: { title: 'OK' } })],
+      });
+    });
+
+    const controller = createSearchController({
+      loadPagefind: () => loadDeferred.promise,
+    });
+
+    controller.open();
+    controller.handleInput('before-clear');
+    await vi.advanceTimersByTimeAsync(150);
+    controller.handleInput('');
+
+    loadDeferred.resolve({ search });
+    await flushMicrotasks();
+    expect(search).not.toHaveBeenCalled();
+    expect(controller.getState().statusMessage).toBe(EXPECTED_IDLE_MESSAGE);
+
+    controller.handleInput('will-reject');
+    await vi.advanceTimersByTimeAsync(150);
+    controller.handleInput('will-succeed');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+
+    staleRejectSearch.reject(new Error('network blip'));
+    await flushMicrotasks();
+
+    expect(controller.getState().statusMessage).toBe(
+      '1 件ヒット（上位 1 件を表示）',
+    );
+    expect(controller.getState().results).toEqual([
+      { url: '/ok/', title: 'OK', excerpt: '' },
+    ]);
+  });
+
+  it('cancels pending debounce timer on close and resumes search on reopen without getting stuck', async () => {
+    const search = vi.fn(async (q: string) => ({
+      results: [makeHit({ url: `/q/${q}/`, meta: { title: `Result ${q}` } })],
+    }));
+
+    const controller = createSearchController({
+      loadPagefind: async () => ({ search }),
+    });
+
+    controller.open();
+    await flushMicrotasks();
+
+    controller.handleInput('cache');
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(50);
+    controller.close();
+    expect(vi.getTimerCount()).toBe(0);
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(search).not.toHaveBeenCalled();
+    expect(controller.getState().isOpen).toBe(false);
+    expect(controller.getState().expanded).toBe(false);
+
+    controller.open();
+    await flushMicrotasks();
+
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledWith('cache');
+    expect(controller.getState().results).toEqual([
+      { url: '/q/cache/', title: 'Result cache', excerpt: '' },
+    ]);
+    expect(controller.getState().expanded).toBe(true);
+
+    // Closing and reopening after results preserve results and restore expanded without re-searching
+    controller.setActiveIndex(0, false);
+    controller.close();
+    expect(controller.getState().activeIndex).toBe(-1);
+    expect(controller.getState().expanded).toBe(false);
+
+    controller.open();
+    await flushMicrotasks();
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(controller.getState().expanded).toBe(true);
+  });
+
+  it('cancels in-flight search on close and re-runs cleanly when reopened', async () => {
+    const firstFlight = createDeferred<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>();
+    const secondFlight = createDeferred<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>();
+    const staleHitData = vi.fn(async () => ({
+      url: '/stale/',
+      meta: { title: 'Stale' },
+    }));
+
+    let calls = 0;
+    const search = vi.fn(() => {
+      calls += 1;
+      return calls === 1 ? firstFlight.promise : secondFlight.promise;
+    });
+
+    const controller = createSearchController({
+      loadPagefind: async () => ({ search }),
+    });
+
+    controller.open();
+    await flushMicrotasks();
+    controller.handleInput('replay');
+    await vi.advanceTimersByTimeAsync(150);
+
+    controller.close();
+    firstFlight.resolve({ results: [{ data: staleHitData }] });
+    await flushMicrotasks();
+
+    expect(staleHitData).not.toHaveBeenCalled();
+    expect(controller.getState().results).toEqual([]);
+
+    controller.open();
+    secondFlight.resolve({
+      results: [makeHit({ url: '/replay/', meta: { title: 'Replay' } })],
+    });
+    await flushMicrotasks();
+
+    expect(controller.getState().results).toEqual([
+      { url: '/replay/', title: 'Replay', excerpt: '' },
+    ]);
+    expect(controller.getState().expanded).toBe(true);
+  });
+
+  it('recovers from pf.search errors and partial/total item.data() failures without re-searching on reopen', async () => {
+    let mode: 'throw-search' | 'partial-data' | 'all-data-fail' =
+      'throw-search';
+    const search = vi.fn(async () => {
+      if (mode === 'throw-search') {
+        throw new Error('WASM error');
+      }
+      if (mode === 'partial-data') {
+        return {
+          results: [
+            makeHit({ url: '/a/', meta: { title: 'A' }, excerpt: 'ok A' }),
+            {
+              data: vi.fn(async () => {
+                throw new Error('chunk 404');
+              }),
+            },
+            makeHit({ url: '/c/', meta: { title: 'C' }, excerpt: 'ok C' }),
+          ],
+        };
+      }
+      return {
+        results: [
+          {
+            data: vi.fn(async () => {
+              throw new Error('chunk 1 fail');
+            }),
+          },
+          {
+            data: vi.fn(async () => {
+              throw new Error('chunk 2 fail');
+            }),
+          },
+        ],
+      };
+    });
+
+    const controller = createSearchController({
+      loadPagefind: async () => ({ search }),
+    });
+
+    controller.open();
+    await flushMicrotasks();
+
+    controller.handleInput('err1');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(controller.getState().statusMessage).toBe(
+      EXPECTED_SEARCH_ERROR_MESSAGE,
+    );
+    expect(controller.getState().results).toEqual([]);
+    expect(controller.getState().expanded).toBe(false);
+
+    // Closing & reopening after search error must not automatically re-run the failed search
+    controller.close();
+    controller.open();
+    await flushMicrotasks();
+    expect(search).toHaveBeenCalledTimes(1);
+
+    // Partial item.data() failure keeps fulfilled entries
+    mode = 'partial-data';
+    controller.handleInput('partial');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(controller.getState().statusMessage).toBe(
+      '3 件ヒット（上位 2 件を表示）',
+    );
+    expect(controller.getState().results).toEqual([
+      { url: '/a/', title: 'A', excerpt: 'ok A' },
+      { url: '/c/', title: 'C', excerpt: 'ok C' },
+    ]);
+    expect(controller.getState().expanded).toBe(true);
+
+    // Total item.data() failure transitions cleanly to error message
+    mode = 'all-data-fail';
+    controller.handleInput('all-fail');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(controller.getState().statusMessage).toBe(
+      EXPECTED_SEARCH_ERROR_MESSAGE,
+    );
+    expect(controller.getState().results).toEqual([]);
+    expect(controller.getState().expanded).toBe(false);
+  });
+
+  it('caches Pagefind unavailability in dev mode, but defaults to retryable production errors', async () => {
+    const devLoader = vi.fn(async () => {
+      throw new Error('missing in dev');
+    });
+    const devController = createSearchController({
+      isDev: true,
+      loadPagefind: devLoader,
+    });
+
+    devController.open();
+    await flushMicrotasks();
+    devController.handleInput('first');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+
+    expect(devController.getState().statusMessage).toBe(
+      EXPECTED_DEV_UNAVAILABLE_MESSAGE,
+    );
+    expect(devLoader).toHaveBeenCalledTimes(1);
+
+    devController.handleInput('second');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(devLoader).toHaveBeenCalledTimes(1);
+
+    // Omit isDev to verify default production behavior
+    let attempt = 0;
+    const recoveredSearch = vi.fn(async () => ({
+      results: [makeHit({ url: '/recovered/', meta: { title: 'Recovered' } })],
+    }));
+    const prodLoader = vi.fn(async (): Promise<PagefindModule> => {
+      attempt += 1;
+      if (attempt === 1) {
+        throw new Error('offline');
+      }
+      if (attempt === 2) {
+        return {
+          init: async () => {
+            throw new Error('init failed');
+          },
+          search: recoveredSearch,
+        };
+      }
+      return {
+        search: recoveredSearch,
+      };
+    });
+
+    const prodController = createSearchController({
+      loadPagefind: prodLoader,
+    });
+
+    prodController.open();
+    await flushMicrotasks();
+    expect(prodLoader).toHaveBeenCalledTimes(1);
+
+    // Attempt 2: init() throws -> user-facing loadError, needsSearch cleared
+    prodController.handleInput('retry');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(prodLoader).toHaveBeenCalledTimes(2);
+    expect(prodController.getState().statusMessage).toBe(
+      EXPECTED_LOAD_ERROR_MESSAGE,
+    );
+
+    // Reopening after loadError preloads Pagefind (attempt 3) without running pf.search
+    prodController.close();
+    prodController.open();
+    await flushMicrotasks();
+    expect(prodLoader).toHaveBeenCalledTimes(3);
+    expect(recoveredSearch).not.toHaveBeenCalled();
+
+    // Next search succeeds using recovered Pagefind
+    prodController.handleInput('retry-ok');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+    expect(prodLoader).toHaveBeenCalledTimes(3);
+    expect(recoveredSearch).toHaveBeenCalledTimes(1);
+    expect(prodController.getState().results).toEqual([
+      { url: '/recovered/', title: 'Recovered', excerpt: '' },
+    ]);
+  });
+
+  it('handles keyboard navigation, wrap-around, selection bounds, and IME guards accurately', async () => {
+    const diffs: SearchStateDiff[] = [];
+    const controller = createSearchController({
+      loadPagefind: async () => ({
+        search: async () => ({
+          results: [
+            makeHit({ url: '/r0/', meta: { title: 'R0' } }),
+            makeHit({ url: '/r1/', meta: { title: 'R1' } }),
+            makeHit({ url: '/r2/', meta: { title: 'R2' } }),
+          ],
+        }),
+      }),
+      onStateChange: (_state, diff) => {
+        diffs.push(diff);
+      },
+    });
+
+    // Global shortcut while closed: IME blocks Cmd+K / Ctrl+K; non-K modifiers and Escape ignored
+    expect(
+      controller.handleGlobalKeydown({
+        key: 'k',
+        metaKey: true,
+        isComposing: true,
+      }),
+    ).toBe('ignore');
+    expect(
+      controller.handleGlobalKeydown({
+        key: 'k',
+        ctrlKey: true,
+        keyCode: 229,
+      }),
+    ).toBe('ignore');
+    expect(controller.handleGlobalKeydown({ key: 'k' })).toBe('ignore');
+    expect(controller.handleGlobalKeydown({ key: 'j', metaKey: true })).toBe(
+      'ignore',
+    );
+    expect(controller.handleGlobalKeydown({ key: 'a', ctrlKey: true })).toBe(
+      'ignore',
+    );
+    expect(controller.handleGlobalKeydown({ key: 'Escape' })).toBe('ignore');
+    expect(controller.getState().isOpen).toBe(false);
+
+    // Open via Ctrl+K (uppercase K also works)
+    expect(controller.handleGlobalKeydown({ key: 'K', ctrlKey: true })).toBe(
+      'open',
+    );
+    expect(controller.getState().isOpen).toBe(true);
+
+    // Non-Escape keys while open are ignored by global key handler
+    expect(controller.handleGlobalKeydown({ key: 'Tab' })).toBe('ignore');
+    expect(controller.handleGlobalKeydown({ key: 'a' })).toBe('ignore');
+    expect(controller.getState().isOpen).toBe(true);
+
+    // Empty results: ArrowDown / ArrowUp / Enter are ignored
+    expect(controller.handleInputKeydown({ key: 'ArrowDown' })).toEqual({
+      type: 'ignore',
+    });
+    expect(controller.handleInputKeydown({ key: 'ArrowUp' })).toEqual({
+      type: 'ignore',
+    });
+    expect(controller.handleInputKeydown({ key: 'Enter' })).toEqual({
+      type: 'ignore',
+    });
+
+    // Populate 3 results
+    controller.handleInput('items');
+    await vi.advanceTimersByTimeAsync(150);
+    await flushMicrotasks();
+
+    // Enter before selecting an option does not navigate or close
+    expect(controller.handleInputKeydown({ key: 'Enter' })).toEqual({
+      type: 'ignore',
+    });
+    expect(controller.getState().isOpen).toBe(true);
+
+    // ArrowDown cycles -1 -> 0 -> 1 -> 2 -> 0 with scrollIntoView: true
+    expect(controller.handleInputKeydown({ key: 'ArrowDown' })).toEqual({
+      type: 'move',
+      activeIndex: 0,
+    });
+    expect(diffs.at(-1)).toEqual({
+      openChanged: false,
+      statusChanged: false,
+      resultsChanged: false,
+      activeChanged: true,
+      expandedChanged: false,
+      scrollActiveIntoView: true,
+    });
+    expect(controller.handleInputKeydown({ key: 'ArrowDown' })).toEqual({
+      type: 'move',
+      activeIndex: 1,
+    });
+    expect(controller.handleInputKeydown({ key: 'ArrowDown' })).toEqual({
+      type: 'move',
+      activeIndex: 2,
+    });
+    expect(controller.handleInputKeydown({ key: 'ArrowDown' })).toEqual({
+      type: 'move',
+      activeIndex: 0,
+    });
+
+    // ArrowUp cycles 0 -> 2 -> 1 -> 0 with scrollIntoView: true
+    expect(controller.handleInputKeydown({ key: 'ArrowUp' })).toEqual({
+      type: 'move',
+      activeIndex: 2,
+    });
+    expect(diffs.at(-1)).toEqual({
+      openChanged: false,
+      statusChanged: false,
+      resultsChanged: false,
+      activeChanged: true,
+      expandedChanged: false,
+      scrollActiveIntoView: true,
+    });
+    expect(controller.handleInputKeydown({ key: 'ArrowUp' })).toEqual({
+      type: 'move',
+      activeIndex: 1,
+    });
+
+    // setActiveIndex defaults scrollIntoView to false, deduplicates same index, and normalizes out-of-range
+    const countBeforeSame = diffs.length;
+    controller.setActiveIndex(1);
+    expect(diffs).toHaveLength(countBeforeSame);
+
+    controller.setActiveIndex(2);
+    expect(diffs.at(-1)?.scrollActiveIntoView).toBe(false);
+    expect(controller.getState().activeIndex).toBe(2);
+
+    controller.setActiveIndex(-2);
+    expect(controller.getState().activeIndex).toBe(-1);
+
+    controller.setActiveIndex(0);
+    controller.setActiveIndex(3);
+    expect(controller.getState().activeIndex).toBe(-1);
+
+    // ArrowUp from -1 jumps to last item (2)
+    expect(controller.handleInputKeydown({ key: 'ArrowUp' })).toEqual({
+      type: 'move',
+      activeIndex: 2,
+    });
+
+    // IME composing blocks ArrowDown, ArrowUp, Enter, and Escape even with active item
+    expect(
+      controller.handleInputKeydown({ key: 'ArrowDown', isComposing: true }),
+    ).toEqual({ type: 'ignore' });
+    expect(
+      controller.handleInputKeydown({ key: 'ArrowUp', keyCode: 229 }),
+    ).toEqual({ type: 'ignore' });
+    expect(
+      controller.handleInputKeydown({ key: 'Enter', isComposing: true }),
+    ).toEqual({ type: 'ignore' });
+    expect(
+      controller.handleInputKeydown({ key: 'Enter', keyCode: 229 }),
+    ).toEqual({ type: 'ignore' });
+    expect(
+      controller.handleGlobalKeydown({ key: 'Escape', isComposing: true }),
+    ).toBe('ignore');
+    expect(
+      controller.handleGlobalKeydown({ key: 'Escape', keyCode: 229 }),
+    ).toBe('ignore');
+    expect(controller.getState().activeIndex).toBe(2);
+    expect(controller.getState().isOpen).toBe(true);
+
+    // Unrelated key is ignored
+    expect(controller.handleInputKeydown({ key: 'a' })).toEqual({
+      type: 'ignore',
+    });
+
+    // Enter on active item closes modal and returns navigate URL
+    expect(controller.handleInputKeydown({ key: 'Enter' })).toEqual({
+      type: 'navigate',
+      url: '/r2/',
+    });
+    expect(controller.getState().isOpen).toBe(false);
+    expect(controller.getState().activeIndex).toBe(-1);
+    expect(controller.getState().expanded).toBe(false);
+
+    // Cmd+K toggles open -> close -> open, Escape closes
+    expect(controller.handleGlobalKeydown({ key: 'k', metaKey: true })).toBe(
+      'open',
+    );
+    expect(controller.handleGlobalKeydown({ key: 'k', metaKey: true })).toBe(
+      'close',
+    );
+    expect(controller.handleGlobalKeydown({ key: 'k', metaKey: true })).toBe(
+      'open',
+    );
+    expect(controller.handleGlobalKeydown({ key: 'Escape' })).toBe('close');
+    expect(controller.getState().isOpen).toBe(false);
+  });
+});

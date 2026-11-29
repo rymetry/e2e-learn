@@ -15,6 +15,7 @@ interface StageMode {
   label: string;
   filename: string;
   metric: string;
+  mobileMetric?: string;
   code: string;
   terminalTitle: string;
   terminalLines: OutputLine[];
@@ -40,6 +41,7 @@ const modes: StageMode[] = [
     label: 'ロケータ',
     filename: 'tests/02-locators/todo.e2e.ts',
     metric: '0 tokens',
+    mobileMetric: '0 tokens',
     code: `import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -264,7 +266,9 @@ test('adds a todo item', async ({ app, screen }) => {
           <div class="stage-terminal">
             <div class="pane-header">
               <span class="pane-label">{mode.terminalTitle}</span>
-              <span class="pane-metric-mobile tabular-nums">{mode.metric}</span>
+              {mode.mobileMetric && (
+                <span class="pane-metric-mobile tabular-nums">{mode.mobileMetric}</span>
+              )}
             </div>
             <div class="stage-terminal-pre">
               {mode.terminalLines.map((line) => (
@@ -301,10 +305,9 @@ test('adds a todo item', async ({ app, screen }) => {
 
   .stage-topbar {
     display: flex;
-    flex-wrap: wrap;
     align-items: stretch;
     justify-content: space-between;
-    column-gap: 1rem;
+    gap: 1rem;
     min-height: 46px;
     background-color: var(--bg-surface);
     border-bottom: 1px solid var(--border-hairline);
@@ -354,20 +357,28 @@ test('adds a todo item', async ({ app, screen }) => {
     display: none;
     align-items: center;
     gap: 0.5rem;
-    margin-inline-start: auto;
-    padding: 0.375rem 1rem;
+    min-width: 0;
+    padding-inline-end: 1rem;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     color: var(--text-muted);
     white-space: nowrap;
   }
 
+  .stage-filename {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .stage-metric {
+    flex-shrink: 0;
     color: var(--accent);
     font-weight: 500;
   }
 
   .stage-divider {
+    flex-shrink: 0;
     color: var(--border-hairline);
   }
 
@@ -460,6 +471,7 @@ test('adds a todo item', async ({ app, screen }) => {
 
   .pane-file-mobile,
   .pane-metric-mobile {
+    min-width: 0;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     color: var(--accent);
@@ -532,15 +544,6 @@ test('adds a todo item', async ({ app, screen }) => {
       border-right: 1px solid var(--border-hairline);
     }
 
-    .stage-meta {
-      display: flex;
-    }
-
-    .pane-file-mobile,
-    .pane-metric-mobile {
-      display: none;
-    }
-
     .stage-grid {
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
       min-height: 364px;
@@ -549,6 +552,17 @@ test('adds a todo item', async ({ app, screen }) => {
     .stage-code-pane {
       border-bottom: 0;
       border-right: 1px solid var(--border-hairline);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .stage-meta {
+      display: flex;
+    }
+
+    .pane-file-mobile,
+    .pane-metric-mobile {
+      display: none;
     }
   }
 </style>

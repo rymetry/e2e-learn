@@ -1,0 +1,6 @@
+{
+  "qle5wvkwec": {
+    "reason": "equivalent: searchSeq is an opaque monotonic token compared only with !==; decrementing produces equally unique values",
+    "where": "src/lib/search-controller.ts:164:5 searchSeq += 1 -> searchSeq -= 1"
+  }
+}

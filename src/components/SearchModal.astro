@@ -1,4 +1,5 @@
 ---
+import { SEARCH_MESSAGES } from '../lib/search-controller';
 ---
 
 <div
@@ -48,7 +49,7 @@
 
     <div class="search-body">
       <p id="search-status" class="search-status" aria-live="polite">
-        キーワードを入力してサイト全体を検索できます（模範解答のネタバレは検索対象外です）。
+        {SEARCH_MESSAGES.idle}
       </p>
       <ul id="search-results" class="search-results" role="listbox" aria-label="検索結果"></ul>
     </div>
@@ -220,40 +221,27 @@
 </style>
 
 <script>
-  interface PagefindResultData {
-    url: string;
-    meta?: { title?: string };
-    excerpt?: string;
-  }
-
-  interface PagefindModule {
-    init?: () => Promise<void>;
-    search: (query: string) => Promise<{
-      results: Array<{ data: () => Promise<PagefindResultData> }>;
-    }>;
-  }
+  import {
+    createSearchController,
+    type PagefindModule,
+    type SearchResultItem,
+  } from '../lib/search-controller';
 
   const modal = document.getElementById('search-modal');
   const input = document.getElementById('search-input') as HTMLInputElement | null;
   const statusEl = document.getElementById('search-status');
   const resultsEl = document.getElementById('search-results');
 
-  let pagefind: PagefindModule | null = null;
-  let pagefindUnavailable = false;
   let lastFocused: HTMLElement | null = null;
-  let debounceTimer: number | undefined;
-  let searchSeq = 0;
-  let activeIndex = -1;
 
   function getOptionLinks(): HTMLAnchorElement[] {
     if (!resultsEl) return [];
     return Array.from(resultsEl.querySelectorAll<HTMLAnchorElement>('[role="option"]'));
   }
 
-  function setActiveIndex(nextIndex: number, scrollIntoView = false) {
+  function syncActiveOption(activeIndex: number, scrollIntoView: boolean) {
     const options = getOptionLinks();
-    if (options.length === 0 || nextIndex < 0 || nextIndex >= options.length) {
-      activeIndex = -1;
+    if (activeIndex < 0 || activeIndex >= options.length) {
       for (const option of options) {
         option.classList.remove('is-active');
         option.setAttribute('aria-selected', 'false');
@@ -262,7 +250,6 @@
       return;
     }
 
-    activeIndex = nextIndex;
     for (let i = 0; i < options.length; i += 1) {
       const option = options[i];
       const isSelected = i === activeIndex;
@@ -274,23 +261,6 @@
     input?.setAttribute('aria-activedescendant', activeOption.id);
     if (scrollIntoView) {
       activeOption.scrollIntoView({ block: 'nearest' });
-    }
-  }
-
-  async function ensurePagefind(): Promise<PagefindModule | null> {
-    if (pagefind) return pagefind;
-    if (pagefindUnavailable) return null;
-    try {
-      const p = '/pagefind/pagefind.js';
-      const mod = (await import(/* @vite-ignore */ p)) as PagefindModule;
-      if (typeof mod.init === 'function') {
-        await mod.init();
-      }
-      pagefind = mod;
-      return pagefind;
-    } catch {
-      pagefindUnavailable = true;
-      return null;
     }
   }
 
@@ -306,67 +276,14 @@
     );
   }
 
-  function openSearch() {
-    if (!modal || !input) return;
-    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
-    input.setAttribute('aria-expanded', String(getOptionLinks().length > 0));
-    input.focus();
-    input.select();
-    void ensurePagefind();
-  }
-
-  function closeSearch() {
-    if (!modal) return;
-    modal.hidden = true;
-    document.body.style.overflow = '';
-    setActiveIndex(-1);
-    input?.setAttribute('aria-expanded', 'false');
-    if (lastFocused) {
-      lastFocused.focus();
-      lastFocused = null;
-    }
-  }
-
-  function renderPlainMessage(message: string) {
-    if (statusEl) statusEl.textContent = message;
-    if (resultsEl) resultsEl.innerHTML = '';
-    setActiveIndex(-1);
-    input?.setAttribute('aria-expanded', 'false');
-  }
-
-  async function runSearch(query: string, currentSeq: number) {
-    const pf = await ensurePagefind();
-    if (currentSeq !== searchSeq) return;
-
-    if (!pf) {
-      renderPlainMessage(
-        '検索インデックスはビルド後（pnpm build）に有効になります。開発中はカリキュラムやエラーコード逆引きから探してください。',
-      );
-      return;
-    }
-
-    const response = await pf.search(query);
-    if (currentSeq !== searchSeq) return;
-
-    const topItems = response.results.slice(0, 10);
-    if (topItems.length === 0) {
-      renderPlainMessage(`「${query}」に一致するページが見つかりませんでした。`);
-      return;
-    }
-
-    const resolved = await Promise.all(topItems.map((item) => item.data()));
-    if (currentSeq !== searchSeq) return;
-
-    if (statusEl) {
-      statusEl.textContent = `${response.results.length} 件ヒット（上位 ${resolved.length} 件を表示）`;
-    }
+  function renderResults(
+    items: SearchResultItem[],
+    onHover: (index: number) => void,
+  ) {
     if (!resultsEl) return;
-
     resultsEl.innerHTML = '';
-    for (let i = 0; i < resolved.length; i += 1) {
-      const item = resolved[i];
+    for (let i = 0; i < items.length; i += 1) {
+      const item = items[i];
       const li = document.createElement('li');
       li.className = 'search-result-item';
       li.setAttribute('role', 'presentation');
@@ -378,100 +295,105 @@
       link.setAttribute('aria-selected', 'false');
       link.href = item.url;
       link.addEventListener('mouseenter', () => {
-        setActiveIndex(i, false);
+        onHover(i);
       });
 
       const title = document.createElement('span');
       title.className = 'search-result-title';
-      title.textContent = item.meta?.title || item.url;
+      title.textContent = item.title;
 
       const excerpt = document.createElement('span');
       excerpt.className = 'search-result-excerpt';
-      excerpt.innerHTML = item.excerpt || '';
+      excerpt.innerHTML = item.excerpt;
 
       link.append(title, excerpt);
       li.append(link);
       resultsEl.append(li);
     }
-
-    setActiveIndex(-1);
-    input?.setAttribute('aria-expanded', String(!modal?.hidden));
   }
 
   if (modal && input) {
+    const controller = createSearchController({
+      isDev: import.meta.env.DEV,
+      loadPagefind: async () => {
+        const pagefindPath = '/pagefind/pagefind.js';
+        return (await import(/* @vite-ignore */ pagefindPath)) as PagefindModule;
+      },
+      onStateChange(state, diff) {
+        if (diff.openChanged) {
+          if (state.isOpen) {
+            lastFocused =
+              document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+            modal.hidden = false;
+            document.body.style.overflow = 'hidden';
+            input.focus();
+            input.select();
+          } else {
+            modal.hidden = true;
+            document.body.style.overflow = '';
+            if (lastFocused) {
+              lastFocused.focus();
+              lastFocused = null;
+            }
+          }
+        }
+
+        if (diff.statusChanged && statusEl) {
+          statusEl.textContent = state.statusMessage;
+        }
+
+        if (diff.resultsChanged) {
+          renderResults(state.results, (index) => {
+            controller.setActiveIndex(index, false);
+          });
+        }
+
+        if (diff.resultsChanged || diff.activeChanged) {
+          syncActiveOption(state.activeIndex, diff.scrollActiveIntoView);
+        }
+
+        if (diff.expandedChanged) {
+          input.setAttribute('aria-expanded', String(state.expanded));
+        }
+      },
+    });
+
     for (const trigger of document.querySelectorAll<HTMLElement>('[data-search-open]')) {
-      trigger.addEventListener('click', openSearch);
+      trigger.addEventListener('click', () => {
+        controller.open();
+      });
     }
 
     for (const closer of modal.querySelectorAll<HTMLElement>('[data-search-close]')) {
-      closer.addEventListener('click', closeSearch);
+      closer.addEventListener('click', () => {
+        controller.close();
+      });
     }
 
     input.addEventListener('input', () => {
-      window.clearTimeout(debounceTimer);
-      const currentSeq = ++searchSeq;
-      const query = input.value.trim();
-      if (!query) {
-        renderPlainMessage(
-          'キーワードを入力してサイト全体を検索できます（模範解答のネタバレは検索対象外です）。',
-        );
-        return;
-      }
-
-      renderPlainMessage('検索中...');
-      debounceTimer = window.setTimeout(() => {
-        void runSearch(query, currentSeq);
-      }, 150);
+      controller.handleInput(input.value);
     });
 
     input.addEventListener('keydown', (event) => {
-      if (event.isComposing || event.keyCode === 229) return;
-
-      const options = getOptionLinks();
-      if (event.key === 'ArrowDown') {
-        if (options.length === 0) return;
+      const action = controller.handleInputKeydown(event);
+      if (action.type === 'move') {
         event.preventDefault();
-        const nextIndex = activeIndex < 0 ? 0 : (activeIndex + 1) % options.length;
-        setActiveIndex(nextIndex, true);
-        return;
-      }
-
-      if (event.key === 'ArrowUp') {
-        if (options.length === 0) return;
+      } else if (action.type === 'navigate') {
         event.preventDefault();
-        const nextIndex = activeIndex <= 0 ? options.length - 1 : activeIndex - 1;
-        setActiveIndex(nextIndex, true);
-        return;
-      }
-
-      if (event.key === 'Enter' && activeIndex >= 0) {
-        const activeOption = options[activeIndex];
-        if (!activeOption) return;
-        event.preventDefault();
-        closeSearch();
-        window.location.assign(activeOption.href);
+        window.location.assign(action.url);
       }
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.isComposing || event.keyCode === 229) return;
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      const action = controller.handleGlobalKeydown(event);
+      if (action !== 'ignore') {
         event.preventDefault();
-        if (modal.hidden) {
-          openSearch();
-        } else {
-          closeSearch();
-        }
         return;
       }
 
-      if (modal.hidden) return;
-
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeSearch();
-        return;
-      }
+      if (!controller.getState().isOpen) return;
 
       if (event.key === 'Tab') {
         const focusables = getFocusableElements(modal);
