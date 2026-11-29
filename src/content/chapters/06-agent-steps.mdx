@@ -3,7 +3,7 @@ chapterNumber: "06"
 order: 6
 part: "part-1"
 title: "agent ステップ"
-summary: "agent.act で自然言語のゴールを渡し直後に expect で固定する原則、agent.assert・waitFor・extract の使い分け、agentContext による語彙指定、および e2e@0.25.0 のモデル・サブスクリプション設定を学びます。"
+summary: "agent.act で自然言語のゴールを渡し直後に expect で固定する原則、agent.assert・waitFor・extract の使い分け、agentContext による語彙指定、およびモデル・サブスクリプション設定を学びます。"
 modelRequirement: "required"
 estimatedMinutes: 30
 e2eVersion: "0.25.0"
@@ -27,7 +27,7 @@ solutionFiles:
 ## 前提
 
 - [第 05 章](/chapters/05-app-and-browser/)までを終えていること。
-- **モデルが必要**です。ローカル学習では手持ちのサブスクリプションを 1 回サインインして使うか、API キーを設定します（詳細は[環境セットアップ](/setup/)または[公式 Subscriptions ガイド](https://e2e.com/docs/subscriptions)）。
+- **モデルが必要**です。ローカル学習では手持ちのサブスクリプションを 1 回サインインして使うか、API キーを設定します（詳細は[環境セットアップ](/chapters/setup/)または[公式 Subscriptions ガイド](https://e2e.com/docs/subscriptions)）。
 
 | サブスクリプション / プラン | サインインコマンド / 設定方法 | `e2e.config.ts` のインポート例 |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ npx e2e login openai
 
 ```ts
 // e2e.config.ts（抜粋）
-import type { E2EConfig } from 'e2e';
+import { defineConfig } from 'e2e';
 import { web } from '@e2e-dev/web';
 import { chatgpt } from 'e2e/oauth/chatgpt';
 import { gateway } from 'ai';
@@ -62,7 +62,7 @@ const model = process.env.AI_GATEWAY_API_KEY
   ? gateway('openai/gpt-6-luna-fast')
   : chatgpt('gpt-6-luna');
 
-export default {
+export default defineConfig({
   tests: ['tests/**/*.e2e.ts'],
   trace: 'on',
   targets: [{ engine: web(), app }],
@@ -72,7 +72,7 @@ export default {
       system: 'You are a thorough QA agent. Verify every outcome on screen.',
     },
   },
-} satisfies E2EConfig;
+});
 ```
 
 - `model` が `agent.*` の呼び出しを処理するモデルです。ローカルでは ChatGPT サブスクリプション（`chatgpt(...)`）、`AI_GATEWAY_API_KEY` があれば API 経由（`gateway(...)`）に切り替わります。SuperGrok を使う場合は `npx e2e login spacexsi` のうえで `grok('grok-4')` を指定します。
@@ -134,9 +134,9 @@ modelCalls: 4 actions: 2 cache: { mode: 'missed', reason: 'no-entry', ... }
 4. ✓ `expect.toHaveText` `getByRole("status")` (3ms)
 ```
 
-モデルが見ているのは[第 02 章](/chapters/02-locators/)の「ロールと名前の木」です。HTML も cookie も見ていません。だからモデルも `textbox "New todo"`、`button "Add"` という言葉で操作しています。
+モデルが見ているのは[第 02 章](/chapters/02-locators/)の「ロールと名前のツリー」です。HTML も cookie も見ていません。だからモデルも `textbox "New todo"`、`button "Add"` という言葉で操作しています。
 
-**なぜ `act` の後に `expect` を書くのか**。`act` が「できた」と言っても、それはモデルの判断です。`expect` は画面の事実です。この `expect` が通ったときに初めて、`act` の操作が**録画**されます（[第 07 章](/chapters/07-replay-cache/)）。`expect` の無い `act` は毎回モデルを呼びます。
+**なぜ `act` の後に `expect` を書くのか**。`act` が「できた」と言っても、それはモデルの判断です。`expect` は画面の事実です。この `expect` が通ったときに初めて、`act` の操作が**記録**されます（[第 07 章](/chapters/07-replay-cache/)）。`expect` の無い `act` は毎回モデルを呼びます。
 
 ### 3. 2 つのゴールは 2 回の `act`
 
@@ -154,7 +154,7 @@ modelCalls: 4 actions: 2 cache: { mode: 'missed', reason: 'no-entry', ... }
 「todo を追加して完了にする」と 1 つの `act` に書きたくなりますが、分けます。
 
 - 確認したい結果が 2 つあるなら、ゴールも 2 つです。間に `expect` を挟むことで、どちらで壊れたかが分かります。
-- 第 07 章の録画もゴール単位です。1 つ目が通れば、2 つ目を直している間、1 つ目はモデルを呼ばずに再生されます。
+- 第 07 章のキャッシュ記録もゴール単位です。1 つ目が通れば、2 つ目を直している間、1 つ目はモデルを呼ばずにリプレイされます。
 
 逆に、「入力欄までスクロールする」「バナーを閉じる」のような**途中の手順**はゴールではありません。モデルが自分で見つけます。書くのは結果だけです。
 
@@ -200,7 +200,7 @@ modelCalls: 4 actions: 2 cache: { mode: 'missed', reason: 'no-entry', ... }
 
 - `assert` は**待ちません**。「まだ出ていない」なら失敗です。画面が整ってから呼んでください（上の例では `expect` で整えてから呼んでいます）。
 - `assert` の主張が画面から判断できない（必要な情報が無い）ときは `ASSERTION_INCONCLUSIVE` で失敗します。「画面にあるもの」について聞いてください。
-- `assert` に `{ explore: true }` を明示すると、スクロールして複数ビューポートから情報を集めて判定できます（既定上限はスクロール 10 回・モデル呼び出し 6 回）。ただし要素をクリックして状態を変える操作や、時間経過を待つ用途ではありません。場所や値を厳密に決められる場合は引き続き `expect` を使います。
+- `assert` に `{ explore: true }` を明示すると、スクロールして複数ビューポートから情報を集めて判定できます（既定上限はスクロール 10 回・モデル呼び出し 6 回）。ただし要素をクリックして状態を変える操作や、時間経過を待つ用途ではありません。要素や期待値を明確に指定できる場合は引き続き `expect` を使います。
 - `waitFor` は `sleep` の代わりです。画面が変わらない間はモデルを呼ばないので、無駄に費用がかかりません。
 - `extract` は Zod などの Standard Schema v1 で形を指定します。モデルが返した値はスキーマで検証され、型付きで返ります。画面に無いデータは `""` や `0` でごまかさず、`ASSERTION_INCONCLUSIVE` になります。
 
@@ -229,7 +229,7 @@ describe('vocabulary for the agent', {
 | `agents.<name>.context`（config） | このアプリでは何を何と呼ぶか。画面名、メニューの場所、用語 | すべてのモデル呼び出し（`assert` などの判定も） |
 | `agentContext`（テストや `describe`） | そのテストだけが知っている事実。seed データの名前など | そのテストのすべてのモデル呼び出し |
 
-目安は「どのテスターにも当てはまるアプリの事実は `context`、どのアプリでも当てはまるテスターの流儀は `system`」です。`agentContext` に判定ルールを書かないでください。判定側も読むので、「〜なら合格にしてよい」のような文は判定を甘くします。
+目安は「どのテスターにも当てはまるアプリの事実は `context`、どのアプリでも当てはまるエージェントの行動方針は `system`」です。`agentContext` に判定ルールを書かないでください。判定側も読むので、「〜なら合格にしてよい」のような文は判定を甘くします。
 
 ゴールの書き方の原則をまとめます。
 
@@ -252,7 +252,7 @@ npx e2e run tests/06-agent-steps
       Cache  4 missed
 ```
 
-初回は 17 回のモデル呼び出し、約 63,000 トークンです。`Cache 4 missed` は「4 つの `act` に録画が無かった（今回録画した）」という意味です。もう一度実行してみてください。[第 07 章](/chapters/07-replay-cache/)の話が先に見えます。
+初回は 17 回のモデル呼び出し、約 63,000 トークンです。`Cache 4 missed` は「4 つの `act` に記録が無かった（今回記録した）」という意味です。もう一度実行してみてください。[第 07 章](/chapters/07-replay-cache/)の話が先に見えます。
 
 ## 読む
 
@@ -274,7 +274,7 @@ npx e2e run tests/06-agent-steps
 
 手順 5 を `agent.assert('there is no longer a button to upgrade')` と書くとどうなるか試してください。「無いこと」は画面の一部しか見えていない可能性があるため、モデルは断定できず `ASSERTION_INCONCLUSIVE` になりやすいです。**無いことの確認は `expect`**、あることの読み取りは `assert`、と覚えてください。
 
-詰まったらページ下部の『模範解答を見る』を開いて確認してください。
+詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
 ## よくある失敗
 
@@ -285,7 +285,7 @@ npx e2e run tests/06-agent-steps
 | `ACTION_FAILED` で `act` | モデルがゴールに達せなかった | ゴールの言葉を画面の言葉に直す。`--debug` で何を見て何を試したか確認（[第 08 章](/chapters/08-debugging/)） |
 | `ASSERTION_INCONCLUSIVE` | 画面に判断材料が無い | 先に `expect` で画面を整える。画像が要るなら `vision: true` |
 | `STEP_BUDGET_EXHAUSTED` / `STEP_TIMEOUT` | ゴールが大きすぎる | ゴールを分ける |
-| `act` が毎回遅い | `expect` が無くて録画されない | 直後に `expect` を置く（[第 07 章](/chapters/07-replay-cache/)） |
+| `act` が毎回遅い | `expect` が無くて記録されない | 直後に `expect` を置く（[第 07 章](/chapters/07-replay-cache/)） |
 
 ## まとめ
 
@@ -294,4 +294,4 @@ npx e2e run tests/06-agent-steps
 - 語彙は `context` / `agentContext`、振る舞いは `system`。
 - 費用はトークンで見える。`act` 1 回で数万トークン。
 
-次の[第 07 章: リプレイキャッシュ](/chapters/07-replay-cache/)では、同じテストをもう一度走らせると何が起きるか（録画と再生）と、費用の抑え方を扱います。
+次の[第 07 章: リプレイキャッシュ](/chapters/07-replay-cache/)では、同じテストをもう一度走らせると何が起きるか（記録とリプレイ）と、費用の抑え方を扱います。

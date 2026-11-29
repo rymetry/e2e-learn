@@ -2,14 +2,14 @@
 chapterNumber: "A"
 order: 15
 part: "appendix"
-title: "付録 A: プロジェクトツール、設定、runner API、エコシステム"
+title: "プロジェクトツール、設定、runner API、エコシステム"
 summary: "プロジェクトツール（defineTool）、decision model、環境変数、telemetry、e2e/runner API、および @e2e-dev/core・@e2e-dev/desktop・services・ホステッド環境など発展ドキュメントを整理します。"
 modelRequirement: "partial"
 estimatedMinutes: 35
 e2eVersion: "0.25.0"
 webVersion: "0.17.0"
 prerequisites:
-  - "14-coding-agents-mcp-bug-bash"
+  - "第 14 章までを終えていること（一部モデルが必要）"
 solutionFiles:
   - filename: "reset-tool.e2e.ts"
     lang: "ts"
@@ -31,7 +31,7 @@ solutionFiles:
 
 ## 前提
 
-- 第 14 章までを終えていること。1 と 5 の一部でモデルを使います。
+- [第 14 章](/chapters/14-coding-agents-mcp-bug-bash/)までを終えていること。1 のハンズオン（および 5 で `explore()` を試す場合）でモデルを使います。
 
 ## 一緒に書く
 
@@ -50,7 +50,7 @@ import { z } from 'zod';
 const seedTodos = defineTool(
   tool({
     description:
-      'Add todos to a practice-app session through its API. sessionId is the value of the sid cookie.',
+      'Add todos to a testing-sandbox session through its API. sessionId is the value of the sid cookie.',
     inputSchema: z.object({ sessionId: z.string(), titles: z.array(z.string()).min(1) }),
     execute: async ({ sessionId, titles }) => {
       const created: unknown[] = [];
@@ -71,7 +71,7 @@ const seedTodos = defineTool(
 
 const listTodos = defineTool(
   tool({
-    description: 'List the todos of a practice-app session through its API. sessionId is the value of the sid cookie.',
+    description: 'List the todos of a testing-sandbox session through its API. sessionId is the value of the sid cookie.',
     inputSchema: z.object({ sessionId: z.string() }),
     execute: async ({ sessionId }) => {
       const response = await fetch(new URL('/api/todos', app.url), { headers: { 'x-session-id': sessionId } });
@@ -84,7 +84,8 @@ const listTodos = defineTool(
 
 const resetSession = defineTool(
   tool({
-    description: 'Reset a practice-app session (todos, sign-in, plan) through its API. sessionId is the value of the sid cookie.',
+    description:
+      'Reset a testing-sandbox session (todos, sign-in, plan, registered users, forms, uploaded files, contacts, board cards, flaky attempts) through its API. sessionId is the value of the sid cookie.',
     inputSchema: z.object({ sessionId: z.string() }),
     execute: async ({ sessionId }) => {
       const response = await fetch(new URL('/api/reset', app.url), {
@@ -98,7 +99,7 @@ const resetSession = defineTool(
   { mutates: true },
 );
 
-export default {
+export default defineConfig({
   // ...
   agents: {
     default: { model, system: '...' },
@@ -108,7 +109,7 @@ export default {
       tools: { seed_todos: seedTodos, list_todos: listTodos, reset_session: resetSession },
     },
   },
-} satisfies E2EConfig;
+});
 ```
 
 3 つの部品でできています。
@@ -166,7 +167,7 @@ npx e2e run tests/a1-appendix-tools-and-settings
 
 - `[tooled]` がテスト名に付きます。`agent:` で選んだ agent の名前です。
 - 画面を 1 件ずつ入力すると 10 回前後のモデル呼び出しになる作業が、**3 回**で終わりました。ツール 1 回、確認 1 回、完了の判断 1 回です。
-- もう一度走らせても `Cache 1 missed` のままです。`mutates: true` のツールは録画できないので、このステップは**毎回ライブ**です。ツールで準備する部分は短く保ち、画面の操作は別の `act` に分けると、そちらは再生できます。
+- もう一度走らせても `Cache 1 missed` のままです。`mutates: true` のツールはキャッシュに記録できないので、このステップは**毎回ライブ**です。ツールで準備する部分は短く保ち、画面の操作は別の `act` に分けると、そちらはリプレイできます。
 - ツール名には予約名（文法の動詞 `tap`・`screenshot` など、および `complete_step`、`locate`、`test_lines`、`run_code`、`start_recording`、`stop_recording`、`report_finding`）は使えません（`INVALID_CONFIG`）。
 - 読むだけのツール（`mutates: false`）では `getToolContext(executionOptions)` で画面観察（`observe()`）、証拠スクショ添付（`attachScreenshot()`）、Web 要素の計算済み CSS プロパティ読み取り（`context.read({ id }, { style: ['color', 'opacity'] })`）が行えます。`mutates: true` のツールから呼ぶと `POLICY_DENIED` です。
 
@@ -293,15 +294,15 @@ node scripts/run-from-code.mjs
 
 ### 6. エコシステムと発展ドキュメントの案内
 
-`e2e@0.25.0` の周辺パッケージと、必要になったときに読む公式ドキュメントの一覧です。
+e2e の周辺パッケージと、必要になったときに読む公式ドキュメントの一覧です。
 
 | トピック / パッケージ | 公式ドキュメント | いつ読むか |
 | --- | --- | --- |
-| **`@e2e-dev/core`** | [Core ガイド](https://e2e.com/docs/core) / [Reference](https://e2e.com/docs/reference/core) | テストランナー無しで素のコード（スクレイパー、ボット、データ準備）からブラウザやモバイルを駆動したいとき。テスト内で 2 つ目のセッションを開いてチャット等を検証したいとき |
+| **`@e2e-dev/core`** | [Core ガイド](https://e2e.com/docs/core) / [Reference](https://e2e.com/docs/reference/core) | テストランナーなしで素のコード（スクレイパー、ボット、データ準備）からブラウザやモバイルを駆動したいとき。テスト内で 2 つ目のセッションを開いてチャット等を検証したいとき |
 | **`@e2e-dev/desktop`** | [Desktop ガイド](https://e2e.com/docs/desktop) | macOS ネイティブデスクトップアプリを OS アクセシビリティツリー経由でテストしたいとき（プロトタイプ・macOS 専用） |
 | **Next.js 連携** | [Next.js ガイド](https://e2e.com/docs/frameworks/nextjs) | `next dev` / `next start` の自動切替、`allowedDevOrigins`、App Router の `role="alert"` 対策を知りたいとき |
 | **Services（`defineService`）** | [Services ガイド](https://e2e.com/docs/services) | メール受信サーバー、DB、`emulate` による Stripe/Resend エミュレーター等をテスト前後に自動起動・停止したいとき |
-| **Self-healing** | [Self-healing ガイド](https://e2e.com/docs/self-healing) | UI 変更時にリプレイからライブエージェントへハンドオフし、録画を自動修復する詳細を知りたいとき |
+| **Self-healing** | [Self-healing ガイド](https://e2e.com/docs/self-healing) | UI 変更時にリプレイからライブエージェントへハンドオフし、記録を自動修復する詳細を知りたいとき |
 | **ホステッドブラウザ・端末** | [Hosted browsers and devices](https://e2e.com/docs/integrations) | CI で自前ブラウザや端末を用意せず、Cloudflare Browser Run、Kernel、Notte（`@e2e-dev/notte`）、Lightpanda、Moli（`@e2e-dev/moli`）、smol、Expo Simulators（`@e2e-dev/eas`）、Limrun、TestMu AI、BrowserStack、E2B、Revyl（`@e2e-dev/revyl`）を使いたいとき |
 | **公式サンプル集** | [Example projects](https://e2e.com/docs/example-projects) | Vite、Next.js、Astro、Angular、Expo、SwiftUI、Compose、Flutter、.NET MAUI のサンプルを `npx e2e init --example with-vite` などで試したいとき |
 | **カスタム Executor** | [Custom executors](https://e2e.com/docs/executors) | agent の「考えて操作する」ループ自体を差し替えたいとき（上級者向け） |
@@ -322,7 +323,7 @@ node scripts/run-from-code.mjs
 2. `E2E_CACHE_DIR` を別の場所にして第 07 章のテストを走らせ、`.e2e/cache/` に何も増えないことを確かめる。
 3. 手元のメモに、自分の実務のアプリで agent に持たせたいプロジェクトツールを 3 つ、`mutates` の真偽と一緒に書く。
 
-解答例はページ下部の『模範解答を見る』（`reset-tool.e2e.ts` と `run-from-code.mjs`）を確認してください。
+解答例はページ下部の「模範解答を見る」（`reset-tool.e2e.ts` と `run-from-code.mjs`）を確認してください。
 
 ## よくある失敗
 
@@ -331,7 +332,7 @@ node scripts/run-from-code.mjs
 | `INVALID_CONFIG`（tools） | ツール名が文法の動詞やランナーの予約名と同じ、または `defineTool` を通していない | 名前を変える。`defineTool(tool(...), { mutates })` で包む |
 | agent がツールを使わない | `description` が曖昧、または goal にツール名が無い | description に「何を」「引数に何を」を書く。goal でツール名を指す |
 | `POLICY_DENIED` | `mutates: true` のツールで `observe()` や `read()` した | 観察・読み取りは `mutates: false` の別ツールに分ける |
-| ツールのテストが毎回モデルを使う | `mutates: true` は再生できない | 仕様。準備のステップを短く保つ |
+| ツールのテストが毎回モデルを使う | `mutates: true` はリプレイできない | 仕様。準備のステップを短く保つ |
 | `E2E_USER_…` が効かない | 名前の変換を間違えている | 大文字、英数字以外は `_`。config に無い名前は無視される |
 | `INVALID_CONFIG`（credentials） | パスワードが空か 6 文字未満 | 6 文字以上にする |
 | `RUNNER_BUSY` | 同じプロセスで `run()` / `explore()` を重ねた | `await` で直列にする |
@@ -339,10 +340,10 @@ node scripts/run-from-code.mjs
 
 ## まとめ
 
-- プロジェクトツールは `defineTool(tool({...}), { mutates })` を `agents.<name>.tools` に登録する。`mutates: true` は再生できず、`mutates: false` は `getToolContext` で画面観察や計算済みスタイル読み取りができる。
+- プロジェクトツールは `defineTool(tool({...}), { mutates })` を `agents.<name>.tools` に登録する。`mutates: true` はリプレイできず、`mutates: false` は `getToolContext` で画面観察や計算済みスタイル読み取りができる。
 - decision model は `executor: decisionExecutor(...)`。API キーが必要だがテストの書き方は変わらない。
 - 環境変数で credentials / secrets を差し替え、`E2E_TELEMETRY_DISABLED=1` や `DO_NOT_TRACK=1` で telemetry を止められる。
 - `e2e/runner` の `list()` / `run()` / `explore()` / `openHost()` でコードから実行・統合できる。
-- ランナー無しの自動操作や 2 セッション同時テストには `@e2e-dev/core`、macOS ネイティブアプリには `@e2e-dev/desktop`、依存サーバー管理には `defineService` が用意されている。
+- ランナーなしの自動操作や 2 セッション同時テストには `@e2e-dev/core`、macOS ネイティブアプリには `@e2e-dev/desktop`、依存サーバー管理には `defineService` が用意されている。
 
 これで e2e Zero to Hero の Part 1 および付録 A のカリキュラムは完了です。あとは自分の実務プロジェクトで `npx e2e init` から始めてみてください。

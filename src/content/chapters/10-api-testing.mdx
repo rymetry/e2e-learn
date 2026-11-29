@@ -3,13 +3,13 @@ chapterNumber: "10"
 order: 10
 part: "part-1"
 title: "API テスト"
-summary: "組み込みの request フィクスチャと expect(response).toBeOK() / toMatchSchema で API を検証し、browser.cookies(url) 連携やブラウザ無しターゲットを学びます。"
+summary: "組み込みの request フィクスチャと expect(response).toBeOK() / toMatchSchema で API を検証し、browser.cookies(url) 連携やブラウザなしターゲットを学びます。"
 modelRequirement: "none"
 estimatedMinutes: 30
 e2eVersion: "0.25.0"
 webVersion: "0.17.0"
 prerequisites:
-  - "09-authentication"
+  - "第 09 章を終えていること"
 solutionFiles:
   - filename: "reset.e2e.ts"
     lang: "ts"
@@ -20,18 +20,18 @@ solutionFiles:
 
 - 組み込みの **`request` フィクスチャ**（`request.get/post/put/patch/delete/head/fetch`）で API を呼び、レポートにステップとして記録しながら検査する。
 - **`expect(response).toBeOK()`** と **`toMatchSchema`** でレスポンスの成功判定と形（スキーマ）を固定する。
-- **`browser.cookies('/api/...')`** でブラウザのセッションを API 呼び出しに安全に引き継ぐ方法と、ブラウザ無しターゲット（`e2e.api.config.ts`）。
+- **`browser.cookies('/api/...')`** でブラウザのセッションを API 呼び出しに安全に引き継ぐ方法と、ブラウザなしターゲット（`e2e.api.config.ts`）。
 
 ## 前提
 
-- 第 09 章を終えていること（セッションを使う節で `alice` のセッションを使います）。
-- モデルは不要。
+- [第 09 章](/chapters/09-authentication/)を終えていること（セッションを使う節で `alice` のセッションを使います）。
+- モデルは不要です。
 
 ## 一緒に書く
 
 ### 1. `request` フィクスチャで API を呼んで形を検査する
 
-`e2e@0.25.0` では、テスト本体・`beforeEach`・`afterEach` で組み込みの `request` フィクスチャが使えます。`tests/10-api-testing/api.e2e.ts` を作ります。
+テスト本体・`beforeEach`・`afterEach` では組み込みの `request` フィクスチャが使えます。`tests/10-api-testing/api.e2e.ts` を作ります。
 
 ```ts
 // tests/10-api-testing/api.e2e.ts
@@ -53,13 +53,13 @@ test('GET /api/todos starts empty and answers JSON', async ({ request }) => {
 **観察ポイント**
 
 - `request.get('/api/todos')` の相対パスは、ターゲットの `app.url` を基準に解決されます。公開 URL でもローカル（ポート `0` の自動割り当て含む）でも同じコードで動きます。なお、先頭 `/` はオリジン基準なので、`app.url` に `/shop` のようなベースパスがある場合は ``request.get(`${app.baseUrl}/api/todos`)`` と書きます。
-- `request` の各呼び出しは `GET /api/todos` のように**レポートや `trace.md` のステップとして記録**され、既定で `actionTimeout`（30 秒、`{ timeout }` で上書き可）が効きます。生の `fetch` と違い、ハングしっぱなしにならず、失敗箇所がトレースにそのまま残ります。
+- `request` の各呼び出しは `GET /api/todos` のように**レポートや `trace.md` のステップとして記録**され、既定で `actionTimeout`（30 秒、`{ timeout }` で上書き可）が効きます。生の `fetch` と違い、応答待ちのまま止まり続けることがなく、失敗箇所がトレースにそのまま残ります。
 - **`expect(response).toBeOK()`** は 2xx ステータスであることを検査します。失敗するとステータスコードとオリジン・パスを表示してくれます。
 - `response` は `WebResponse` 型で、`response.headers` はすべて小文字キーのオブジェクト（`Record<string, string>`）です。`headers.get('content-type')` ではなく **`response.headers['content-type']`** で読みます。
 - `toMatchSchema(スキーマ)` は Standard Schema（Zod / Valibot / ArkType）を受け取り、**型付きの値**を返します。`done: z.boolean()` をわざと `done: z.string()` に壊して走らせると、どの項目が食い違ったかを明示して失敗します。
 
 > **注意: 自作フィクスチャに `request` という名前を付けない**
-> `request` は `e2e@0.25.0` の組み込みフィクスチャです。`test.extend()` で `request` という名前のカスタムフィクスチャを定義すると組み込みと衝突（上書き）するため、アプリ固有のラッパーを作るときは `api` など別の名前を付けてください。また、`request` はテストスコープのフィクスチャなので、`beforeAll` / `afterAll` や worker フィクスチャでは受け取れません。
+> `request` は e2e の組み込みフィクスチャです。`test.extend()` で `request` という名前のカスタムフィクスチャを定義すると組み込みと衝突（上書き）するため、アプリ固有のラッパーを作るときは `api` など別の名前を付けてください。また、`request` はテストスコープのフィクスチャなので、`beforeAll` / `afterAll` や worker フィクスチャでは受け取れません。
 
 ### 2. セッション ID で呼び出しをつなぐ（`{ json }` と各種メソッド）
 
@@ -180,11 +180,11 @@ test('poll a value that settles later', async ({ request }) => {
 **観察ポイント**
 
 - `expect.poll(読む関数, { timeout, intervals, message })` は、関数を繰り返し呼んでマッチャーが通るまで待ちます。
-- `e2e@0.25.0` では未 `await` の `request` がテスト終了時に残っていると `STEP_NOT_AWAITED` で失敗するため、投げっぱなしにした `createPending` も最後に `await` して完了を確かめます。
+- 未 `await` の `request` がテスト終了時に残っていると `STEP_NOT_AWAITED` で失敗するため、投げっぱなしにした `createPending` も最後に `await` して完了を確かめます。
 
 ### 5. ブラウザのセッションを API に引き継ぐ（`browser.cookies(url)`）
 
-「画面で操作した結果を API で確かめる」「API でデータを用意して画面で確認する」には、ブラウザが持つ cookie を `request` の `headers` に渡します。`@e2e-dev/web@0.17.0` では **`browser.cookies(url)`** にパスや URL を渡すことで、**その URL にブラウザが実際に送るはずの cookie だけ**を抽出できます（外部認証プロバイダーなどの無関係な cookie がヘッダーに混ざりません）。
+「画面で操作した結果を API で確かめる」「API でデータを用意して画面で確認する」には、ブラウザが持つ cookie を `request` の `headers` に渡します。**`browser.cookies(url)`** にパスや URL を渡すことで、**その URL にブラウザが実際に送るはずの cookie だけ**を抽出できます（外部認証プロバイダなどの無関係な cookie がヘッダーに混ざりません）。
 
 フィクスチャにまとめるとすっきりします。`tests/10-api-testing/signed-in-api.ts` を作ります。
 
@@ -247,28 +247,113 @@ npx e2e run tests/10-api-testing
 
 第 09 章の setup テストが先に自動で走っていることに注目してください。`session: 'alice'` を使うテストがあれば、別ディレクトリの setup テストでも自動で実行されます。
 
-### 6. ブラウザ無しで動かす
+### 6. UI 操作と API の連携（`/files`）と応用エンドポイント
 
-ここまでのテストは Web ターゲットで動くので、API しか呼ばなくてもブラウザコンテキストが開きます。API だけの大きなスイートでは無駄なので、**エンジン無しのターゲット**を別 config に置きます。`e2e.api.config.ts` を作ります（`npx e2e init --engine none` でも雛形を作れます）。
+`request` フィクスチャは JSON・テキスト送信向けであり、現時点では `multipart/form-data` の送信には対応していません。また、Testing Sandbox のファイル保存はセッション（`sid`）単位で行われ、`request` はブラウザの cookie を自動継承しません。
+
+このような場合は、**同一テスト内で**第 02 章の `/files` UI 操作を使ってアップロードし、直前の節で作った `api` フィクスチャ（`browser.cookies(path)` で同じ `sid` を引き継ぐ）で一覧確認と削除を検証します。実アプリは `201` 応答後に画面の一覧を更新するため、**`Uploaded files` リストに対象ファイル名が現れるのを `expect` で待ってから** `GET /api/files` を呼ぶのがポイントです。
+
+```ts
+// tests/10-api-testing/signed-in-api.e2e.ts に追加しても単独テストとして動きます
+import { expect } from 'e2e';
+import { z } from 'zod';
+import { test } from './signed-in-api';
+
+const UploadedFile = z.object({
+  id: z.number(),
+  name: z.string(),
+  size: z.number(),
+  type: z.string(),
+  uploadedAt: z.number(),
+});
+
+test('uploads a file via UI, then verifies and deletes it via API', async ({ app, screen, api }) => {
+  await app.open('/files');
+  await screen.getByLabel('Upload a file').setInputFiles({
+    name: 'report.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('hello from e2e'),
+  });
+  await screen.getByRole('button', 'Upload').tap();
+
+  // 201 応答後に画面一覧が更新されるのを待ってから API を確認する
+  await expect(
+    screen.getByRole('list', 'Uploaded files').getByText('report.txt', { exact: false }),
+  ).toBeVisible();
+
+  const listBefore = await api('/api/files');
+  expect(listBefore).toBeOK();
+  const filesBefore = expect(await listBefore.json()).toMatchSchema(z.array(UploadedFile));
+  const uploaded = filesBefore.find((f) => f.name === 'report.txt');
+  expect(uploaded).toBeDefined();
+
+  const removed = await api(`/api/files/${uploaded!.id}`, { method: 'DELETE' });
+  expect(removed.status).toBe(204);
+
+  const listAfter = await api('/api/files');
+  expect(listAfter).toBeOK();
+  const filesAfter = expect(await listAfter.json()).toMatchSchema(z.array(UploadedFile));
+  expect(filesAfter.some((f) => f.id === uploaded!.id)).toBe(false);
+});
+```
+
+このほか、Testing Sandbox には応用練習に使える API エンドポイントが揃っています。たとえばボード API は `GET /api/board` と `POST /api/board/cards`、作成時に返る `id` を使う **`PATCH /api/board/cards/:id`**・**`DELETE /api/board/cards/:id`** で操作できます。
+
+```ts
+// ボード API の作成・移動・削除の例
+const started = await request.post('/api/session');
+const { sid } = (await started.json()) as { sid: string };
+const headers = { 'X-Session-Id': sid };
+
+const board = await request.get('/api/board', { headers });
+expect(board).toBeOK();
+
+const created = await request.post('/api/board/cards', {
+  headers,
+  json: { title: 'Write API tests', column: 'todo' },
+});
+expect(created.status).toBe(201);
+const card = (await created.json()) as { id: number; title: string; column: string };
+
+const moved = await request.patch(`/api/board/cards/${card.id}`, {
+  headers,
+  json: { column: 'doing', position: 0 },
+});
+expect(moved).toBeOK();
+
+const removed = await request.delete(`/api/board/cards/${card.id}`, { headers });
+expect(removed.status).toBe(204);
+```
+
+- `/api/contacts`（連絡先の CRUD、初期 12 件）
+- `/api/forms`（`/forms/layouts` の送信履歴取得・保存）
+- `/api/metrics`（年齢帯別・ボード列別の集計値）
+- `/api/practice/flaky`（初回 500・2 回目以降 200 のリトライ確認）
+- `/api/practice/delay`（`?ms=<n>` の遅延応答と範囲外 400 バリデーション確認）
+- `/api/register`（セッション限定アカウント登録と 400 / 409 重複エラー確認）
+
+### 7. ブラウザなしで動かす
+
+ここまでのテストは Web ターゲットで動くので、API しか呼ばなくてもブラウザコンテキストが開きます。API だけの大きなスイートでは無駄なので、**エンジンなしのターゲット**を別 config に置きます。`e2e.api.config.ts` を作ります（`npx e2e init --engine none` でも雛形を作れます）。
 
 ```ts
 // e2e.api.config.ts
-import type { E2EConfig } from 'e2e';
+import { defineConfig } from 'e2e';
 
-export default {
+export default defineConfig({
   tests: ['tests/10-api-testing/api-only/*.e2e.ts'],
   targets: [{ name: 'api', platform: 'web' }],
-} satisfies E2EConfig;
+});
 ```
 
 ```ts
 // tests/10-api-testing/api-only/health.e2e.ts
 import { expect, test } from 'e2e';
 
-const API_URL = process.env.API_URL ?? 'https://test-automation-practice-app.rymetry.workers.dev';
+const API_URL = process.env.API_URL ?? 'https://testing-sandbox.rymetry.workers.dev';
 
 test('health answers without a browser', async ({ app, request }) => {
-  expect(app.baseUrl).toBeUndefined(); // エンジン無しターゲットには app.url が無い
+  expect(app.baseUrl).toBeUndefined(); // エンジンなしターゲットには app.url が無い
   const response = await request.get(`${API_URL}/health`);
   expect(response).toBeOK();
   expect(await response.json()).toMatchObject({ ok: true, version: expect.any(String) });
@@ -286,7 +371,7 @@ npx e2e run --config e2e.api.config.ts
 
 **観察ポイント**
 
-- エンジン無しのターゲットは `app` を持てません（`INVALID_CONFIG`）。`platform` が必須で、`app.baseUrl` は `undefined` です。相対パスを `request` に渡すと `APP_URL_REQUIRED` になるため、URL は環境変数（`API_URL`）から絶対 URL で渡します。
+- エンジンなしのターゲットは `app` を持てません（`INVALID_CONFIG`）。`platform` が必須で、`app.baseUrl` は `undefined` です。相対パスを `request` に渡すと `APP_URL_REQUIRED` になるため、URL は環境変数（`API_URL`）から絶対 URL で渡します。
 - 同じ config に Web ターゲットと並べると、全テストが両方で走ってしまいます。別の config にして `--config` で切り替えます。
 - ブラウザを起動しないため、数十〜百ミリ秒程度で終わります。
 
@@ -306,7 +391,7 @@ npx e2e run --config e2e.api.config.ts
 3. `GET /api/todos` の結果を `toMatchSchema(z.array(Todo))` で検査し、`done` が `true` の件数が 1 であることを確認する。
 4. `POST /api/reset` が `204` を返し、その後の `GET /api/todos` が空配列であることを確認する。
 
-詰まったらページ下部の『模範解答を見る』（`reset.e2e.ts`）を確認してください。
+詰まったらページ下部の「模範解答を見る」（`reset.e2e.ts`）を確認してください。
 
 ## よくある失敗
 
@@ -314,18 +399,18 @@ npx e2e run --config e2e.api.config.ts
 | --- | --- | --- |
 | 2 回目の `request` でデータが無い | `request` は cookie を保持しないので別セッションになった | `X-Session-Id` ヘッダーか `browser.cookies(path)` を付ける |
 | `response.headers.get is not a function` | `WebResponse.headers` は `Headers` ではなく plain object | `response.headers['content-type']` のように小文字キーで読む |
-| 自作フィクスチャの `request` が組み込みと衝突する | `request` は `e2e@0.25.0` の予約組み込みフィクスチャ | ラッパーフィクスチャには `api` など別名を付ける |
+| 自作フィクスチャの `request` が組み込みと衝突する | `request` は e2e の予約組み込みフィクスチャ | ラッパーフィクスチャには `api` など別名を付ける |
 | `toMatchSchema` で `expected number, received string` | API の形が変わった、またはスキーマの誤り | どちらが正しいか決めて直す。これが狙い |
 | `toEqual` が余計なキーで失敗 | 完全一致を求めた | `toMatchObject` か `expect.objectContaining` を使う |
 | `STEP_NOT_AWAITED` | `expect.poll` や `request.*` を `await` し忘れた | すべてのステップ呼び出しを `await` する |
-| `APP_URL_REQUIRED` | エンジン無しターゲットで相対パスを `request` に渡した | `${API_URL}/...` のように絶対 URL を渡す |
-| `INVALID_CONFIG` でエンジン無しターゲット | `app` を書いた、または `platform` が無い | `app` を外して `platform` を書く |
+| `APP_URL_REQUIRED` | エンジンなしターゲットで相対パスを `request` に渡した | `${API_URL}/...` のように絶対 URL を渡す |
+| `INVALID_CONFIG` でエンジンなしターゲット | `app` を書いた、または `platform` が無い | `app` を外して `platform` を書く |
 
 ## まとめ
 
 - API テストは組み込みの `request` フィクスチャ + `expect(response).toBeOK()` + 値のマッチャー（`toMatchSchema`）で書く。各呼び出しはレポートのステップとして記録され、`actionTimeout` が効く。
 - `request` は cookie を保持しない。セッション ID をヘッダーで渡すか、`browser.cookies('/api/...')` で対象 URL の cookie だけを安全に引き継ぐ。
 - 後から揃う値は `expect.poll`。
-- API だけのスイートはエンジン無しターゲットを別 config（`e2e.api.config.ts`）に分ける。
+- API だけのスイートはエンジンなしターゲットを別 config（`e2e.api.config.ts`）に分ける。
 
-次の第 11 章では、繰り返し使う画面操作を「ページオブジェクト」にまとめ、スクリーンショット比較で見た目の崩れを検出します。
+次の[第 11 章: ページオブジェクトとビジュアル比較](/chapters/11-page-objects-and-visual/)では、繰り返し使う画面操作を「ページオブジェクト」にまとめ、スクリーンショット比較で見た目の崩れを検出します。

@@ -9,7 +9,7 @@ estimatedMinutes: 30
 e2eVersion: "0.25.0"
 webVersion: "0.17.0"
 prerequisites:
-  - "10-api-testing"
+  - "第 10 章までを終えていること"
 solutionFiles:
   - filename: "login-page.ts"
     lang: "ts"
@@ -27,8 +27,8 @@ solutionFiles:
 
 ## 前提
 
-- 第 10 章までを終えていること。
-- モデルは不要。
+- [第 10 章](/chapters/10-api-testing/)までを終えていること。
+- モデルは不要です。
 
 ## 一緒に書く
 
@@ -165,7 +165,7 @@ npx e2e run tests/11-page-objects-and-visual/todos-page.e2e.ts
 - 2 つ目のテストで `app.open` の直後に `expect(todosPage.remaining).toBeVisible()` を挟んでいるのは、`app.open` 完了直後はまだ `browser.cookies('/api/todos')` が空のことがあるためです。練習用アプリがセッション cookie を受け取るのは、ページが `/api/me` を呼んだタイミングです。「開いた直後に裏の状態を読むときは、画面が整うのを先に待つ」と覚えてください。
 - `seedTodos` のように**データの準備は API**、**確認は画面**、が実務の基本形です。画面から 3 件追加するより速く、追加フォームの UI が変わっても壊れません。
 
-ページオブジェクトと第 06 章の `agent.act` の関係も触れておきます。「クリックして回るだけ」のメソッドの多くは、`agent.act` のゴール 1 つで置き換えられます。ページオブジェクトに残すのは、**毎回正確に同じ操作**が要るところ（フォームの入力、特定の行の操作）です。モデル不要のページオブジェクトフィクスチャの中で `agent` を引数に取らないでください。そのフィクスチャを使うテストがモデルを必要とするようになります。
+ページオブジェクトと第 06 章の `agent.act` の関係も触れておきます。「クリックして回るだけ」のメソッドの多くは、`agent.act` のゴール 1 つで置き換えられます。ページオブジェクトに残すのは、**毎回同じ手順で実行する定型操作**（フォームの入力、特定の行の操作）です。モデル不要のページオブジェクトフィクスチャの中で `agent` を引数に取らないでください。そのフィクスチャを使うテストがモデルを必要とするようになります。
 
 ### 4. 見た目を比べる: `toHaveScreenshot`
 
@@ -180,7 +180,7 @@ import { expect } from 'e2e';
 describe('visual comparison', { tags: ['visual'] }, () => {
   test('the home page looks the same as last time', async ({ app, screen }) => {
     await app.open('/');
-    await expect(screen.getByRole('heading', 'Todo App')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Testing Sandbox')).toBeVisible();
     await expect(screen).toHaveScreenshot('home.png');
   });
 
@@ -273,7 +273,7 @@ Web ではアニメーションを止め、文字カーソルを隠してから�
 2. テスト 1: 間違ったパスワードで `error` に "Invalid username or password"。
 3. テスト 2: `credentials.user('alice')` でサインインし、URL が `/todos` になる。
 
-詰まったらページ下部の『模範解答を見る』（`login-page.ts` と `login-page.e2e.ts`）を確認してください。
+詰まったらページ下部の「模範解答を見る」（`login-page.ts` と `login-page.e2e.ts`）を確認してください。
 
 ## よくある失敗
 
@@ -288,9 +288,9 @@ Web ではアニメーションを止め、文字カーソルを隠してから�
 
 ## まとめ
 
-- ページオブジェクトは「1 画面のロケータと、毎回正確に要る操作」。フィクスチャで配る。
+- ページオブジェクトは「1 画面のロケータと、毎回同じ手順で実行する定型操作」。フィクスチャで配る。
 - データは組み込みの `request` と `browser.cookies(url)` を使った API ヘルパーで用意し、画面は確認に使う。開いた直後に裏の状態を読むなら、描画を待つ。
 - `toHaveScreenshot` は初回失敗 → 画像確認 → コミット → 以降は比較。`-diff` / `-actual` / `-expected` で判断し、意図した変更なら `--update-snapshots`。
 - 基準は OS ごと。CI では除外するか CI 上で作る。
 
-次の第 12 章では、これまでのテストを GitHub Actions などの CI で動かし、タグやシャードでの絞り込みと最新レポーター群を扱います。
+次の[第 12 章: CI とレポーター](/chapters/12-ci-and-reporters/)では、これまでのテストを GitHub Actions などの CI で動かし、タグやシャードでの絞り込みと最新レポーター群を扱います。
