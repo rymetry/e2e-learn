@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type ChapterPart,
   calculateProgress,
   filterChapters,
+  formatChapterDisplayTitle,
+  formatChapterListLabel,
+  formatChapterShortLabel,
+  formatChapterSidebarBadge,
   formatModelRequirement,
   getAdjacentChapters,
   getChapterUrl,
@@ -116,6 +121,105 @@ describe('getChapterUrl', () => {
   });
 });
 
+describe('formatChapterSidebarBadge', () => {
+  it.each<[ChapterPart, string, string]>([
+    ['setup', '準備', '準備'],
+    ['setup', 'S', '準備'],
+    ['part-1', '00', '00'],
+    ['part-1', '14', '14'],
+    ['appendix', 'A', '付A'],
+    ['appendix', 'B', '付B'],
+  ])('formats %s (%s) as %s', (part, chapterNumber, expected) => {
+    expect(formatChapterSidebarBadge({ part, chapterNumber })).toBe(expected);
+  });
+});
+
+describe('formatChapterListLabel', () => {
+  it.each<[ChapterPart, string, string]>([
+    ['setup', '準備', '準備'],
+    ['setup', 'S', '準備'],
+    ['part-1', '00', '第 00 章'],
+    ['part-1', '12', '第 12 章'],
+    ['appendix', 'A', '付録 A'],
+    ['appendix', 'B', '付録 B'],
+  ])('formats %s (%s) as %s', (part, chapterNumber, expected) => {
+    expect(formatChapterListLabel({ part, chapterNumber })).toBe(expected);
+  });
+});
+
+describe('formatChapterShortLabel', () => {
+  it.each<[ChapterPart, string, string]>([
+    ['setup', '準備', '環境セットアップ'],
+    ['setup', 'S', '環境セットアップ'],
+    ['part-1', '01', '第 01 章'],
+    ['part-1', '14', '第 14 章'],
+    ['appendix', 'A', '付録 A'],
+    ['appendix', 'B', '付録 B'],
+  ])('formats %s (%s) as %s', (part, chapterNumber, expected) => {
+    expect(formatChapterShortLabel({ part, chapterNumber })).toBe(expected);
+  });
+});
+
+describe('formatChapterDisplayTitle', () => {
+  it('returns raw title without prefix or separator for setup chapters', () => {
+    expect(
+      formatChapterDisplayTitle({
+        part: 'setup',
+        chapterNumber: '準備',
+        title: '環境セットアップ',
+      }),
+    ).toBe('環境セットアップ');
+    expect(
+      formatChapterDisplayTitle(
+        {
+          part: 'setup',
+          chapterNumber: '準備',
+          title: '環境セットアップ',
+        },
+        ' ',
+      ),
+    ).toBe('環境セットアップ');
+  });
+
+  it('uses full-width space by default and honors custom separators for part-1 and appendix', () => {
+    expect(
+      formatChapterDisplayTitle({
+        part: 'part-1',
+        chapterNumber: '02',
+        title: 'ロケータ',
+      }),
+    ).toBe('第 02 章　ロケータ');
+    expect(
+      formatChapterDisplayTitle(
+        {
+          part: 'part-1',
+          chapterNumber: '02',
+          title: 'ロケータ',
+        },
+        ' ',
+      ),
+    ).toBe('第 02 章 ロケータ');
+
+    expect(
+      formatChapterDisplayTitle({
+        part: 'appendix',
+        chapterNumber: 'A',
+        title: 'プロジェクトツール',
+      }),
+    ).toBe('付録 A　プロジェクトツール');
+    expect(
+      formatChapterDisplayTitle(
+        {
+          part: 'appendix',
+          chapterNumber: 'B',
+          title: '補足資料',
+        },
+        ' ',
+      ),
+    ).toBe('付録 B 補足資料');
+  });
+});
+
 describe('formatModelRequirement', () => {
   it.each<[ModelRequirement, string]>([
     ['none', 'モデル不要'],
@@ -199,6 +303,117 @@ describe('getResumeChapter', () => {
     ).toEqual({
       slug: '01-setup',
       order: 1,
+    });
+  });
+
+  describe('with setup (-1) and chapter 00 (0) before main track (order >= 1)', () => {
+    const curriculum = [
+      { slug: '10-api-testing', order: 10 },
+      { slug: '02-locators', order: 2 },
+      { slug: 'setup', order: -1 },
+      { slug: '06-agent-steps', order: 6 },
+      { slug: '00-typescript-basics', order: 0 },
+      { slug: 'a1-appendix', order: 15 },
+      { slug: '01-setup-and-first-run', order: 1 },
+      { slug: '05-app-and-browser', order: 5 },
+    ];
+
+    it('follows setup and 00 in order while no main-track chapter is completed', () => {
+      expect(getResumeChapter(curriculum, new Set())).toEqual({
+        slug: 'setup',
+        order: -1,
+      });
+      expect(getResumeChapter(curriculum, new Set(['setup']))).toEqual({
+        slug: '00-typescript-basics',
+        order: 0,
+      });
+      expect(
+        getResumeChapter(curriculum, new Set(['00-typescript-basics'])),
+      ).toEqual({
+        slug: 'setup',
+        order: -1,
+      });
+    });
+
+    it('skips 00 when setup and 01 are completed', () => {
+      expect(
+        getResumeChapter(
+          curriculum,
+          new Set(['setup', '01-setup-and-first-run']),
+        ),
+      ).toEqual({
+        slug: '02-locators',
+        order: 2,
+      });
+    });
+
+    it('skips uncompleted setup for existing learners who completed 00 through 05', () => {
+      expect(
+        getResumeChapter(
+          curriculum,
+          new Set([
+            '00-typescript-basics',
+            '01-setup-and-first-run',
+            '02-locators',
+            '05-app-and-browser',
+          ]),
+        ),
+      ).toEqual({
+        slug: '06-agent-steps',
+        order: 6,
+      });
+    });
+
+    it('returns the earliest incomplete main-track chapter when reading ahead', () => {
+      expect(
+        getResumeChapter(
+          curriculum,
+          new Set([
+            'setup',
+            '00-typescript-basics',
+            '01-setup-and-first-run',
+            '10-api-testing',
+          ]),
+        ),
+      ).toEqual({
+        slug: '02-locators',
+        order: 2,
+      });
+      expect(getResumeChapter(curriculum, new Set(['02-locators']))).toEqual({
+        slug: '01-setup-and-first-run',
+        order: 1,
+      });
+    });
+
+    it('falls back to incomplete setup or 00 once all main-track chapters are completed, and to setup when all are done', () => {
+      const mainTrackSlugs = [
+        '01-setup-and-first-run',
+        '02-locators',
+        '05-app-and-browser',
+        '06-agent-steps',
+        '10-api-testing',
+        'a1-appendix',
+      ];
+
+      expect(getResumeChapter(curriculum, new Set(mainTrackSlugs))).toEqual({
+        slug: 'setup',
+        order: -1,
+      });
+      expect(
+        getResumeChapter(curriculum, new Set(['setup', ...mainTrackSlugs])),
+      ).toEqual({
+        slug: '00-typescript-basics',
+        order: 0,
+      });
+      expect(
+        getResumeChapter(
+          curriculum,
+          new Set(['setup', '00-typescript-basics', ...mainTrackSlugs]),
+        ),
+      ).toEqual({
+        slug: 'setup',
+        order: -1,
+      });
     });
   });
 });

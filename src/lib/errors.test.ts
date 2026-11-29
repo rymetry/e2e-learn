@@ -21,7 +21,7 @@ const VALID_CHAPTER_SLUGS = new Set([
 ]);
 
 describe('ERROR_ENTRIES', () => {
-  it('contains unique e2e@0.25.0 error codes covering all categories', () => {
+  it('contains unique e2e error codes covering all categories', () => {
     expect(ERROR_ENTRIES.length).toBeGreaterThan(20);
 
     const codes = ERROR_ENTRIES.map((entry) => entry.code);
