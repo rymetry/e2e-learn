@@ -1,5 +1,5 @@
 {
-  "$comment": "章・ページ → 前提にする docs ファイル（e2e-inc/e2e リポジトリ内のパス）。src/content/chapters/*.mdx の「読む」節およびサイト共通ページと揃える。15〜17 は未執筆（Part 2 の設計メモ docs/plans/2026-11-29-part2-mobile.md 時点の対応で、執筆時に「読む」節と揃える）。",
+  "$comment": "章・ページ → 前提にする docs ファイル（e2e-inc/e2e リポジトリ内のパス）。src/content/chapters/*.mdx の「読む」節およびサイト共通ページと揃える。",
   "chapters": {
     "setup": [
       "docs/quickstart.mdx",
@@ -62,18 +62,6 @@
       "docs/mcp-server.mdx",
       "docs/reference/mcp.mdx",
       "docs/bug-bash.mdx"
-    ],
-    "15-mobile-setup": [
-      "docs/mobile.mdx",
-      "docs/quickstart.mdx",
-      "docs/reference/config.mdx"
-    ],
-    "16-device-tests-ios": ["docs/mobile.mdx", "docs/reference/mobile.mdx"],
-    "17-mobile-agent-cache-android": [
-      "docs/mobile.mdx",
-      "docs/cache.mdx",
-      "docs/ci.mdx",
-      "docs/security.mdx"
     ],
     "a1-appendix-tools-and-settings": [
       "docs/tools.mdx",
