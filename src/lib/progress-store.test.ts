@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  LEGACY_PROGRESS_STORAGE_KEY,
   loadProgress,
   PROGRESS_STORAGE_KEY,
   type ProgressState,
@@ -16,7 +17,11 @@ afterEach(() => {
 
 describe('PROGRESS_STORAGE_KEY', () => {
   it('uses the versioned storage key', () => {
-    expect(PROGRESS_STORAGE_KEY).toBe('e2e-learn:progress:v1');
+    expect(PROGRESS_STORAGE_KEY).toBe('e2e-zero-to-hero:progress:v1');
+  });
+
+  it('keeps the key used before the rename so saved progress carries over', () => {
+    expect(LEGACY_PROGRESS_STORAGE_KEY).toBe('e2e-learn:progress:v1');
   });
 });
 
@@ -171,6 +176,54 @@ describe('storage operations', () => {
     resetProgress(storage);
     expect(storage.removeItem).toHaveBeenCalledWith(PROGRESS_STORAGE_KEY);
     expect(loadProgress(storage)).toEqual({ completed: [], updatedAt: '' });
+  });
+
+  describe('progress saved under the key before the rename', () => {
+    const legacyState: ProgressState = {
+      completed: ['00-typescript-basics', '02-locators'],
+      updatedAt: '2026-11-28T01:00:00.000Z',
+    };
+    const currentState: ProgressState = {
+      completed: ['05-app-and-browser'],
+      updatedAt: '2026-11-30T02:00:00.000Z',
+    };
+
+    it('loads the legacy progress when the current key has none, without writing', () => {
+      const storage = createMemoryStorage();
+      storage.store.set(
+        LEGACY_PROGRESS_STORAGE_KEY,
+        serializeProgress(legacyState),
+      );
+
+      expect(loadProgress(storage)).toEqual(legacyState);
+      expect(storage.setItem).not.toHaveBeenCalled();
+      expect(storage.removeItem).not.toHaveBeenCalled();
+    });
+
+    it('prefers the current key over the legacy key', () => {
+      const storage = createMemoryStorage();
+      storage.store.set(
+        LEGACY_PROGRESS_STORAGE_KEY,
+        serializeProgress(legacyState),
+      );
+      storage.store.set(PROGRESS_STORAGE_KEY, serializeProgress(currentState));
+
+      expect(loadProgress(storage)).toEqual(currentState);
+    });
+
+    it('does not bring the legacy progress back after a reset', () => {
+      const storage = createMemoryStorage();
+      storage.store.set(
+        LEGACY_PROGRESS_STORAGE_KEY,
+        serializeProgress(legacyState),
+      );
+      storage.store.set(PROGRESS_STORAGE_KEY, serializeProgress(currentState));
+
+      resetProgress(storage);
+
+      expect(storage.store.size).toBe(0);
+      expect(loadProgress(storage)).toEqual({ completed: [], updatedAt: '' });
+    });
   });
 
   it('handles storage exceptions safely without throwing', () => {

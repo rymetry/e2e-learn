@@ -53,3 +53,4 @@ Astro（完全 SSG）+ Tailwind CSS v4（`@tailwindcss/vite`）+ Pagefind によ
 ## 判断の記録
 
 - 2026-11-27(rymetry): Astro SSG + Tailwind CSS v4 + Pagefind + Cloudflare Workers Static Assets でサイト専用リポジトリ `rymetry/e2e-learn` を構築し、模範解答は `solutions/` へ隔離、純粋ロジックは `src/lib/` で I/O アダプタ（`chapters.ts` / `progress-store.ts` / `solutions.ts`）と分離する構成を採用した。理由: SSR 不要の高速配信、PR プレビューの自動化、`e2e` 依存なしの型安全なビルド、Vitest 5 / mutator との安定したテスト両立のため。退けた案: 既存ドキュメントリポジトリ同居型（ビルド・依存分離が複雑）、`@astrojs/cloudflare` SSR（不要なランタイム負荷）、`ChapterNotes` の v1 同梱（過剰機能）。元: `docs/plans/2026-11-27-e2e-learn-site.md`
+- 2026-11-30(rymetry): サイト名「e2e Zero to Hero」に合わせ、リポジトリ名・Worker 名・公開 URL（`e2e-zero-to-hero.rymetry.workers.dev`）・package 名を `e2e-learn` から `e2e-zero-to-hero` へ変更した。Cloudflare 側は新しい Worker を作らず、既存の Worker を改名して Workers Builds の Git 連携を保つ（testing-sandbox と同じ手順）。ブラウザの保存キーは `e2e-zero-to-hero:*` へ変え、旧キー（`e2e-learn:progress:v1`、`e2e-learn:theme`）は読み取りだけ残して既存の読者の進捗とテーマを引き継ぐ。旧 URL へのリダイレクトは期待できない。

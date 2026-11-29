@@ -7,7 +7,7 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
-https://*-e2e-learn.*.workers.dev/*
+https://*-e2e-zero-to-hero.*.workers.dev/*
   X-Robots-Tag: noindex
 
 https://:version.:subdomain.workers.dev/*

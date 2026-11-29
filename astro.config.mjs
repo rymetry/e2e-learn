@@ -5,7 +5,7 @@ import { defineConfig } from 'astro/config';
 import expressiveCode from 'astro-expressive-code';
 
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'https://e2e-learn.rymetry.workers.dev',
+  site: process.env.SITE_URL ?? 'https://e2e-zero-to-hero.rymetry.workers.dev',
   trailingSlash: 'always',
   build: {
     format: 'directory',

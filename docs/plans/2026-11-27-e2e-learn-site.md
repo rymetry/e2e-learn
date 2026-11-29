@@ -1,5 +1,7 @@
 # e2e Zero to Hero ハンズオンサイト構築 実装プラン
 
+> 2026-11-30 に、リポジトリ名・Worker 名・公開 URL を `e2e-zero-to-hero` へ変更した。本書は変更前の記録で、`e2e-learn` の表記は当時のまま残している。
+
 ## Goal Description
 
 **e2e inc.**（旧 TesterArmy、公式リポジトリ `github.com/e2e-inc/e2e` / `https://e2e.com/docs`）が提供するエージェント型 E2E テストフレームワーク `e2e` をゼロから実務レベルまで学べる日本語ハンズオンサイト **`e2e Zero to Hero`**（リポジトリ: `rymetry/e2e-learn`）を新規構築する。

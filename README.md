@@ -1,6 +1,6 @@
 # e2e Zero to Hero
 
-**e2e inc.** が提供するエージェント型 E2E テストフレームワーク `e2e` をゼロから実務レベルまで学べる日本語ハンズオンサイト（`rymetry/e2e-learn`）。
+**e2e inc.** が提供するエージェント型 E2E テストフレームワーク `e2e` をゼロから実務レベルまで学べる日本語ハンズオンサイト（`rymetry/e2e-zero-to-hero`）。
 
 - **対象バージョン**: `e2e@0.25.0` / `@e2e-dev/web@0.17.0` / `@e2e-dev/github@0.4.7`
 - **練習用アプリ**: Testing Sandbox（公開 URL: `https://testing-sandbox.rymetry.workers.dev/` / リポジトリ: `https://github.com/rymetry/testing-sandbox`）に対して手元からすぐテストを実行可能
@@ -68,7 +68,7 @@ docs/                     # アーキテクチャ正本（overview.md）と設�
 - **Build command**: `pnpm build`
 - **Deploy command（本番 `main`）**: `pnpm exec wrangler deploy`
 - **Non-production branch deploy command（PR プレビュー）**: `pnpm exec wrangler preview`
-- **Build variable**: `SITE_URL`（本番 URL を指定。未設定時は `https://e2e-learn.rymetry.workers.dev`）
+- **Build variable**: `SITE_URL`（本番 URL を指定。未設定時は `https://e2e-zero-to-hero.rymetry.workers.dev`）
 
 PR プレビュー環境は `WORKERS_CI` / `WORKERS_CI_BRANCH` および `public/_headers` の 3 層で `noindex` 保護されます。
 

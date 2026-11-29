@@ -7,7 +7,9 @@ import { loadSolutionFiles, resolveSolutionPath } from './solutions';
 const createdDirs: string[] = [];
 
 function createTempRoot(): string {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'e2e-learn-solutions-'));
+  const dir = mkdtempSync(
+    path.join(os.tmpdir(), 'e2e-zero-to-hero-solutions-'),
+  );
   createdDirs.push(dir);
   mkdirSync(path.join(dir, 'solutions'), { recursive: true });
   return dir;
