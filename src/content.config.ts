@@ -7,7 +7,7 @@ const chapters = defineCollection({
   schema: z.object({
     chapterNumber: z.string(),
     order: z.number().int(),
-    part: z.enum(['part-1', 'appendix']),
+    part: z.enum(['setup', 'part-1', 'appendix']),
     title: z.string(),
     summary: z.string(),
     modelRequirement: z.enum(['none', 'partial', 'optional', 'required']),

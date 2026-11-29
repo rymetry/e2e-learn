@@ -9,6 +9,7 @@ estimatedMinutes: 15
 e2eVersion: "0.25.0"
 webVersion: "0.17.0"
 prerequisites:
+  - "環境セットアップ（my-e2e-hands-on/）が完了していること"
   - "Node.js 24.8 以上（または 22.22.3 以上）"
 solutionFiles:
   - filename: "06-exercise.mjs"
@@ -18,27 +19,28 @@ solutionFiles:
 
 ## この章で分かること
 
-> TypeScript をすでに読み書きできる方は、この章をスキップして[環境セットアップ](/setup/)と[第 01 章: セットアップと初回実行](/chapters/01-setup-and-first-run/)へ直接進んで構いません。
+> TypeScript に慣れている方は、この章をスキップして[第 01 章: セットアップと初回実行](/chapters/01-setup-and-first-run/)へ直接進んで構いません。
 
-- この教材のテストコードに出てくる構文は 5 種類しかありません。それを「読める」ようになります。
+- このサイトのテストコードに出てくる構文は 5 種類しかありません。それを「読める」ようになります。
 - 言語の全体像は扱いません。ここで出てこない構文は、必要になった章で説明します。
 - TypeScript を少し触ったことがある人は、最後の「自分の言葉で書き直す」だけ解いて次へ進んでも構いません。
 
 ## 前提
 
+- [環境セットアップ](/chapters/setup/)で作業用ディレクトリ `my-e2e-hands-on/` を作成済みであること。
 - Node.js 24.8 以上（`node --version` で確認。Node.js 22 を使う場合は 22.22.3 以上）。
 - モデルもブラウザも不要です。この章のコードは `node` だけで動きます。
 
-まだ作業用ディレクトリを作っていない場合は、手元に `my-e2e-hands-on` を作って中で作業します（[環境セットアップ](/setup/)でも同じディレクトリを使います）。
+[環境セットアップ](/chapters/setup/)で作成した `my-e2e-hands-on/` ディレクトリの中で、練習用の `basics/` ディレクトリを作成します（まだ `my-e2e-hands-on/` を作っていない場合は、先に[環境セットアップ](/chapters/setup/)を済ませてください）。
 
 ```bash
-mkdir -p my-e2e-hands-on/basics
-cd my-e2e-hands-on
+# my-e2e-hands-on/ の中で実行
+mkdir -p basics
 ```
 
 ## 一緒に書く
 
-この教材で最初に書くテストは、こんな形をしています。今は読めなくて構いません。この章を終えると、1 行ずつ意味が分かるようになります。
+環境セットアップで動かしたテストや[第 01 章](/chapters/01-setup-and-first-run/)のテストは、こんな形をしています。今は読めなくて構いません。この章で 5 つの構文を押さえると、1 行ずつ意味が分かるようになります。
 
 ```ts
 import { test } from '@e2e-dev/web';
@@ -175,7 +177,7 @@ node basics/05-template-and-arrow.mjs
 
 ### TypeScript と JavaScript の違いは 1 つだけ覚える
 
-この章は `.mjs`（JavaScript）で書きました。教材の本体は `.ts`（TypeScript）です。違いは**型を書ける**ことです。
+この章は `.mjs`（JavaScript）で書きました。第 01 章以降のテストコードは `.ts`（TypeScript）です。違いは**型を書ける**ことです。
 
 ```ts
 const title: string = 'Buy milk';         // title は文字列、と宣言
@@ -196,13 +198,13 @@ e2e のテストでは、型はほとんど自動で付きます。`{ app, brows
 2. `wait(300)` のような待つ関数を作り、`async` 関数の中で 2 回 `await` する。
 3. 最後に `` `${name} is on the ${plan} plan` `` を表示する。
 
-`node basics/06-exercise.mjs` を実行して `alice is on the Free plan` が出れば合格です。詰まったらページ下部の『模範解答を見る』を開いて確認してください。
+`node basics/06-exercise.mjs` を実行して `alice is on the Free plan` が出れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
 ## よくある失敗
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `SyntaxError: Cannot use import statement outside a module` | `.js` で `import` を使った | 拡張子を `.mjs` にする（教材本体の `.ts` では不要） |
+| `SyntaxError: Cannot use import statement outside a module` | `.js` で `import` を使った | 拡張子を `.mjs` にする（第 01 章以降の `.ts` では不要） |
 | `await is only valid in async functions` | `async` の無い関数の中で `await` した | その関数に `async` を付ける |
 | `Cannot read properties of undefined` | 存在しないキーを取り出した（`todo.titel` など） | キーの綴りを確認する |
 | 待つはずの処理が一瞬で終わる | `await` の付け忘れ | 時間のかかる呼び出しに `await` を付ける |
@@ -214,4 +216,4 @@ e2e のテストでは、型はほとんど自動で付きます。`{ app, brows
 - 時間のかかる処理には `await`、`await` を使う関数には `async`。
 - `` `...${式}...` `` がテンプレート文字列、`(引数) => 本体` がアロー関数。
 
-次は[環境セットアップ](/setup/)で `my-e2e-hands-on/` に `e2e` を導入し、[第 01 章: セットアップと初回実行](/chapters/01-setup-and-first-run/)へ進みましょう。
+次は[第 01 章: セットアップと初回実行](/chapters/01-setup-and-first-run/)へ進みましょう。

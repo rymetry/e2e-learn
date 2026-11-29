@@ -1,4 +1,4 @@
-// 第 10 章「自分の言葉で書き直す」の解答例（e2e@0.25.0 request フィクスチャ版）。自分で書いてから見ること。
+// 第 10 章「自分の言葉で書き直す」の解答例（request フィクスチャ版）。自分で書いてから見ること。
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { z } from 'zod';

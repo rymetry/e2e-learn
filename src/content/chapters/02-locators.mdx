@@ -32,9 +32,9 @@ solutionFiles:
 
 この章のテストは `tests/02-locators/locators.e2e.ts` に書き足していきます。
 
-### 1. 画面を「部品の木」として見る
+### 1. 画面を「アクセシビリティツリー」として見る
 
-e2e は画面を、HTML ではなく **アクセシビリティツリー**（部品の木）として見ています。スクリーンリーダーが読むのと同じ情報です。`screen.debug()` でその木を印字できます。
+e2e は画面を、HTML ではなく **アクセシビリティツリー**（部品の木構造）として見ています。スクリーンリーダーが読むのと同じ情報です。`screen.debug()` でそのツリーを印字できます。
 
 ```ts
 // tests/02-locators/locators.e2e.ts
@@ -54,9 +54,9 @@ npx e2e run tests/02-locators/locators.e2e.ts:4
 
 ```text
 stdout | |web| tests/02-locators/locators.e2e.ts > prints the screen tree
-#root document "Todos · Todo App"
+#root document "Todos · Testing Sandbox"
  #n2 complementary
-  #n3 link "Todo App" href="/"
+  #n3 link "Testing Sandbox" href="/"
   #n4 navigation "Main"
    #n5 list
     #n6 listitem "Home"
@@ -69,13 +69,12 @@ stdout | |web| tests/02-locators/locators.e2e.ts > prints the screen tree
     #n19 listitem "Form layouts"
      #n20 link "Form layouts" href="/forms/layouts"
     ...
- #n61 banner
-  #n63 combobox "Theme" testid="theme" value="system"
-   #n64 option "System" [selected]
-   ...
-  #n67 testid="auth-status"
+ #n74 banner
+  #n75 testid="header-context" text="Workspace / Todos"
+  #n76 button "Dark mode" testid="theme"
+  #n77 testid="auth-status"
    #n3002 link "Sign in" testid="sign-in-link" href="/login"
- #n69 main [focused]
+ #n79 main [focused]
   #n3003 heading "Todos"
   #n3004 testid="new-todo-form"
    #n3005 text="New todo"
@@ -86,24 +85,28 @@ stdout | |web| tests/02-locators/locators.e2e.ts > prints the screen tree
     #n3011 radio "All" [checked]
    ...
   #n3017 status "0 remaining" testid="remaining"
+ #n80 contentinfo
+  ...
+  #n83 link "GitHub repository" testid="github-link" href="https://github.com/rymetry/testing-sandbox"
 ```
 
 **観察ポイント**: 1 行が 1 つの部品で、`ロール "名前" [状態]` の形です。
 
 - `complementary`: 左のサイドバー（`<aside>`）。中に `navigation "Main"` と `navigation "Components"` の 2 つのナビがあり、どちらも `list` と `listitem` でできています。
-- `banner`: 上のヘッダー（`<header>`）。テーマ切替の `combobox` とサインイン状態があります。
+- `banner`: 上のヘッダー（`<header>`）。現在の画面名（`header-context`）、テーマ切替ボタン（`button "Dark mode"`）、サインイン状態があります。
 - `main`: ページの本文。テストで触る部品はほぼここにあります。
+- `contentinfo`: 下のフッター（`<footer>`）。アプリの説明や GitHub リポジトリへのリンクがあります。
 - `textbox "New todo"`: 入力欄。名前は `<label>` の文字から来ています。
 - `button "Add"`: ボタン。名前はボタンの文字です。
 - `radio "All" [checked]`: ラジオボタンで、今チェックされている。
 - `status "0 remaining"`: 状態を知らせる領域（`role="status"`）。
 - `testid="…"` は、アプリが `data-testid` 属性で付けた ID です。
 
-ロケータとは、この木の中の 1 行を指す書き方です。**この木に出てくる言葉だけがロケータに使える**、と覚えてください。HTML のクラス名や構造は出てきません。
+ロケータとは、このツリーの中の 1 行を指す書き方です。**このツリーに出てくる言葉だけがロケータに使える**、と覚えてください。HTML のクラス名や構造は出てきません。
 
-なぜ `screen.debug()` の前に `expect(...).toBeVisible()` を挟んだか。`screen.debug()` は「今の画面」を待たずに読むので、ページがまだ描画中だと空に近い木が出ます。`expect` は見出しが出るまで待ってくれるので、その後なら完成した木が読めます（[第 03 章](/chapters/03-expect/)で詳しく扱います）。
+なぜ `screen.debug()` の前に `expect(...).toBeVisible()` を挟んだか。`screen.debug()` は「今の画面」を待たずに読むので、ページがまだ描画中だと空に近いツリーが出ます。`expect` は見出しが出るまで待ってくれるので、その後なら完成したツリーが読めます（[第 03 章](/chapters/03-expect/)で詳しく扱います）。
 
-同じ木はブラウザでも見られます。Chrome で `/todos` を開き、開発者ツール（F12）→ Elements → 右側の Accessibility ペインを開くと、選んだ要素のロールと名前が表示されます。
+同じツリーはブラウザでも見られます。Chrome で `/todos` を開き、開発者ツール（F12）→ Elements → 右側の Accessibility ペインを開くと、選んだ要素のロールと名前が表示されます。
 
 ### 2. ロールと名前で指す
 
@@ -138,7 +141,7 @@ test.skip('listitem without a scope also counts the navigation', async ({ app, s
   await app.open('/todos');
   await screen.getByRole('textbox', 'New todo').fill('Buy milk');
   await screen.getByRole('button', 'Add').tap();
-  await expect(screen.getByRole('listitem')).toHaveCount(1); // サイドバーの <li> も listitem なので 22 件
+  await expect(screen.getByRole('listitem')).toHaveCount(1); // サイドバーの <li> も listitem なので 28 件
 });
 ```
 
@@ -148,10 +151,10 @@ test.skip('listitem without a scope also counts the navigation', async ({ app, s
 ASSERTION_FAILED: expect.toHaveCount failed
 locator: getByRole("listitem")
 expected: count 1
-observed: count 22 (match count 22)
+observed: count 28 (match count 28)
 ```
 
-**観察ポイント**: 木をもう一度見てください。サイドバーの 2 つのナビゲーションにあるリンクも `list` の中の `listitem` です（21 件）。`getByRole('listitem')` は画面全体から探すので、todo の 1 件と合わせて 22 件になりました。
+**観察ポイント**: ツリーをもう一度見てください。サイドバーの 2 つのナビゲーションにあるリンクも `list` の中の `listitem` です（27 件）。`getByRole('listitem')` は画面全体から探すので、todo の 1 件と合わせて 28 件になりました。
 
 直し方は **スコープ**（探す範囲）を絞ることです。todo の一覧は `list "Todos"` という名前付きのリストなので、まずそれを指し、その中から `listitem` を探します。
 
@@ -212,7 +215,7 @@ test.skip('too many matches: this fails with LOCATOR_AMBIGUOUS', async ({ app, s
 ```text
 LOCATOR_AMBIGUOUS: locator matched 2 nodes, expected exactly one: getByRole("button", name: "Delete")
  ❯ tests/02-locators/ambiguous.e2e.ts:7:3
- ❯ at https://test-automation-practice-app.rymetry.workers.dev/ambiguous
+ ❯ at https://testing-sandbox.rymetry.workers.dev/ambiguous
  ❯ on screen #n3010 button "Delete" testid="delete-draft"
  ❯ on screen #n3014 button "Delete" testid="delete-published"
 ```
@@ -305,7 +308,7 @@ test('groups are named by their legend', async ({ app, screen }) => {
 });
 ```
 
-どの HTML がどのロールになるかの一覧は [screen リファレンスの Roles on the web](https://e2e.com/docs/reference/screen#roles-on-the-web) にあります。全部覚える必要はありません。迷ったら `screen.debug()` で木を見てください。
+どの HTML がどのロールになるかの一覧は [screen リファレンスの Roles on the web](https://e2e.com/docs/reference/screen#roles-on-the-web) にあります。全部覚える必要はありません。迷ったら `screen.debug()` でツリーを見てください。
 
 ### 8. 実務で役立つ操作と `INVALID_LOCATOR`
 
@@ -321,15 +324,24 @@ await email.blur();
 await screen.getByText('Shipping address').tap({ count: 3 });
 
 // 3. setInputFiles(): パス指定だけでなくインメモリデータも渡せる（Web 専用、合計 50 MiB 未満）
-await screen.getByLabel('Receipt').setInputFiles({
+// Testing Sandbox の /files でそのまま試せます
+await app.open('/files');
+const fileInput = screen.getByLabel('Upload a file');
+await fileInput.setInputFiles({
   name: 'receipt.txt',
   mimeType: 'text/plain',
   buffer: Buffer.from('Receipt total: 12.00'),
 });
-await screen.getByLabel('Receipt').setInputFiles([]); // 空配列で選択をクリア
+await screen.getByRole('button', 'Upload').tap();
+await expect(
+  screen.getByRole('list', 'Uploaded files').getByText('receipt.txt', { exact: false }),
+).toBeVisible();
+await fileInput.setInputFiles([]); // 未選択に戻すときは空配列を渡す
 ```
 
 また、ロケータの書き方自体が誤っている場合（`nth(-1)`、空の `filter({})`、未対応オプション `{ nam: 'Save' }`、あるいは `browser.locator()` に渡した壊れた CSS / XPath セレクタなど）は、`LOCATOR_NOT_FOUND` ではなく **`INVALID_LOCATOR`** エラーで即座に失敗します。要素を探しに行く前にテストコード側のミスを教えてくれるので、修正箇所をすぐ特定できます。
+
+追加の練習先として、Testing Sandbox には **`/forms/layouts`**（同名の `Email` 欄が 5 つ並ぶため `screen.getByRole('form', 'Inline form')` のようにフォーム単位でスコープする練習向け）と **`/unnamed`**（意図的にアクセシブル名を付けない部品ばかりを集めた、`getByPlaceholder`・`getByTestId`・順番での指定の練習向け）も用意されています。
 
 ### 完成形
 
@@ -364,14 +376,14 @@ npx e2e run tests/02-locators
 
 ヒント: ヘッダーにも "Sign in" という**リンク**があります。ロールを `button` にすれば区別できます。`getByText('Sign in')` だとどうなるか試してみてください。
 
-`npx e2e run tests/02-locators` で全部通れば合格です。詰まったらページ下部の『模範解答を見る』を開いて確認してください。
+`npx e2e run tests/02-locators` で全部通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
 ## よくある失敗
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
 | `LOCATOR_AMBIGUOUS` | 一致が 2 つ以上 | `❯ on screen` 行を見て、スコープ・`filter`・test id で絞る |
-| `LOCATOR_NOT_FOUND` | 一致が 0。名前の綴り、大文字小文字、ロールの間違い | `screen.debug()` で木を見て、出ている言葉をそのまま使う |
+| `LOCATOR_NOT_FOUND` | 一致が 0。名前の綴り、大文字小文字、ロールの間違い | `screen.debug()` でツリーを見て、出ている言葉をそのまま使う |
 | `INVALID_LOCATOR` | 引数不正（負の `nth`、未知のオプション）や不正なセレクタ構文 | エラーメッセージに示された引数・セレクタ構文を直す |
 | `toHaveCount` の数が多い | ロールだけで画面全体から探している | 一覧や領域にスコープする |
 | `getByText('Sign in')` が曖昧 | リンクとボタンの両方に同じ文字がある | `getByRole('button', 'Sign in')` のようにロールで指す |
@@ -379,7 +391,7 @@ npx e2e run tests/02-locators
 
 ## まとめ
 
-- 画面は「ロール "名前"」の木。`screen.debug()` でいつでも見られる。
+- 画面は「ロール "名前"」のツリー。`screen.debug()` でいつでも見られる。
 - `getByRole(role, name)` が第一選択。label → text → test id の順に落とす。
 - 操作はちょうど 1 つに一致させる。多すぎたらスコープ、`filter`、`first` / `nth`。引数やセレクタの誤りは `INVALID_LOCATOR` で弾かれる。
 - `blur()`、`tap({ count })`、インメモリ `setInputFiles({ name, mimeType, buffer })` などの操作も揃っている。

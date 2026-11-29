@@ -9,7 +9,7 @@ estimatedMinutes: 40
 e2eVersion: "0.25.0"
 webVersion: "0.17.0"
 prerequisites:
-  - "13-explore"
+  - "第 13 章までを終えていること（一部モデルが必要）"
 solutionFiles:
   - filename: "billing-by-agent.e2e.ts"
     lang: "ts"
@@ -19,13 +19,13 @@ solutionFiles:
 ## この章で分かること
 
 - `e2e init` が配置する**同梱 skill**（`.agents/skills/e2e/`）と `AGENTS.md` / `CLAUDE.md` への自動追記。
-- **`e2e mcp`（`e2e@0.25.0`）**: 生きたアプリを見てロケータを試し、`run_code` で任意の JavaScript を実行し、`open_session` の `path` / `test` / `attach` を使い分ける仕組み。
+- **`e2e mcp`**: 生きたアプリを見てロケータを試し、`run_code` で任意の JavaScript を実行し、`open_session` の `path` / `test` / `attach` を使い分ける仕組み。
 - **bug bash**: 複数の `e2e explore` を並列に走らせ、finding ごとに再現テストで証明させる運用。
 - エージェントが書いたテストを、第 02〜11 章で学んだ基準で**レビューして直す**。これが Part 1 の到達点です。
 
 ## 前提
 
-- 第 13 章までを終えていること。
+- [第 13 章](/chapters/13-explore/)までを終えていること。
 - Claude Code（または Codex / Cursor / OpenCode）が使えること。この章の手順は Claude Code を例にします。
 - モデル: `e2e mcp` 自体にモデルは不要です。エージェントにテストを書かせる・bug bash をさせる部分は、エージェント側のモデルと、e2e 側のモデル（第 06 章）の両方を使います。
 
@@ -44,7 +44,7 @@ solutionFiles:
 AGENTS.md / CLAUDE.md                  ← skill を読むよう誘導する 1 行が自動で追記される
 ```
 
-`e2e@0.25.0` の `e2e init` は、`.agents/skills` を選ぶと `AGENTS.md` に、`.claude/skills` を選ぶと `CLAUDE.md` に次の 1 行を自動追記します（ファイルが無ければ新規作成、既存の本文は維持されます）。
+`e2e init` は、`.agents/skills` を選ぶと `AGENTS.md` に、`.claude/skills` を選ぶと `CLAUDE.md` に次の 1 行を自動追記します（ファイルが無ければ新規作成、既存の本文は維持されます）。
 
 ```md
 End-to-end tests use e2e; read .agents/skills/e2e/SKILL.md before writing or running one.
@@ -73,11 +73,11 @@ Codex で使う場合は、プロジェクトルートで `npx e2e init --yes --
 > **重要（`0.24.0` の破壊的変更）: `run_tests` ツールは削除されました**
 > 以前のバージョンにあった MCP 内の `run_tests` ツールは `0.24.0` で削除されました。テストスイートの実行は通常のシェルコマンド **`npx e2e run`** を使います。1 つの失敗テストを再現してその画面で止めたいときは、後述の `open_session { test: "file:line" }` を使います。
 
-エージェントが `open_session` すると、config の `app` がブラウザで開き、画面が「ロールと名前の木」として返ります。
+エージェントが `open_session` すると、config の `app` がブラウザで開き、画面が「ロールと名前のツリー」として返ります。
 
 ```text
 Session 01a185fa-… open on target "web" (platform web, engine web 0.17.0), headless; config …/e2e.config.ts.
-App: https://test-automation-practice-app.…workers.dev/.
+App: https://testing-sandbox.…workers.dev/.
 Credentials: "alice" (username "alice", password secret "alice.password"). Type the username with type; fill the password with type_secret and its password secret's name.
 Tools (run one with call {tool, args}):
 - observe: Look at the whole current screen ... [read-only]
@@ -123,11 +123,11 @@ call {tool: "test_lines"}
   await screen.getByRole("button", "Add").tap();
 ```
 
-`Test line:` のロケータは、その瞬間の画面で**その 1 つだけ**に一致することを確かめた上で書かれています（ロールと名前が第一、test id は最後、双子がいれば `.nth()` やコンテナで絞る）。
+`Test line:` のロケータは、その瞬間の画面で**その 1 つだけ**に一致することを確かめた上で書かれています（ロールと名前が第一、test id は最後、同じ名前・ロールの要素が複数あれば `.nth()` やコンテナで絞る）。
 
 #### `open_session` の拡張オプション（`path` / `test` / `attach`）
 
-`e2e@0.25.0` では、`open_session` でセッションの始め方を細かく選べます。
+`open_session` では、セッションの始め方を細かく選べます。
 
 | オプション | 例 | 用途 |
 | --- | --- | --- |
@@ -136,9 +136,9 @@ call {tool: "test_lines"}
 | `attach` | `open_session { attach: "k3f9" }` | 第 08 章の `screen.pause()` や `e2e run --step` で停止中のテストにアタッチする（`attach` だけを渡す。`close_session` でテストを停止したままデタッチ） |
 | `engine` + `app` | `open_session { engine: "@e2e-dev/web", app: { url: "http://localhost:3000" } }` | config がまだ無いディレクトリで画面だけ確認する |
 
-#### 全面刷新された `run_code`（`0.25.0`）
+#### `run_code` で任意の JavaScript を実行する
 
-`e2e@0.25.0` で `run_code` が全面刷新され、**ライブセッション上で任意の非同期 JavaScript** を実行できるようになりました。
+`run_code` を使うと、**ライブセッション上で任意の非同期 JavaScript** を実行できます。
 
 ```js
 // call { tool: "run_code", args: { code: "..." } } の中で実行する例
@@ -151,7 +151,7 @@ return names.length;
 
 **`run_code` の重要ルール**
 
-- **スコープ内のオブジェクト**: テスト本体と同じ `screen`、`app`、`expect`、`credentials`、`secrets`、`services`、`console`、およびエンジンのフィクスチャ（`browser` または `device`。ただし `attach` セッションではエンジンフィクスチャ無し）が使えます。
+- **スコープ内のオブジェクト**: テスト本体と同じ `screen`、`app`、`expect`、`credentials`、`secrets`、`services`、`console`、およびエンジンのフィクスチャ（`browser` または `device`。ただし `attach` セッションではエンジンフィクスチャなし）が使えます。
 - **変数・ループ・`try/catch`・`return`・`console.log`**: 通常の async 関数本体として動き、`return` した JSON 値と `console.log` の出力がエージェントへ返ります。
 - **`await` が必須**: `await` を付けない行は並列に走り出して順序が崩れます。非同期の操作や `expect` には必ず `await` を付けます。
 - **`test_lines` への自動追加**: 成功した行（単なる読み取りを除く）はそのまま `test_lines` のドラフトに加わります。
@@ -175,7 +175,7 @@ Write an e2e test for upgrading to the Pro plan on the billing page, signed in a
 | 待ち方 | `sleep` が無いか。読み取り（`textContent`）で値の変化を待っていないか | 03, 08 |
 | 構造 | 共通の準備は `beforeEach` かフィクスチャか。`describe` の本体が同期か。ターゲット絞り込みに廃止済みの `requires` ではなく `platforms` を使っているか | 04 |
 | ゴール | `act` は 1 ゴール 1 結果か。直後に `expect` があるか。値は `params` か。画面の言葉か | 06 |
-| キャッシュ | `act` の後の確認がロケータの `expect` か（値の `expect` では録画されない） | 07 |
+| キャッシュ | `act` の後の確認がロケータの `expect` か（値の `expect` では記録されない） | 07 |
 | 認証 | ログインは `session: 'alice'` か。パスワードを文字列で書いていないか | 09 |
 | API 呼び出し | 生 `fetch` ではなく組み込みの `request` フィクスチャと `expect(res).toBeOK()` を使っているか | 10 |
 | タグ | モデルを使うなら `tags: ['agent']` が付いているか | 06, 12 |
@@ -191,10 +191,12 @@ bug bash は、第 13 章の探索を**複数の観点で並列に**走らせ、
 Bug bash the todo list, sign-in and billing pages of this app.
 ```
 
+このほか、Testing Sandbox の `/forms/layouts`・`/controls/tabs`・`/controls/inputs`・`/tables/smart-table`・`/board`・`/files`・`/practice/frames`・`/practice/network` などを対象にした bug bash も実践テーマとして活用できます。
+
 エージェントがすることは、`npx e2e guide bug-bash` の手順どおりです。
 
 1. アプリのルートを読む（ブランチなら差分も）。
-2. **charter**（観点）を 5〜10 個書く。1 文のゴール × 1 つの立場（初めてのユーザー、数字と文言、端の入力、リロード後の状態、エラー経路）。
+2. **charter**（観点）を 5〜10 個書く。1 文のゴール × 1 つの立場（初めてのユーザー、数字と文言、境界値や空文字などの入力、リロード後の状態、エラー経路）。
 3. charter ごとに `e2e explore` を、4 つ並列、`--agent`（ペルソナ）と `--output`（結果の置き場）を分けて走らせる。
 4. finding をマージし、原因が分かっているもの（探索の限界、ローカル環境、意図した設計、seed データ）を除く。
 5. 残った finding ごとに、**期待する振る舞いを assert する再現テスト**を書く（`tags: ['bugbash']`）。
@@ -243,18 +245,18 @@ codex plugin add e2e@e2e
 ## 自分の言葉で書き直す
 
 1. Claude Code（または Codex / Cursor）に、第 3 節のプロンプトで billing のテストを書かせる。
-2. できたテストを上のレビュー表でチェックし、直す点を手元のメモに列挙する（無ければ「無し」と、その理由）。
+2. できたテストを上のレビュー表でチェックし、直す点を手元のメモに列挙する（無ければ「なし」と、その理由）。
 3. 直したテストを `tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts` として残し、`npx e2e run tests/14-coding-agents-mcp-bug-bash` で通す。
 
-ページ下部の『模範解答を見る』（`billing-by-agent.e2e.ts`）に、レビュー後の形の一例があります。
+ページ下部の「模範解答を見る」（`billing-by-agent.e2e.ts`）に、レビュー後の形の一例があります。
 
 ## よくある失敗
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
 | エージェントが `run_tests` を呼ぼうとして失敗する | `run_tests` は `e2e@0.24.0` で削除された | `npx e2e upgrade` で古い skill を更新し、テスト実行は `npx e2e run` を使う |
-| Claude Code に `mcp__e2e__*` が出ない | `.mcp.json` のあるフォルダで起動していない、または承認していない | プロジェクトルートで起動し、MCP サーバーの承認に答える |
-| `open_session` が `CONFIG_NOT_FOUND` | config のないフォルダで `engine` を指定していない | プロジェクトルートで開くか、`open_session { engine: "@e2e-dev/web", app: { url: "..." } }` を使う |
+| Claude Code に `mcp__e2e__*` が出ない | `.mcp.json` のあるディレクトリで起動していない、または承認していない | プロジェクトルートで起動し、MCP サーバーの承認に答える |
+| `open_session` が `CONFIG_NOT_FOUND` | config のないディレクトリで `engine` を指定していない | プロジェクトルートで開くか、`open_session { engine: "@e2e-dev/web", app: { url: "..." } }` を使う |
 | `APP_ALREADY_RUNNING` でテスト実行 | セッションが起動したアプリと、テストが起動するアプリが衝突 | `reuseExisting: true` またはポート `0` を使う |
 | `run_code` の操作順序が崩れる | `await` を付けずに複数ステップを書いた | すべての非同期ステップに `await` を付ける |
 | エージェントが `sleep` を書く | skill を読んでいない | `AGENTS.md` / `CLAUDE.md` の 1 行を確認し、skill を読むよう指示 |
@@ -267,4 +269,4 @@ codex plugin add e2e@e2e
 - bug bash は並列の探索 + 再現テストでの証明。確認した不具合だけを報告する。
 - エージェントが書いたテストは、第 02〜11 章の基準でレビューする。それができる人が、このフレームワークのエキスパートです。
 
-これで Part 1 は終わりです。残りの機能と最新エコシステム（プロジェクトツール、decision model、環境変数、telemetry、runner API、`@e2e-dev/core`、`@e2e-dev/desktop`、`services` など）は付録 A で補います。
+これで Part 1 は終わりです。残りの機能と最新エコシステム（プロジェクトツール、decision model、環境変数、telemetry、runner API、`@e2e-dev/core`、`@e2e-dev/desktop`、`services` など）は[付録 A](/chapters/a1-appendix-tools-and-settings/)で補います。

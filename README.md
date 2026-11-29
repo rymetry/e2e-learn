@@ -3,8 +3,8 @@
 **e2e inc.** が提供するエージェント型 E2E テストフレームワーク `e2e` をゼロから実務レベルまで学べる日本語ハンズオンサイト（`rymetry/e2e-learn`）。
 
 - **対象バージョン**: `e2e@0.25.0` / `@e2e-dev/web@0.17.0` / `@e2e-dev/github@0.4.7`
-- **練習用アプリ**: 公開練習用アプリ（`https://test-automation-practice-app.rymetry.workers.dev`）に対して手元からすぐテストを実行可能
-- **構成**: Part 1（第 00〜14 章）+ 付録 A、セットアップガイド、エラーコード逆引き、クイックリファレンス
+- **練習用アプリ**: Testing Sandbox（公開 URL: `https://testing-sandbox.rymetry.workers.dev/` / リポジトリ: `https://github.com/rymetry/testing-sandbox`）に対して手元からすぐテストを実行可能
+- **構成**: 環境セットアップ + Part 1（第 00〜14 章）+ 付録 A、エラーコード逆引き、リファレンス
 
 ## 技術スタック
 
@@ -49,18 +49,17 @@ pnpm release:diff
 ```text
 src/
   content.config.ts       # Astro Content Collections（chapters スキーマ）
-  content/chapters/       # 全 16 章の MDX 本文（00〜14 + a1）
-  data/                   # エラーコード辞書等の構造化データ
-  lib/                    # 純粋ロジックと I/O 境界アダプタ（chapters / progress-store / solutions）
+  content/chapters/       # 各章の MDX 本文（setup / 00〜14 / a1）
+  lib/                    # 純粋ロジック・エラーコード逆引きデータ・I/O 境界アダプタ（chapters / errors / progress-store / solutions）
   layouts/                # BaseLayout / ChapterLayout
   components/             # Header / Footer / HeroStage / SolutionReveal / SearchModal 等
-  pages/                  # /, /curriculum/, /setup/, /chapters/[slug]/, /errors/, /reference/ 等
-  styles/                 # Tailwind CSS v4 デザイントークン（Precision Lab）
-  assets/                 # 最適化対象の画像アセット（OGP・スクリーンショット）
+  pages/                  # /, /curriculum/, /chapters/[slug]/, /errors/, /reference/ 等
+  styles/                 # Tailwind CSS v4 デザイントークン（Daylight Slate / Marine Ink）
+  assets/                 # 最適化対象の画像アセット（スクリーンショット等）
 solutions/                # 各章の模範解答コード（src/ 外・ビルド時 raw 読込）
 tracking/                 # 上流 e2e リリース追従（release.lock.json / docs-map.json）
 scripts/                  # release-diff.mjs（リリース差分レポート生成）
-public/                   # _headers 等、静的コピーアセット
+public/                   # _headers / _redirects / favicon.svg / ogp.png 等の静的アセット
 docs/                     # アーキテクチャ正本（overview.md）と設計プラン
 ```
 

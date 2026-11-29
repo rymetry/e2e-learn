@@ -25,7 +25,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'Node.js が ^22.22.3 または >=24.8.0 の要件を満たしていない、もしくは未対応のランタイムで実行している。',
     fix: 'Node.js 22.22.3 以降または 24.8.0 以降へ切り替え、`node -v` と `npx e2e doctor` で確認する。',
     chapterSlug: '01-setup-and-first-run',
-    chapterLabel: '第 01 章 環境構築と最初の実行',
+    chapterLabel: '第 01 章 セットアップと初回実行',
   },
   {
     code: 'TYPESCRIPT_COMPILER_UNAVAILABLE',
@@ -36,7 +36,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'oxc のネイティブバインディング（`@oxc-transform/binding-*` 等）が `--omit=optional` や別 OS の lockfile により未導入になっている。',
     fix: '`--omit=optional` を外し、lockfile と `node_modules` を再生成して依存関係を入れ直す。',
     chapterSlug: '01-setup-and-first-run',
-    chapterLabel: '第 01 章 環境構築と最初の実行',
+    chapterLabel: '第 01 章 セットアップと初回実行',
   },
   {
     code: 'IMAGE_CODEC_UNAVAILABLE',
@@ -47,7 +47,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'PNG 読み書きを担う `@napi-rs/image` のプラットフォーム向けネイティブバインディングが導入されていない。',
     fix: 'optional dependencies を含めて再インストールし、対応アーキテクチャの環境で実行する。',
     chapterSlug: '11-page-objects-and-visual',
-    chapterLabel: '第 11 章 Page Object とビジュアルテスト',
+    chapterLabel: '第 11 章 ページオブジェクトとビジュアル比較',
   },
   {
     code: 'BROWSER_INSTALL_FAILED',
@@ -57,7 +57,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'ネットワーク遮断、プロキシ設定不足、またはキャッシュディレクトリの権限不足でブラウザを取得できなかった。',
     fix: 'ネットワーク環境とプロキシ変数を確認し、`npx e2e doctor` で導入状況を点検して再試行する。',
     chapterSlug: '01-setup-and-first-run',
-    chapterLabel: '第 01 章 環境構築と最初の実行',
+    chapterLabel: '第 01 章 セットアップと初回実行',
   },
   {
     code: 'APP_UNREACHABLE',
@@ -68,7 +68,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '`app.url` にアプリが応答していない、`app.command` が起動前に異常終了した、または `startupTimeout` を超過した。',
     fix: '`app.url` のポートと `app.command` の手動起動結果を確認し、起動に時間がかかる場合は `startupTimeout` を延ばす。',
     chapterSlug: '01-setup-and-first-run',
-    chapterLabel: '第 01 章 環境構築と最初の実行',
+    chapterLabel: '第 01 章 セットアップと初回実行',
   },
   {
     code: 'APP_ALREADY_RUNNING',
@@ -79,7 +79,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '`readyUrl` がすでに疎通可能であり、かつ `reuseExisting: true` が指定されていない。',
     fix: '既存のサーバーを停止するか、ローカル開発時のみ `app.command.reuseExisting: true` を設定する。',
     chapterSlug: '01-setup-and-first-run',
-    chapterLabel: '第 01 章 環境構築と最初の実行',
+    chapterLabel: '第 01 章 セットアップと初回実行',
   },
   {
     code: 'AUTH_CREDENTIAL_UNAVAILABLE',
@@ -90,7 +90,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '`config.credentials` に指定名が存在しない、ランナー外から呼んだ、またはパスワードが 6 文字未満になっている。',
     fix: '`e2e.config.ts` の `credentials` 定義と対応する環境変数を確認し、6 文字以上のパスワードを設定する。',
     chapterSlug: '09-authentication',
-    chapterLabel: '第 09 章 認証とシークレット',
+    chapterLabel: '第 09 章 認証と秘密情報',
   },
   {
     code: 'AUTH_CREDENTIAL_INVALID',
@@ -101,7 +101,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'テスト用アカウントのメールアドレス・パスワードが誤っているか、アカウントが無効化されている。',
     fix: 'テスト環境で対象ユーザーがログイン可能か手動確認し、`credentials` の値またはシードデータを修正する。',
     chapterSlug: '09-authentication',
-    chapterLabel: '第 09 章 認証とシークレット',
+    chapterLabel: '第 09 章 認証と秘密情報',
   },
   {
     code: 'SECRET_UNAVAILABLE',
@@ -111,7 +111,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '`config.secrets` に定義がない、値が 6 文字未満、またはエンジン側で宣言していないシークレットを参照した。',
     fix: '`e2e.config.ts` の `secrets` と環境変数 `E2E_SECRET_*` を確認し、6 文字以上の値を設定する。',
     chapterSlug: '09-authentication',
-    chapterLabel: '第 09 章 認証とシークレット',
+    chapterLabel: '第 09 章 認証と秘密情報',
   },
   {
     code: 'SESSION_UNAVAILABLE',
@@ -121,7 +121,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'テストが消費する `session` を生成する setup テストが今回の実行対象に含まれていない。',
     fix: '該当セッションを生成する setup テストを絞り込み対象に含めるか、設定の `tests` グロブを見直す。',
     chapterSlug: '09-authentication',
-    chapterLabel: '第 09 章 認証とシークレット',
+    chapterLabel: '第 09 章 認証と秘密情報',
   },
   {
     code: 'SESSION_EXPIRED',
@@ -132,7 +132,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '認証セッションの有効期限が切れている、または setup テストが現在時刻以前の期限を保存した。',
     fix: 'setup テストを再実行してセッションを作り直し、期限計算ロジックを見直す。',
     chapterSlug: '09-authentication',
-    chapterLabel: '第 09 章 認証とシークレット',
+    chapterLabel: '第 09 章 認証と秘密情報',
   },
   {
     code: 'CONFIG_NOT_FOUND',
@@ -143,7 +143,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'カレントディレクトリからリポジトリルートまでに `e2e.config.ts` 等が存在しない、または `--config` のパスが誤っている。',
     fix: 'プロジェクトルートで実行しているか確認し、未作成なら `npx e2e init` で `e2e.config.ts` を生成する。',
     chapterSlug: '01-setup-and-first-run',
-    chapterLabel: '第 01 章 環境構築と最初の実行',
+    chapterLabel: '第 01 章 セットアップと初回実行',
   },
   {
     code: 'CONFIG_LOAD_FAILED',
@@ -153,7 +153,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '未インストールパッケージの import、誤ったサブパス参照、または設定評価時のランタイム例外が起きている。',
     fix: 'エラーメッセージに示されたモジュールや構文を確認し、依存関係の追加と設定ファイルの修正を行う。',
     chapterSlug: '01-setup-and-first-run',
-    chapterLabel: '第 01 章 環境構築と最初の実行',
+    chapterLabel: '第 01 章 セットアップと初回実行',
   },
   {
     code: 'INVALID_CONFIG',
@@ -162,9 +162,9 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '設定検証に失敗し、テスト実行が始まる前に終了コード 2 で終了する。',
     cause:
       '未知の設定キー、範囲外の値、`web()` オプション誤り、廃止キーの残存、CI・`--watch`・`--workers > 1` 下での `--step` 指定など設定契約に違反している。',
-    fix: 'エラー出力が示す対象キーと候補名を確認し、`e2e@0.25.0` の設定スキーマに合わせて修正する。',
+    fix: 'エラー出力が示す対象キーと候補名を確認し、`e2e` の設定スキーマに合わせて修正する。',
     chapterSlug: '01-setup-and-first-run',
-    chapterLabel: '第 01 章 環境構築と最初の実行',
+    chapterLabel: '第 01 章 セットアップと初回実行',
   },
   {
     code: 'NO_TESTS',
@@ -174,7 +174,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '`tests` グロブに一致するファイルがない、ファイル名が `*.e2e.ts` でない、除外パターンやフィルタですべて除外された。',
     fix: '`e2e.config.ts` の `tests` 設定とファイル名を確認し、0 件を許容したい場合のみ `--pass-with-no-tests` を付ける。',
     chapterSlug: '01-setup-and-first-run',
-    chapterLabel: '第 01 章 環境構築と最初の実行',
+    chapterLabel: '第 01 章 セットアップと初回実行',
   },
   {
     code: 'COLLECTION_ERROR',
@@ -184,7 +184,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'フィクスチャ引数を分割代入で書いていない、廃止された `requires` を使っている、フィクスチャの循環参照や `scope` 不一致がある。',
     fix: "引数は `async ({ screen }) => {}` 形式で記述し、プラットフォーム指定には `platforms: ['web']` を使う。",
     chapterSlug: '04-test-structure',
-    chapterLabel: '第 04 章 テスト構造とフィクスチャ',
+    chapterLabel: '第 04 章 テストの構造',
   },
   {
     code: 'ONLY_IN_CI',
@@ -205,7 +205,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'テスト対象外の前提準備に失敗した、または `test.extend()` のフィクスチャが `use()` を 1 回ちょうど呼ばずに終了した。',
     fix: 'フィクスチャ関数内で必ず `await use(value)` を 1 回だけ呼び、後始末は `try / finally` で保護する。',
     chapterSlug: '04-test-structure',
-    chapterLabel: '第 04 章 テスト構造とフィクスチャ',
+    chapterLabel: '第 04 章 テストの構造',
   },
   {
     code: 'POLICY_DENIED',
@@ -216,7 +216,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '許可されていない外部オリジンへの遷移、禁止されたスキーム、または機密フィールドの読み取りを試みた。',
     fix: '意図した遷移先であれば `security` ポリシーを見直し、不要な外部アクセスや機密読み取りを避ける。',
     chapterSlug: '09-authentication',
-    chapterLabel: '第 09 章 認証とシークレット',
+    chapterLabel: '第 09 章 認証と秘密情報',
   },
   {
     code: 'REPLAY_STALE',
@@ -270,7 +270,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '表示文言・状態・ステータスコード（`toBeOK()` 等）が期待値と異なる、またはアプリ側に不具合がある。',
     fix: 'エラー詳細の expected / observed とスクリーンショットを確認し、アプリ不具合かテスト期待値かを切り分ける。',
     chapterSlug: '03-expect',
-    chapterLabel: '第 03 章 アサーション',
+    chapterLabel: '第 03 章 expect',
   },
   {
     code: 'ACTION_FAILED',
@@ -292,7 +292,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'ページ内で実行した関数が例外を投げた、またはページ側コードが標準組み込みオブジェクトを上書きした。',
     fix: '評価関数の引数・戻り値がシリアライズ可能か確認し、ページ側のコンソールエラーとスタックトレースを調べる。',
     chapterSlug: '08-debugging',
-    chapterLabel: '第 08 章 デバッグとエラー解析',
+    chapterLabel: '第 08 章 デバッグ',
   },
   {
     code: 'MODEL_UNAVAILABLE',
@@ -303,7 +303,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '`agents.<name>.model` にモデルが未設定、または使用中のアカウントが指定モデルを提供していない。',
     fix: '`e2e.config.ts` で有効なモデルを設定するか、モデル不要の決定論的ステップ（`screen` / `expect`）で記述する。',
     chapterSlug: '06-agent-steps',
-    chapterLabel: '第 06 章 エージェントステップ',
+    chapterLabel: '第 06 章 agent ステップ',
   },
   {
     code: 'MODEL_PROVIDER_FAILED',
@@ -314,7 +314,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'プロバイダの API キー環境変数が未設定または無効、レート制限超過、5xx 障害、あるいはモデル応答が 120 秒を超えた。',
     fix: 'エラーに示された API キー環境変数（例: `AI_GATEWAY_API_KEY`）とプロバイダ稼働状況を確認し、`npx e2e doctor --check-model` を実行する。',
     chapterSlug: '06-agent-steps',
-    chapterLabel: '第 06 章 エージェントステップ',
+    chapterLabel: '第 06 章 agent ステップ',
   },
   {
     code: 'MODEL_REFUSED',
@@ -324,7 +324,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'プロンプト文面や画面内容がモデル側の安全ポリシーに抵触し、`content-filter` で終了した。',
     fix: '指示文をより具体的かつ中立な操作手順へ言い換えるか、決定論的ロケータ操作へ置き換える。',
     chapterSlug: '06-agent-steps',
-    chapterLabel: '第 06 章 エージェントステップ',
+    chapterLabel: '第 06 章 agent ステップ',
   },
   {
     code: 'MODEL_OUTPUT_INVALID',
@@ -334,7 +334,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '自動修復リトライを使い切っても、モデルの出力が指定した Zod スキーマに合致しなかった。',
     fix: 'スキーマの項目名・説明を明確にし、1 ステップで抽出する項目を小さく分割する。',
     chapterSlug: '06-agent-steps',
-    chapterLabel: '第 06 章 エージェントステップ',
+    chapterLabel: '第 06 章 agent ステップ',
   },
   {
     code: 'CONTEXT_OVERFLOW',
@@ -344,7 +344,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'ページの観測データと操作履歴がモデルのコンテキストウィンドウ上限を超えた。',
     fix: '`agents.<name>.maxObservationBytes` を下げるか、長い指示を複数の短いステップへ分割する。',
     chapterSlug: '06-agent-steps',
-    chapterLabel: '第 06 章 エージェントステップ',
+    chapterLabel: '第 06 章 agent ステップ',
   },
   {
     code: 'ASSERTION_INCONCLUSIVE',
@@ -354,7 +354,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '対象領域が画面外・読み込み中・情報不足で、モデルが真偽や値を断定できなかった。',
     fix: '先に `expect(locator).toBeVisible()` 等で描画完了を待ってから呼び出し、視覚確認が必要なら `vision` 設定を見直す。',
     chapterSlug: '06-agent-steps',
-    chapterLabel: '第 06 章 エージェントステップ',
+    chapterLabel: '第 06 章 agent ステップ',
   },
   {
     code: 'STEP_BUDGET_EXHAUSTED',
@@ -364,7 +364,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '指示範囲が広すぎる、画面遷移がループしている、または `maxModelCalls` 上限が小さすぎる。',
     fix: 'トレースでループ箇所を確認し、決定論的な手順を `screen` で先に済ませてエージェントの担当範囲を絞る。',
     chapterSlug: '06-agent-steps',
-    chapterLabel: '第 06 章 エージェントステップ',
+    chapterLabel: '第 06 章 agent ステップ',
   },
   {
     code: 'STEP_TIMEOUT',
@@ -374,7 +374,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     cause: 'アプリの応答遅延や条件未達のままステップ制限時間を使い切った。',
     fix: '最後の判定内容（`error.explanation`）とトレースを確認し、前提状態の待機不足やアプリの遅延を解消する。',
     chapterSlug: '06-agent-steps',
-    chapterLabel: '第 06 章 エージェントステップ',
+    chapterLabel: '第 06 章 agent ステップ',
   },
   {
     code: 'STEP_NO_CONCLUSION',
@@ -383,7 +383,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     cause: '完了条件が曖昧で、モデルが目標達成を判断できなかった。',
     fix: '指示文に達成後の明確な画面状態（表示文言や遷移先）を書き添える。',
     chapterSlug: '06-agent-steps',
-    chapterLabel: '第 06 章 エージェントステップ',
+    chapterLabel: '第 06 章 agent ステップ',
   },
   {
     code: 'STEP_NOT_AWAITED',
@@ -394,7 +394,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '`locator.tap()` や `screen.getByRole(...).tap()`、`expect.poll()`、`toPass()` などの非同期呼び出しに `await` を付け忘れている。',
     fix: 'エラー行に示された呼び出しへ `await` を追加し、すべてのステップが完了してからテストを抜けるようにする。',
     chapterSlug: '08-debugging',
-    chapterLabel: '第 08 章 デバッグとエラー解析',
+    chapterLabel: '第 08 章 デバッグ',
   },
   {
     code: 'TEST_TIMEOUT',
@@ -403,7 +403,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     cause: '遅い処理や無限待機によりテスト全体の上限時間を超過した。',
     fix: 'トレースで滞留ステップを特定し、正当に時間のかかるテストのみ `test.setTimeout(ms)` や `test.slow()` を使う。',
     chapterSlug: '08-debugging',
-    chapterLabel: '第 08 章 デバッグとエラー解析',
+    chapterLabel: '第 08 章 デバッグ',
   },
   {
     code: 'PAUSE_UNAVAILABLE',
@@ -413,7 +413,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '`CI` 環境変数が有効な環境では対話的に再開できないため `screen.pause()` が禁止されている。',
     fix: 'デバッグ用の `screen.pause()` をテストコードから削除して再実行する。',
     chapterSlug: '08-debugging',
-    chapterLabel: '第 08 章 デバッグとエラー解析',
+    chapterLabel: '第 08 章 デバッグ',
   },
   {
     code: 'APP_NOT_OPEN',
@@ -423,7 +423,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     cause: '`await app.open()` を呼ぶ前に `screen` や `agent` を操作した。',
     fix: 'テスト先頭または `beforeEach` / フィクスチャ内で `await app.open()` を実行してから操作する。',
     chapterSlug: '08-debugging',
-    chapterLabel: '第 08 章 デバッグとエラー解析',
+    chapterLabel: '第 08 章 デバッグ',
   },
   {
     code: 'CANCELLED',
@@ -433,7 +433,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'クライアント側のキャンセル、接続切断、MCP サーバー停止、または `AbortSignal` により中断された。',
     fix: 'MCP クライアントの接続状態やタイムアウト設定を確認し、必要に応じてセッションを開き直す。',
     chapterSlug: '08-debugging',
-    chapterLabel: '第 08 章 デバッグとエラー解析',
+    chapterLabel: '第 08 章 デバッグ',
   },
   {
     code: 'INTERRUPTED',
@@ -455,7 +455,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'バックグラウンドで開始した非同期処理やタイマー内で reject が処理されないまま残っている。',
     fix: 'すべての Promise を `await` または適切に `catch` し、テスト終了前に未完了の非同期処理を残さない。',
     chapterSlug: '08-debugging',
-    chapterLabel: '第 08 章 デバッグとエラー解析',
+    chapterLabel: '第 08 章 デバッグ',
   },
   {
     code: 'WORKER_CRASH',

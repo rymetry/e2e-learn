@@ -1,4 +1,5 @@
 ---
+import { SEARCH_MESSAGES } from '../lib/search-controller';
 ---
 
 <div
@@ -33,6 +34,10 @@
         id="search-input"
         type="search"
         class="search-input"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="search-results"
         placeholder="章・API・エラーコードを検索（例: request, locator, CACHE_MISS）"
         autocomplete="off"
         spellcheck="false"
@@ -44,7 +49,7 @@
 
     <div class="search-body">
       <p id="search-status" class="search-status" aria-live="polite">
-        キーワードを入力して教材全体を検索できます（模範解答のネタバレは検索対象外です）。
+        {SEARCH_MESSAGES.idle}
       </p>
       <ul id="search-results" class="search-results" role="listbox" aria-label="検索結果"></ul>
     </div>
@@ -93,7 +98,7 @@
     display: flex;
     flex-direction: column;
     background-color: var(--bg-elevated);
-    border: 1px solid var(--border-hairline);
+    border: 1px solid var(--border-control);
     border-radius: 6px;
     overflow: hidden;
   }
@@ -103,8 +108,13 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border-hairline);
+    border-bottom: 1px solid var(--border-control);
     background-color: var(--bg-surface);
+    transition: box-shadow 160ms var(--ease-precision);
+  }
+
+  .search-header:focus-within {
+    box-shadow: inset 0 -2px 0 0 var(--accent);
   }
 
   .search-icon {
@@ -135,7 +145,7 @@
   .search-close-btn {
     flex-shrink: 0;
     padding: 0.25rem 0.625rem;
-    border: 1px solid var(--border-hairline);
+    border: 1px solid var(--border-control);
     border-radius: 4px;
     background-color: var(--bg-elevated);
     color: var(--text-muted);
@@ -147,7 +157,7 @@
 
   .search-close-btn:hover {
     color: var(--text-primary);
-    border-color: var(--text-muted);
+    border-color: var(--accent);
   }
 
   .search-body {
@@ -174,14 +184,16 @@
 
   .search-results :global(.search-result-link) {
     display: block;
-    padding: 0.75rem 0.5rem;
+    padding: 0.75rem 0.625rem;
     text-decoration: none;
-    transition: background-color 140ms var(--ease-precision);
+    transition: background-color 140ms var(--ease-precision), box-shadow 140ms var(--ease-precision);
   }
 
   .search-results :global(.search-result-link:hover),
-  .search-results :global(.search-result-link:focus-visible) {
+  .search-results :global(.search-result-link:focus-visible),
+  .search-results :global(.search-result-link.is-active) {
     background-color: var(--bg-surface);
+    box-shadow: inset 2px 0 0 0 var(--accent);
   }
 
   .search-results :global(.search-result-title) {
@@ -201,7 +213,7 @@
 
   .search-results :global(mark) {
     background-color: var(--accent-subtle);
-    color: var(--accent);
+    color: var(--accent-hover);
     font-weight: 600;
     padding: 0 0.15rem;
     border-radius: 2px;
@@ -209,44 +221,47 @@
 </style>
 
 <script>
-  interface PagefindResultData {
-    url: string;
-    meta?: { title?: string };
-    excerpt?: string;
-  }
-
-  interface PagefindModule {
-    init?: () => Promise<void>;
-    search: (query: string) => Promise<{
-      results: Array<{ data: () => Promise<PagefindResultData> }>;
-    }>;
-  }
+  import {
+    createPagefindInstance,
+    createSearchController,
+    resolveFocusTrapTarget,
+    type SearchResultItem,
+  } from '../lib/search-controller';
 
   const modal = document.getElementById('search-modal');
   const input = document.getElementById('search-input') as HTMLInputElement | null;
   const statusEl = document.getElementById('search-status');
   const resultsEl = document.getElementById('search-results');
 
-  let pagefind: PagefindModule | null = null;
-  let pagefindUnavailable = false;
   let lastFocused: HTMLElement | null = null;
-  let debounceTimer: number | undefined;
-  let searchSeq = 0;
 
-  async function ensurePagefind(): Promise<PagefindModule | null> {
-    if (pagefind) return pagefind;
-    if (pagefindUnavailable) return null;
-    try {
-      const p = '/pagefind/pagefind.js';
-      const mod = (await import(/* @vite-ignore */ p)) as PagefindModule;
-      if (typeof mod.init === 'function') {
-        await mod.init();
+  function getOptionLinks(): HTMLAnchorElement[] {
+    if (!resultsEl) return [];
+    return Array.from(resultsEl.querySelectorAll<HTMLAnchorElement>('[role="option"]'));
+  }
+
+  function syncActiveOption(activeIndex: number, scrollIntoView: boolean) {
+    const options = getOptionLinks();
+    if (activeIndex < 0 || activeIndex >= options.length) {
+      for (const option of options) {
+        option.classList.remove('is-active');
+        option.setAttribute('aria-selected', 'false');
       }
-      pagefind = mod;
-      return pagefind;
-    } catch {
-      pagefindUnavailable = true;
-      return null;
+      input?.removeAttribute('aria-activedescendant');
+      return;
+    }
+
+    for (let i = 0; i < options.length; i += 1) {
+      const option = options[i];
+      const isSelected = i === activeIndex;
+      option.classList.toggle('is-active', isSelected);
+      option.setAttribute('aria-selected', String(isSelected));
+    }
+
+    const activeOption = options[activeIndex];
+    input?.setAttribute('aria-activedescendant', activeOption.id);
+    if (scrollIntoView) {
+      activeOption.scrollIntoView({ block: 'nearest' });
     }
   }
 
@@ -262,85 +277,35 @@
     );
   }
 
-  function openSearch() {
-    if (!modal || !input) return;
-    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
-    input.focus();
-    input.select();
-    void ensurePagefind();
-  }
-
-  function closeSearch() {
-    if (!modal) return;
-    modal.hidden = true;
-    document.body.style.overflow = '';
-    if (lastFocused) {
-      lastFocused.focus();
-      lastFocused = null;
-    }
-  }
-
-  function renderPlainMessage(message: string) {
-    if (statusEl) statusEl.textContent = message;
-    if (resultsEl) resultsEl.innerHTML = '';
-  }
-
-  async function runSearch(query: string) {
-    const trimmed = query.trim();
-    if (!trimmed) {
-      renderPlainMessage(
-        'キーワードを入力して教材全体を検索できます（模範解答のネタバレは検索対象外です）。',
-      );
-      return;
-    }
-
-    const currentSeq = ++searchSeq;
-    const pf = await ensurePagefind();
-    if (currentSeq !== searchSeq) return;
-
-    if (!pf) {
-      renderPlainMessage(
-        '検索インデックスはビルド後（pnpm build）に有効になります。開発中はカリキュラムやエラー逆引きから探してください。',
-      );
-      return;
-    }
-
-    if (statusEl) statusEl.textContent = '検索中...';
-    const response = await pf.search(trimmed);
-    if (currentSeq !== searchSeq) return;
-
-    const topItems = response.results.slice(0, 10);
-    if (topItems.length === 0) {
-      renderPlainMessage(`「${trimmed}」に一致するページが見つかりませんでした。`);
-      return;
-    }
-
-    const resolved = await Promise.all(topItems.map((item) => item.data()));
-    if (currentSeq !== searchSeq) return;
-
-    if (statusEl) {
-      statusEl.textContent = `${response.results.length} 件ヒット（上位 ${resolved.length} 件を表示）`;
-    }
+  function renderResults(
+    items: SearchResultItem[],
+    onHover: (index: number) => void,
+  ) {
     if (!resultsEl) return;
-
     resultsEl.innerHTML = '';
-    for (const item of resolved) {
+    for (let i = 0; i < items.length; i += 1) {
+      const item = items[i];
       const li = document.createElement('li');
       li.className = 'search-result-item';
+      li.setAttribute('role', 'presentation');
 
       const link = document.createElement('a');
+      link.id = `search-result-option-${i}`;
       link.className = 'search-result-link';
+      link.setAttribute('role', 'option');
+      link.setAttribute('aria-selected', 'false');
       link.href = item.url;
+      link.addEventListener('mouseenter', () => {
+        onHover(i);
+      });
 
       const title = document.createElement('span');
       title.className = 'search-result-title';
-      title.textContent = item.meta?.title || item.url;
+      title.textContent = item.title;
 
       const excerpt = document.createElement('span');
       excerpt.className = 'search-result-excerpt';
-      excerpt.innerHTML = item.excerpt || '';
+      excerpt.innerHTML = item.excerpt;
 
       link.append(title, excerpt);
       li.append(link);
@@ -349,52 +314,98 @@
   }
 
   if (modal && input) {
+    const controller = createSearchController({
+      isDev: import.meta.env.DEV,
+      loadPagefind: async () => {
+        const pagefindPath = '/pagefind/pagefind.js';
+        return createPagefindInstance(
+          await import(/* @vite-ignore */ pagefindPath),
+        );
+      },
+      onStateChange(state, diff) {
+        if (diff.openChanged) {
+          if (state.isOpen) {
+            lastFocused =
+              document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+            modal.hidden = false;
+            document.body.style.overflow = 'hidden';
+            input.focus();
+            input.select();
+          } else {
+            modal.hidden = true;
+            document.body.style.overflow = '';
+            if (lastFocused) {
+              lastFocused.focus();
+              lastFocused = null;
+            }
+          }
+        }
+
+        if (diff.statusChanged && statusEl) {
+          statusEl.textContent = state.statusMessage;
+        }
+
+        if (diff.resultsChanged) {
+          renderResults(state.results, (index) => {
+            controller.setActiveIndex(index, false);
+          });
+        }
+
+        if (diff.resultsChanged || diff.activeChanged) {
+          syncActiveOption(state.activeIndex, diff.scrollActiveIntoView);
+        }
+
+        if (diff.expandedChanged) {
+          input.setAttribute('aria-expanded', String(state.expanded));
+        }
+      },
+    });
+
     for (const trigger of document.querySelectorAll<HTMLElement>('[data-search-open]')) {
-      trigger.addEventListener('click', openSearch);
+      trigger.addEventListener('click', () => {
+        controller.open();
+      });
     }
 
     for (const closer of modal.querySelectorAll<HTMLElement>('[data-search-close]')) {
-      closer.addEventListener('click', closeSearch);
+      closer.addEventListener('click', () => {
+        controller.close();
+      });
     }
 
     input.addEventListener('input', () => {
-      window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(() => {
-        void runSearch(input.value);
-      }, 150);
+      controller.handleInput(input.value);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      const action = controller.handleInputKeydown(event);
+      if (action.type === 'move') {
+        event.preventDefault();
+      } else if (action.type === 'navigate') {
+        event.preventDefault();
+        window.location.assign(action.url);
+      }
     });
 
     document.addEventListener('keydown', (event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      const action = controller.handleGlobalKeydown(event);
+      if (action === 'ignore') return;
+      if (action !== 'trapTab') {
         event.preventDefault();
-        if (modal.hidden) {
-          openSearch();
-        } else {
-          closeSearch();
-        }
         return;
       }
 
-      if (modal.hidden) return;
-
-      if (event.key === 'Escape') {
+      const target = resolveFocusTrapTarget(
+        getFocusableElements(modal),
+        document.activeElement,
+        modal.contains(document.activeElement),
+        event.shiftKey,
+      );
+      if (target) {
         event.preventDefault();
-        closeSearch();
-        return;
-      }
-
-      if (event.key === 'Tab') {
-        const focusables = getFocusableElements(modal);
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
+        target.focus();
       }
     });
   }

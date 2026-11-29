@@ -17,12 +17,12 @@
 
 ## 構成
 
-Astro（完全 SSG）+ Tailwind CSS v4（`@tailwindcss/vite`）+ Pagefind による静的ハンズオン教材サイト。ビルド成果物 `./dist` を Cloudflare Workers Static Assets（Cloudflare Workers Builds 連携）で配信する。URL は `trailingSlash: 'always'` + `build.format: 'directory'` + `html_handling: "auto-trailing-slash"` で末尾スラッシュ有りへ統一し、プレビュー環境は `robots.txt.ts`・`<meta name="robots">`・`public/_headers` の 3 層で `noindex` 保護する。
+Astro（完全 SSG）+ Tailwind CSS v4（`@tailwindcss/vite`）+ Pagefind による静的ハンズオンサイト。ビルド成果物 `./dist` を Cloudflare Workers Static Assets（Cloudflare Workers Builds 連携）で配信する。URL は `trailingSlash: 'always'` + `build.format: 'directory'` + `html_handling: "auto-trailing-slash"` で末尾スラッシュ有りへ統一し、旧 `/setup`・`/setup/` は `public/_redirects` で `/chapters/setup/` へ 1 ホップ HTTP 301 リダイレクトする。プレビュー環境は `robots.txt.ts`・`<meta name="robots">`・`public/_headers` の 3 層で `noindex` 保護する。
 
 | 役割 | 採用 | 備考 |
 | --- | --- | --- |
 | Runtime | Node.js 24 (`pnpm@10.8.0`) | `.node-version` に `24`、ESM（`"type": "module"`） |
-| Hosting | Cloudflare Workers Static Assets | Workers Builds（本番 `wrangler deploy`、PR プレビュー `wrangler preview`、`wrangler >= 4.135.0`） |
+| Hosting | Cloudflare Workers Static Assets | Workers Builds（本番 `wrangler deploy`、PR プレビュー `wrangler preview`、`wrangler >= 4.135.0`）、旧 `/setup/` は `public/_redirects` で 301 転送 |
 | Framework | Astro（SSG）+ Tailwind CSS v4 + `@astrojs/mdx` | `astro-expressive-code` を `mdx()` より前に配置し `data-theme` と連動 |
 | Search | Pagefind | `astro build && pagefind --site dist`、動的 `/* @vite-ignore */` import、`SolutionReveal` は `data-pagefind-ignore` |
 | Data | Astro Content Collections (`src/content/chapters/*.mdx`) + `solutions/<slug>/*` + `localStorage` | 解答コードは `src/` 外に隔離し `tsconfig`/`biome`/`mutator` から除外 |
@@ -46,10 +46,10 @@ Astro（完全 SSG）+ Tailwind CSS v4（`@tailwindcss/vite`）+ Pagefind によ
 ## 後で決めること
 
 - **ブラウザ内メモ欄・Markdown エクスポート（旧案 `ChapterNotes`）**: ハンズオン読者は手元エディタ／端末で作業するため v1 では見送り。学習者から明確な要望が出た段階で、保存容量・XSS エスケープ・エクスポート仕様と合わせて再検討する。
-- **Content-Security-Policy (CSP) ヘッダ**: Pagefind の WASM（`'wasm-unsafe-eval'` / `worker-src 'self' blob:`）、テーマ FOUC 防止インラインスクリプト、Google Fonts（`fonts.googleapis.com` / `fonts.gstatic.com`）との整合テストが必要なため v1 は `X-Content-Type-Options` / `Referrer-Policy` / `X-Frame-Options` / `Permissions-Policy` に留め、本番運用後に Report-Only から段階導入を検討する。
+- **Content-Security-Policy (CSP) ヘッダー**: Pagefind の WASM（`'wasm-unsafe-eval'` / `worker-src 'self' blob:`）、テーマ FOUC 防止インラインスクリプト、Google Fonts（`fonts.googleapis.com` / `fonts.gstatic.com`）との整合テストが必要なため v1 は `X-Content-Type-Options` / `Referrer-Policy` / `X-Frame-Options` / `Permissions-Policy` に留め、本番運用後に Report-Only から段階導入を検討する。
 - **独自ドメインへの移行**: 将来サブドメインへ移行する際は、Workers Builds の `SITE_URL` 更新、`wrangler.jsonc` への `routes`（`custom_domain: true`）追加、`workers_dev: false`（またはリダイレクト）で対応する。
 - **Part 2（モバイル Expo 第 15〜17 章）の公開**: v1 では `/curriculum/` 末尾に準備中として予告のみ表示し、`@e2e-dev/mobile` の追従と執筆準備が整った段階で追加する。
 
 ## 判断の記録
 
-- 2026-11-27(rymetry): Astro SSG + Tailwind CSS v4 + Pagefind + Cloudflare Workers Static Assets でサイト専用リポジトリ `rymetry/e2e-learn` を構築し、模範解答は `solutions/` へ隔離、純粋ロジックは `src/lib/` で I/O アダプタ（`chapters.ts` / `progress-store.ts` / `solutions.ts`）と分離する構成を採用した。理由: SSR 不要の高速配信、PR プレビューの自動化、`e2e` 依存なしの型安全なビルド、Vitest 5 / mutator との安定したテスト両立のため。退けた案: 既存教材リポジトリ同居型（ビルド・依存分離が複雑）、`@astrojs/cloudflare` SSR（不要なランタイム負荷）、`ChapterNotes` の v1 同梱（過剰機能）。元: `docs/plans/2026-11-27-e2e-learn-site.md`
+- 2026-11-27(rymetry): Astro SSG + Tailwind CSS v4 + Pagefind + Cloudflare Workers Static Assets でサイト専用リポジトリ `rymetry/e2e-learn` を構築し、模範解答は `solutions/` へ隔離、純粋ロジックは `src/lib/` で I/O アダプタ（`chapters.ts` / `progress-store.ts` / `solutions.ts`）と分離する構成を採用した。理由: SSR 不要の高速配信、PR プレビューの自動化、`e2e` 依存なしの型安全なビルド、Vitest 5 / mutator との安定したテスト両立のため。退けた案: 既存ドキュメントリポジトリ同居型（ビルド・依存分離が複雑）、`@astrojs/cloudflare` SSR（不要なランタイム負荷）、`ChapterNotes` の v1 同梱（過剰機能）。元: `docs/plans/2026-11-27-e2e-learn-site.md`

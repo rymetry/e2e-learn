@@ -1,10 +1,9 @@
 ---
 interface Props {
   slug: string;
-  chapterLabel: string;
 }
 
-const { slug, chapterLabel } = Astro.props;
+const { slug } = Astro.props;
 const switchId = `chapter-complete-${slug}`;
 ---
 
@@ -13,7 +12,7 @@ const switchId = `chapter-complete-${slug}`;
     <span class="progress-switch-copy">
       <span class="progress-switch-title">この章を完了にする</span>
       <span class="progress-switch-desc" data-progress-status={slug}>
-        {chapterLabel}の進捗をブラウザ（localStorage）に記録します。
+        この章の完了状態をブラウザに記録します。
       </span>
     </span>
     <span class="switch-control">
@@ -85,7 +84,7 @@ const switchId = `chapter-complete-${slug}`;
     width: 48px;
     height: 28px;
     border-radius: 999px;
-    border: 1px solid var(--border-hairline);
+    border: 1px solid var(--border-control);
     background-color: var(--bg-surface);
     display: inline-flex;
     align-items: center;

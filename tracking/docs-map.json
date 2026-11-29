@@ -1,6 +1,13 @@
 {
   "$comment": "章・ページ → 前提にする docs ファイル（e2e-inc/e2e リポジトリ内のパス）。src/content/chapters/*.mdx の「読む」節およびサイト共通ページと揃える。",
   "chapters": {
+    "setup": [
+      "docs/quickstart.mdx",
+      "docs/reference/config.mdx",
+      "docs/reference/cli.mdx",
+      "docs/models.mdx",
+      "docs/frameworks/nextjs.mdx"
+    ],
     "00-typescript-basics": [],
     "01-setup-and-first-run": [
       "docs/quickstart.mdx",
@@ -72,13 +79,6 @@
     ]
   },
   "pages": {
-    "setup": [
-      "docs/quickstart.mdx",
-      "docs/reference/config.mdx",
-      "docs/reference/cli.mdx",
-      "docs/models.mdx",
-      "docs/frameworks/nextjs.mdx"
-    ],
     "errors": ["docs/reference/errors.mdx", "docs/debugging.mdx"],
     "reference": [
       "docs/reference/screen.mdx",

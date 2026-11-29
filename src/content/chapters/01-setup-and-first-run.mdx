@@ -9,8 +9,8 @@ estimatedMinutes: 20
 e2eVersion: "0.25.0"
 webVersion: "0.17.0"
 prerequisites:
-  - "第 00 章の 5 つの構文が読めること"
   - "環境セットアップ（my-e2e-hands-on/）が完了していること"
+  - "第 00 章の 5 つの構文が読めること（TypeScript に慣れている方は省略可）"
 solutionFiles:
   - filename: "todos-opens.e2e.ts"
     lang: "ts"
@@ -19,16 +19,18 @@ solutionFiles:
 
 ## この章で分かること
 
-- e2e inc.（旧 TesterArmy）が提供するテストフレームワーク `e2e` のプロジェクトが、どんなファイルでできているか（`package.json`、`e2e.config.ts`、テストファイル）。
+この章では、[環境セットアップ](/chapters/setup/)で用意したプロジェクトの中身（`package.json`・`e2e.config.ts`・テストコード 1 行ずつの意味）と、`report.json` / `trace.md` / 失敗ブロックの読み方を学びます。
+
+- e2e inc. が提供するテストフレームワーク `e2e` のプロジェクトが、どんなファイルでできているか（`package.json`、`e2e.config.ts`、テストファイル）。
 - `npx e2e init` が何を作ってくれるかと、`npx e2e run` の出力の読み方。
 - 結果ファイル（`.e2e/report.json`、`trace.md`）の場所と読み方。
 - 「アプリに届かない」という最初の失敗を自分で起こして、失敗ブロックを読む手順。
 
 ## 前提
 
-- [第 00 章](/chapters/00-typescript-basics/)の 5 つの構文が読めること。
-- [環境セットアップ](/setup/)で `my-e2e-hands-on/` を作成し、`e2e` と `@e2e-dev/web` のインストールが済んでいること。
-- モデルは不要です。練習用アプリは公開 URL のものをそのまま使うため、サーバーを起動する必要はありません。
+- [環境セットアップ](/chapters/setup/)で `my-e2e-hands-on/` を作成し、`e2e` と `@e2e-dev/web` のインストールが済んでいること。
+- [第 00 章](/chapters/00-typescript-basics/)の 5 つの構文が読めること（TypeScript に慣れている方は省略して構いません）。
+- モデルは不要です。練習用アプリ（Testing Sandbox）は公開 URL のものをそのまま使うため、サーバーを起動する必要はありません。
 
 ## 一緒に書く
 
@@ -55,10 +57,10 @@ npx e2e --version     # 0.25.0
 - `e2e`: ランナー本体です。CLI、`expect`、`test` などを持ちます。
 - `@e2e-dev/web`: ブラウザを動かすエンジンです（Playwright を内蔵）。
 
-なお、既存アプリへ新しく e2e を導入するときは `npx e2e init` を使います。`e2e@0.25.0` の対話ウィザードでは次の項目を選べます。
+なお、既存アプリへ新しく e2e を導入するときは `npx e2e init` を使います。対話ウィザードでは次の項目を選べます。
 
 - **エンジン**: Web（Playwright）、Mobile（iOS/Android）、またはなし（API テストのみ等）。
-- **モデル**: サブスクリプション、API ゲートウェイ、または AI 無しで始めるための **Skip for now**。
+- **モデル**: サブスクリプション、API ゲートウェイ、または AI なしで始めるための **Skip for now**。
 - **フレームワーク自動検出**: Next.js アプリ（`package.json` に `next` があるプロジェクト）では、`app.url` に `http://localhost:<port>`、`app.command` に `dev`（CI では本番ビルドの `start`）を自動で書き込みます。
 - **コーディングエージェント連携**: `.agents/skills/e2e/` や `.claude/skills/e2e/` へスキルを配置し、`AGENTS.md` / `CLAUDE.md` にスキル参照行を自動追記します。MCP 設定や CI ワークフロー（GitHub Actions / GitLab CI）の生成も選べます。
 
@@ -67,19 +69,19 @@ npx e2e --version     # 0.25.0
 `my-e2e-hands-on/e2e.config.ts` を開いてください。今の章に関係する部分だけ抜き出します。
 
 ```ts
-export default {
+export default defineConfig({
   tests: ['tests/**/*.e2e.ts'],          // テストファイルの探し方
   trace: 'on',                           // 通ったテストにも記録（trace.md）を残す
   targets: [{ engine: web(), app }],     // 「ブラウザで」「このアプリを」テストする
   // agents: { ... },                    // 第 06 章で設定する
-} satisfies E2EConfig;
+});
 ```
 
 - **`tests`**: どのファイルをテストとして拾うか。このワークスペースでは `tests/` 配下の `*.e2e.ts` をすべて拾います。
 - **`targets`**: テストを動かす場所です。`engine: web()` がブラウザ、`app` がテスト対象のアプリの場所です。
-- **`app`**: 既定では練習用アプリの公開 URL（`https://test-automation-practice-app.rymetry.workers.dev`）を指します。`APP_URL` 環境変数で別の場所に向けられます。
+- **`app`**: 既定では練習用アプリ Testing Sandbox の公開 URL（`https://testing-sandbox.rymetry.workers.dev/`）を指します。`APP_URL` 環境変数で別の場所に向けられます。
 
-`satisfies E2EConfig` は「この設定が正しい形か TypeScript にチェックさせる」という意味で、実行内容には影響しません。
+`defineConfig({ ... })` は「この設定が正しい形か TypeScript にチェックさせる」ためのヘルパーで、実行内容には影響しません。
 
 ### 3. 最初のテストを書く
 
@@ -170,15 +172,15 @@ Ran on: browser `chromium 159.0.8154.6` · user agent `…`
 
 ## Steps
 
-1. ✓ `app.open` `/` (475ms) — `tests/01-setup-and-first-run/example.e2e.ts:5`
-   - screen: 20 nodes at `https://test-automation-practice-app.rymetry.workers.dev/`
-2. ✓ `expect.toBeVisible` `locator("body")` (23ms) — `tests/01-setup-and-first-run/example.e2e.ts:6`
+1. ✓ `app.open` `/` (475ms) - `tests/01-setup-and-first-run/example.e2e.ts:5`
+   - screen: 84 nodes at `https://testing-sandbox.rymetry.workers.dev/`
+2. ✓ `expect.toBeVisible` `locator("body")` (23ms) - `tests/01-setup-and-first-run/example.e2e.ts:6`
 ```
 
 **観察ポイント**
 
 - `## Steps` にテストの 1 行ごとの結果が、ファイル名と行番号付きで並びます。
-- `screen: 20 nodes` は、開いた画面を e2e が「20 個の部品」として見ている、という意味です。[第 02 章](/chapters/02-locators/)で、この部品（ロール）がロケータの土台になります。
+- `screen: 84 nodes`（数値はページ内容や描画タイミングで変わります）は、開いた画面を e2e が約 84 個の部品として見ている、という意味です。[第 02 章](/chapters/02-locators/)で、この部品（ロール）がロケータの土台になります。
 - 通ったテストの `trace.md` が書かれているのは、config の `trace: 'on'` のおかげです。既定（`retain-on-failure`）では失敗したときだけ書かれます。
 
 ### 6. わざと失敗させる
@@ -211,7 +213,7 @@ APP_UNREACHABLE: nothing answered at http://localhost:3999/ (ERR_CONNECTION_REFU
 
 **観察ポイント**: 失敗ブロックは上から順に読みます。
 
-1. **エラーコードとメッセージ**: `APP_UNREACHABLE: …`。コードは大文字の固定の名前で、メッセージに直し方の候補まで書いてあります（全コードの一覧は[エラーコード辞書](/errors/)にあります）。
+1. **エラーコードとメッセージ**: `APP_UNREACHABLE: …`。コードは大文字の固定の名前で、メッセージに直し方の候補まで書いてあります（全コードの一覧は[エラーコード逆引き](/errors/)にあります）。
 2. **どの行か**: `❯ ファイル:行:列` と、その行を `^` で指したコード片。
 3. **アプリ側のログ**: `❯ app 1 error logged`。ブラウザのコンソールに出たエラーの数です。
 4. **記録の場所**: `❯ trace …/trace.md`。開くと、失敗した瞬間の画面（`## Screen at failure`）とスクリーンショットへのリンクがあります。
@@ -245,7 +247,7 @@ npx e2e run tests/01-setup-and-first-run/example.e2e.ts:4
 2. URL が `/todos` になっていることを `expect(browser).toHaveURL('/todos')` で確認する。
 3. `body` が見えていることを確認する。
 
-`npx e2e run tests/01-setup-and-first-run` で 2 つのテストが通れば合格です。詰まったらページ下部の『模範解答を見る』を開いて確認してください。
+`npx e2e run tests/01-setup-and-first-run` で 2 つのテストが通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
 ## よくある失敗
 

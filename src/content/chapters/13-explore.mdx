@@ -9,7 +9,7 @@ estimatedMinutes: 30
 e2eVersion: "0.25.0"
 webVersion: "0.17.0"
 prerequisites:
-  - "12-ci-and-reporters"
+  - "第 12 章までを終えていること（モデルが必要）"
 solutionFiles:
   - filename: "repro-login.e2e.ts"
     lang: "ts"
@@ -25,7 +25,7 @@ solutionFiles:
 
 ## 前提
 
-- 第 12 章までを終えていること。モデルが必要です。
+- [第 12 章](/chapters/12-ci-and-reporters/)までを終えていること。モデルが必要です。
 - 1 回の探索で数十万トークンを使います。この章は `--max-steps 3 --timeout 180000` の小さな予算で進めます。
 
 ## 一緒に書く
@@ -146,7 +146,7 @@ npx e2e explore --session alice --max-steps 3 --timeout 180000 'Explore the bill
 
 ### 5. PR の差分だけを狙って探索する（`--changed-since`）
 
-`e2e@0.25.0` では、`--changed-since <ref>` を渡すことで**ブランチの変更箇所に絞った探索**ができます。
+`--changed-since <ref>` を渡すことで**ブランチの変更箇所に絞った探索**ができます。
 
 ```bash
 npx e2e explore --changed-since origin/main --max-steps 4
@@ -212,7 +212,9 @@ jobs:
 2. 出た finding を 1 つ選び、`tests/13-explore/repro-login.e2e.ts` に再現テストを書く。
 3. 手元のメモに「finding の主張」「再現テストの結果」「不具合か仕様か」を書く。
 
-解答例はページ下部の『模範解答を見る』（`repro-login.e2e.ts`）にありますが、finding はモデル次第で変わります。自分の finding で書いてください。
+サインインフォームのほか、Testing Sandbox の `/forms/layouts`・`/controls/tabs`・`/controls/inputs`・`/tables/smart-table`・`/board`・`/files`・`/practice/frames`・`/practice/network` なども追加の探索テーマとして試せます。
+
+解答例はページ下部の「模範解答を見る」（`repro-login.e2e.ts`）にありますが、finding はモデル次第で変わります。自分の finding で書いてください。
 
 ## よくある失敗
 
@@ -226,10 +228,10 @@ jobs:
 
 ## まとめ
 
-- `e2e explore 'ゴール'` でテスト無しに探索。予算は `--max-steps` と `--timeout`。
+- `e2e explore 'ゴール'` でテストなしで探索。予算は `--max-steps` と `--timeout`。
 - finding は `expected` / `actual` / `steps` / `evidence`。`issue` は終了コード 1。
 - `--changed-since origin/main` で PR 差分・PR タイトル・本文に焦点を当てた探索ができ、GitHub Actions とも連携できる。
 - 報告は仮説。`steps` を再現テストにし、期待する振る舞いで確かめる。失敗したら不具合、通ったら仕様か誤報。
 - Assessment は「どこにテストを書くか」の指針。
 
-次の第 14 章は Part 1 の最後です。コーディングエージェント（Claude Code など）に同梱 skill と最新の `e2e mcp` サーバーを使わせてテストを書かせ、複数の探索を並列に走らせる bug bash を行い、エージェントが書いたテストを第 02〜11 章の基準でレビューします。
+次の[第 14 章: コーディングエージェント、MCP、bug bash](/chapters/14-coding-agents-mcp-bug-bash/)は Part 1 の最後です。コーディングエージェント（Claude Code など）に同梱 skill と最新の `e2e mcp` サーバーを使わせてテストを書かせ、複数の探索を並列に走らせる bug bash を行い、エージェントが書いたテストを第 02〜11 章の基準でレビューします。

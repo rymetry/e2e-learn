@@ -9,7 +9,7 @@ estimatedMinutes: 35
 e2eVersion: "0.25.0"
 webVersion: "0.17.0"
 prerequisites:
-  - "11-page-objects-and-visual"
+  - "第 11 章までを終えていること"
 solutionFiles: []
 ---
 
@@ -22,7 +22,7 @@ solutionFiles: []
 
 ## 前提
 
-- 第 11 章までを終えていること。
+- [第 11 章](/chapters/11-page-objects-and-visual/)までを終えていること。
 - ローカルの手順にモデルは不要です。GitHub 上で `agent` タグのテストまで走らせるのは任意で、Vercel AI Gateway などの API キーが要ります。
 
 ## 一緒に書く
@@ -47,7 +47,7 @@ CI=1 npx e2e run tests/04-test-structure/fixtures.e2e.ts
 | --- | --- | --- |
 | `retries` | `0` | `1`（失敗したテストを 1 回やり直す） |
 | `workers` | コア数の半分 | `1` |
-| `cache`（未設定のとき） | `read-write` | `read-only`（再生はするが録画しない） |
+| `cache`（未設定のとき） | `read-write` | `read-only`（リプレイはするが記録しない） |
 | `test.only` | 許可 | `ONLY_IN_CI` で失敗 |
 | `command.reuseExisting` | 有効 | 無視（通知が出る） |
 
@@ -91,7 +91,7 @@ npx e2e run tests/04-test-structure/fixtures.e2e.ts --reporter list,junit,markdo
        CTRF  .e2e/ctrf.json
 ```
 
-`e2e@0.25.0` で使える標準レポーターと公式レポーターパッケージの一覧です。
+標準レポーターと公式レポーターパッケージの一覧です。
 
 | レポーター | 出力先 | 用途 |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ npx e2e run tests/04-test-structure/fixtures.e2e.ts --reporter list,junit,markdo
 
 #### stdout / stderr 分離と `--reporter list,json` の併用
 
-`e2e@0.25.0` では出力ストリームの契約が整理されました。
+出力ストリームの契約は次のとおりです。
 
 - **`--reporter list,json`（や `dot,json`、`line,json`）が併用可能**になりました。`json` と並べた場合、インタラクティブレポーター（`list` / `dot` / `line`）は自動的に `stderr` に出力を逃がすため、`stdout` には純粋な JSON ドキュメントだけが出ます。
 - インタラクティブレポーターが無い場合（例: `--reporter json` のみ）、テスト内の `console.log` や config 読み込み時の出力はすべて `stderr` に出ます。
@@ -169,7 +169,7 @@ npx e2e merge-reports .e2e/shard-* --output .e2e/merged --reporter junit,markdow
 
 ### 5. ワークフローを書く（または `e2e init --ci` で生成する）
 
-`e2e@0.25.0` では、`npx e2e init --ci github-actions`（または `--ci gitlab`）を実行すると、現在の `e2e.config.ts` とパッケージマネージャに合わせた CI ワークフローを自動生成してくれます。
+`npx e2e init --ci github-actions`（または `--ci gitlab`）を実行すると、現在の `e2e.config.ts` とパッケージマネージャに合わせた CI ワークフローを自動生成してくれます。
 
 手書きする場合の `.github/workflows/e2e.yml` の例です。
 
@@ -243,16 +243,16 @@ jobs:
 
 - **アプリの起動が無い**。練習用アプリは公開 URL なので、config の既定のままで届きます。自分のアプリなら、ここで `app.command` で起動するか、ステージング／プレビューの `APP_URL` を渡します。
 - **ブラウザのインストール**。`npx e2e-web install chromium --with-deps` が、エンジンが要求する版の Chromium と OS のライブラリを入れます。
-- **タグの除外を Secrets の有無で切り替える**。`AI_GATEWAY_API_KEY` が無ければ `--exclude-tag agent` を足します。モデル無しでも緑になる、が既定です。
+- **タグの除外を Secrets の有無で切り替える**。`AI_GATEWAY_API_KEY` が無ければ `--exclude-tag agent` を足します。モデルなしでもテストがパスする構成を既定にしています。
 - **成果物を必ず上げる**。`if: ${{ !cancelled() }}` で、失敗したときも `.e2e/results`（`trace.md`、スクリーンショット）を残します。失敗の調査は第 08 章と同じ手順で、ダウンロードした `trace.md` を読みます。
 
 ### 6. GitHub で動かす・Vercel Previews 連携（任意）
 
 自分のリポジトリを GitHub に push すると、このワークフローが動きます。
 
-1. push すると `Actions` タブに `e2e` が現れ、タグ無しのテストだけが走って緑になります。
+1. push すると `Actions` タブに `e2e` が現れ、タグなしのテストだけが走ってパスします。
 2. `agent` タグのテストも走らせたいなら、Vercel AI Gateway で API キーを作り、リポジトリの Secrets に `AI_GATEWAY_API_KEY` として登録します。
-3. `.e2e/cache/` をコミットしてあれば、CI は `read-only` で録画を再生し、`act` にモデルを使いません。再生できなくなった録画で費用がかかり続けるのを防ぐには、`--strict-cache` を足し、`REPLAY_STALE` で失敗させます（第 07 章）。
+3. `.e2e/cache/` をコミットしてあれば、CI は `read-only` で記録をリプレイし、`act` にモデルを使いません。リプレイできなくなった記録で費用がかかり続けるのを防ぐには、`--strict-cache` を足し、`REPLAY_STALE` で失敗させます（第 07 章）。
 4. PR を作ると、`@e2e-dev/github` が結果のコメントを付け、再実行で同じコメントを更新します。
 
 また、アプリを Vercel にデプロイしている場合は、公式の [Vercel Previews ガイド](https://e2e.com/docs/ci/vercel-previews) の手順で `repository_dispatch`（`vercel.deployment.ready`）をトリガーにし、プレビュー URL に対してテストを流したり、本番リリースを Deployment Check でゲートしたりできます。
@@ -300,4 +300,4 @@ jobs:
 - `--reporter list,json` の併用が可能になり、`dot`・`line`・`ctrf`・`htmlReporter()`（`npx e2e report`）など用途別のレポーターを選べる。
 - ワークフローは `e2e init --ci` で生成でき、GitHub Actions や Vercel Previews と連携できる。
 
-次の第 13 章では、テストを書かずにゴールだけ渡してアプリを探索させる `e2e explore` と、PR 差分を狙う `--changed-since` を扱います。
+次の[第 13 章: explore](/chapters/13-explore/)では、テストを書かずにゴールだけ渡してアプリを探索させる `e2e explore` と、PR 差分を狙う `--changed-since` を扱います。

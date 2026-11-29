@@ -1,6 +1,6 @@
 export type ModelRequirement = 'none' | 'partial' | 'optional' | 'required';
 
-export type ChapterPart = 'part-1' | 'appendix';
+export type ChapterPart = 'setup' | 'part-1' | 'appendix';
 
 export interface SolutionFileRef {
   filename: string;
@@ -78,6 +78,55 @@ export function getChapterUrl(slug: string): string {
   return `/chapters/${slug}/`;
 }
 
+type ChapterPartNumber = Pick<ChapterMeta, 'part' | 'chapterNumber'>;
+type ChapterDisplayInput = Pick<
+  ChapterMeta,
+  'part' | 'chapterNumber' | 'title'
+>;
+
+export function formatChapterSidebarBadge(chapter: ChapterPartNumber): string {
+  switch (chapter.part) {
+    case 'setup':
+      return '準備';
+    case 'appendix':
+      return `付${chapter.chapterNumber}`;
+    case 'part-1':
+      return chapter.chapterNumber;
+  }
+}
+
+export function formatChapterListLabel(chapter: ChapterPartNumber): string {
+  switch (chapter.part) {
+    case 'setup':
+      return '準備';
+    case 'appendix':
+      return `付録 ${chapter.chapterNumber}`;
+    case 'part-1':
+      return `第 ${chapter.chapterNumber} 章`;
+  }
+}
+
+export function formatChapterShortLabel(chapter: ChapterPartNumber): string {
+  switch (chapter.part) {
+    case 'setup':
+      return '環境セットアップ';
+    case 'appendix':
+      return `付録 ${chapter.chapterNumber}`;
+    case 'part-1':
+      return `第 ${chapter.chapterNumber} 章`;
+  }
+}
+
+export function formatChapterDisplayTitle(
+  chapter: ChapterDisplayInput,
+  separator = '　',
+): string {
+  if (chapter.part === 'setup') {
+    return chapter.title;
+  }
+  return `${formatChapterListLabel(chapter)}${separator}${chapter.title}`;
+}
+
 export function formatModelRequirement(req: ModelRequirement): string {
   return MODEL_REQUIREMENT_LABELS[req];
 }
@@ -105,6 +154,17 @@ export function getResumeChapter<T extends Pick<ChapterMeta, 'slug' | 'order'>>(
   const first = sorted[0];
   if (!first) {
     return null;
+  }
+  const hasStartedMainTrack = sorted.some(
+    (chapter) => chapter.order >= 1 && completedSlugs.has(chapter.slug),
+  );
+  if (hasStartedMainTrack) {
+    const nextMainTrack = sorted.find(
+      (chapter) => chapter.order >= 1 && !completedSlugs.has(chapter.slug),
+    );
+    if (nextMainTrack) {
+      return nextMainTrack;
+    }
   }
   return sorted.find((chapter) => !completedSlugs.has(chapter.slug)) ?? first;
 }
