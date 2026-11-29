@@ -990,6 +990,49 @@ describe('createSearchController', () => {
     ]);
   });
 
+  it('shows partial results instead of re-searching when a stale failure disposed the instance mid-fetch', async () => {
+    const staleData = createDeferred<PagefindResultData>();
+    const lostData = createDeferred<PagefindResultData>();
+    const loadPagefind = vi
+      .fn<() => Promise<PagefindModule>>()
+      .mockResolvedValueOnce({
+        search: async (q: string) => ({
+          results:
+            q === 'q1'
+              ? [{ data: () => staleData.promise }]
+              : [
+                  makeHit({ url: '/kept/', meta: { title: 'Kept' } }),
+                  { data: () => lostData.promise },
+                ],
+        }),
+        destroy: vi.fn(async () => {}),
+      })
+      // 再検索すると再初期化に失敗する。部分結果を捨てていれば 0 件のエラー表示になる
+      .mockRejectedValue(new Error('HTTP 503'));
+
+    const controller = createSearchController({ loadPagefind });
+    controller.open();
+    await flushMicrotasks();
+
+    controller.handleInput('q1');
+    await vi.advanceTimersByTimeAsync(150);
+    controller.handleInput('q2');
+    await vi.advanceTimersByTimeAsync(150);
+    staleData.reject(new Error('Worker crashed'));
+    await flushMicrotasks();
+    lostData.reject(new Error('Pagefind worker terminated'));
+    await flushMicrotasks();
+    await flushMicrotasks();
+
+    expect(loadPagefind).toHaveBeenCalledTimes(1);
+    expect(controller.getState().results).toEqual([
+      { url: '/kept/', title: 'Kept', excerpt: '' },
+    ]);
+    expect(controller.getState().statusMessage).toBe(
+      '2 件ヒット（上位 2 件中 1 件を表示、1 件を読み込めませんでした）',
+    );
+  });
+
   it('recovers cleanly even when destroy() rejects during preload failure', async () => {
     const preloadDeferred = createDeferred<void>();
     const destroy = vi.fn(async () => {

@@ -63,7 +63,7 @@ export default defineConfig({
 | 任意の URL へ接続 | `APP_URL=http://localhost:3000 npx e2e run` | 起動済みローカルサーバーや検証環境へ向けたいとき |
 | ローカルアプリを自動起動 | `APP_DIR=../testing-sandbox npx e2e run` | e2e からローカルの Testing Sandbox 起動と終了をまとめて管理したいとき |
 
-`APP_DIR` を使う場合は、`my-e2e-hands-on/` にいるまま隣のディレクトリへ Testing Sandbox を clone し、依存を入れておきます（入れていないと起動できず `APP_UNREACHABLE` になります）。
+`APP_DIR` を使う場合は、`my-e2e-hands-on/` にいるまま隣のディレクトリへ Testing Sandbox を clone し、依存を入れておきます（入れていないと起動できず `APP_UNREACHABLE` になります）。Testing Sandbox 自体の起動には **Node.js 24.8 以上**が必要です（Node.js 22 では公開練習用アプリか `APP_URL` を使ってください）。
 
 ```bash title="ターミナル"
 git clone https://github.com/rymetry/testing-sandbox.git ../testing-sandbox
@@ -86,6 +86,12 @@ test('Testing Sandbox が開ける', async ({ app, screen }) => {
 
 ```bash title="ターミナル"
 npx e2e run tests/smoke.e2e.ts
+```
+
+ステップ 2 でローカルの Testing Sandbox を準備した場合は、`APP_DIR` を付けて実行するとローカル起動まで確認できます（付けないと公開練習用アプリへ接続します）。
+
+```bash title="ターミナル（ローカルの Testing Sandbox を使う場合）"
+APP_DIR=../testing-sandbox npx e2e run tests/smoke.e2e.ts
 ```
 
 次のように `1 passed` が表示され、最初のテストが成功すれば初期セットアップは完了です。

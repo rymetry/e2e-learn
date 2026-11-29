@@ -328,7 +328,8 @@ export function createSearchController(
       invalidatePagefind(pf);
     }
     if (currentSeq !== searchSeq) return;
-    if (failed > 0 && disposedByOther) {
+    // 1 件でも取得できていれば部分結果として表示し、再検索の失敗で失わない
+    if (resolved.length === 0 && disposedByOther) {
       void runSearch(targetQuery, currentSeq);
       return;
     }

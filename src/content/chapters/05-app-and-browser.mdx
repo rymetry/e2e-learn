@@ -280,7 +280,7 @@ const app = process.env.APP_DIR
 | 別の場所 | `APP_URL=http://localhost:3000 npx e2e run …` | その URL に向く。アプリは自分で起動しておく |
 | ランナーが起動 | `APP_DIR=../testing-sandbox npx e2e run …` | `cwd` で `npm run dev` を起動し、`url` が答えるまで待ってからテストする。終わったら止める |
 
-手元で `APP_DIR` を試す場合は、`my-e2e-hands-on/` にいるまま隣のディレクトリへ Testing Sandbox のリポジトリを clone して依存を入れておきます。
+手元で `APP_DIR` を試す場合は、`my-e2e-hands-on/` にいるまま隣のディレクトリへ Testing Sandbox のリポジトリを clone して依存を入れておきます。[環境セットアップ](/chapters/setup/)で `../testing-sandbox` を準備済みなら、次の 2 行は不要です（同じ場所へもう一度 clone すると失敗します）。Testing Sandbox の起動には Node.js 24.8 以上が必要です。
 
 ```bash
 git clone https://github.com/rymetry/testing-sandbox.git ../testing-sandbox
