@@ -192,7 +192,7 @@ SEED_DATA_MISSING: agent.act failed: The Todos page loaded and shows an empty li
   agent.act "mark the todo named \"Nonexistent\" as done"  4582ms  4442ms    230ms     0ms      2        8590/70  60% (5120)     -
 ```
 
-**読み方**: `agent.act` の失敗には、モデルの説明がそのまま付きます。コードが `SEED_DATA_MISSING` なのは、モデルが「前提のデータが無い」と判断したからです（製品の不具合なら `ACTION_FAILED`、操作できない UI なら `AUTOMATION_UNSUPPORTED`、モデルが回答を拒否したなら `MODEL_REFUSED`）。`--debug` の表で、何回モデルを呼び、何トークン使ったかが分かります。各ステップの会話の記録（transcript）も `.e2e/results/<テスト>/attempt-1/` に保存されます。
+**読み方**: `agent.act` の失敗には、モデルの説明がそのまま付きます。コードが `SEED_DATA_MISSING` なのは、モデルが「前提のデータが無い」と判断したからです（製品の不具合なら `ACTION_FAILED`、操作できない UI なら `AUTOMATION_UNSUPPORTED`、モデルが回答を拒否したなら `MODEL_REFUSED`）。同じゴールでも、モデルの判断で `ACTION_FAILED` になることがあります（Claude Code の ACP で 1 回実行したときは `ACTION_FAILED` でした）。どちらのコードでも直し方は同じで、ゴールの前提を先に作ります。`--debug` の表で、何回モデルを呼び、何トークン使ったかが分かります。各ステップの会話の記録（transcript）も `.e2e/results/<テスト>/attempt-1/` に保存されます。
 
 **直し方**: ゴールの前提を先に作ります。todo を追加してからマークするか、[第 11 章](/chapters/11-page-objects-and-visual/)の `seedTodos` のように API で用意します。
 

@@ -39,10 +39,24 @@ solutionFiles:
 
 このほか、Claude Code や Codex のログインをそのまま使う `@e2e-dev/acp`、あるいは Vercel AI Gateway や OpenRouter、ローカル LLM（OpenAI 互換エンドポイント）も選べます。
 
+ただし `@e2e-dev/acp` が動かすのは `agent.act` と `agent.assert` だけです（公式ドキュメント [Subscriptions](https://e2e.com/docs/subscriptions) の「Use your coding agent」）。`agents.default` に `executor` として設定すると、次の機能は使えません（`tools` と `explore` のエラーは `e2e@0.25.0` の実行で確認）。
+
+- `agent.waitFor` と `agent.extract`（本章の 4）。公式ドキュメントの対象外です。
+- プロジェクトツール（付録 A の `tools`）。`executor` と併用すると `INVALID_CONFIG` になります。
+- `e2e explore`（第 13 章）。ビルトイン agent を使うため、`model` が無いと `MODEL_UNAVAILABLE` になります。
+
+これらを使うときは、`agents.<name>.model` に `chatgpt()` や `gateway()` などの AI SDK のモデルを設定します。
+
 ここでは ChatGPT サブスクリプションを例にします（他のプランでもテストコード自体はまったく同じです）。サインインが未完了だと `MODEL_PROVIDER_FAILED` で失敗します。
 
 ```bash
 npx e2e login openai
+```
+
+`chatgpt()` は内部で `@ai-sdk/openai` を、後の config の `gateway()` は `ai` を読み込みます。環境セットアップでモデル設定に **Skip for now** を選んでいると、どちらも入っていません。まだなら次を実行します。
+
+```bash
+npm install -D ai @ai-sdk/openai
 ```
 
 ## 一緒に書く

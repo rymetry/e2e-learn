@@ -39,7 +39,7 @@ solutionFiles:
 
 第 06 章の agent は、画面を見て操作することしかできません。「todo を 3 件用意してから」のような準備も、画面から 1 件ずつ入力します。**プロジェクトツール**は、agent に自前の関数を持たせる仕組みです。練習用アプリの API を叩く関数を渡せば、agent は画面を触らずにデータを作れます。
 
-ツールは `e2e.config.ts` に書きます。ここでは `agents.tooled` という**名前付き agent** に 3 つのツール（`seed_todos`、`list_todos`、`reset_session`）を登録します（`default` は第 06〜07 章のまま）。
+ツールは `e2e.config.ts` に書きます。ここでは `agents.tooled` という**名前付き agent** に 3 つのツール（`seed_todos`、`list_todos`、`reset_session`）を登録します（`default` は第 06〜07 章のまま）。次の抜粋は `ai` と `zod` を使います。第 06 章で入れていなければ、`npm install -D ai zod` を実行します。
 
 ```ts
 // e2e.config.ts（抜粋）

@@ -336,20 +336,20 @@ expect(removed.status).toBe(204);
 
 ### 7. ブラウザなしで動かす
 
-ここまでのテストは Web ターゲットで動くので、API しか呼ばなくてもブラウザコンテキストが開きます。API だけの大きなスイートでは無駄なので、**エンジンなしのターゲット**を別 config に置きます。`e2e.api.config.ts` を作ります（`npx e2e init --engine none` でも雛形を作れます）。
+ここまでのテストは Web ターゲットで動くので、API しか呼ばなくてもブラウザコンテキストが開きます。API だけの大きなスイートでは無駄なので、**エンジンなしのターゲット**を別 config に置きます。`e2e.api.config.ts` を作ります（`npx e2e init --engine none` でも雛形を作れます）。テストファイルは、通常の config（`tests/**/*.e2e.ts`）に拾われない `tests-api/` に置きます。
 
 ```ts
 // e2e.api.config.ts
 import { defineConfig } from 'e2e';
 
 export default defineConfig({
-  tests: ['tests/10-api-testing/api-only/*.e2e.ts'],
+  tests: ['tests-api/*.e2e.ts'],
   targets: [{ name: 'api', platform: 'web' }],
 });
 ```
 
 ```ts
-// tests/10-api-testing/api-only/health.e2e.ts
+// tests-api/health.e2e.ts
 import { expect, test } from 'e2e';
 
 const API_URL = process.env.API_URL ?? 'https://testing-sandbox.rymetry.workers.dev';
@@ -368,13 +368,14 @@ npx e2e run --config e2e.api.config.ts
 
 ```text
       run … · targets: api
- ✓ |api| tests/10-api-testing/api-only/health.e2e.ts (1 test) 93ms
+ ✓ |api| tests-api/health.e2e.ts (1 test) 93ms
 ```
 
 **観察ポイント**
 
 - エンジンなしのターゲットは `app` を持てません（`INVALID_CONFIG`）。`platform` が必須で、`app.baseUrl` は `undefined` です。相対パスを `request` に渡すと `APP_URL_REQUIRED` になるため、URL は環境変数（`API_URL`）から絶対 URL で渡します。
 - 同じ config に Web ターゲットと並べると、全テストが両方で走ってしまいます。別の config にして `--config` で切り替えます。
+- API だけのテストを `tests/` の下に置くと、通常の `npx e2e run` でも Web ターゲットで動きます。そこでは `app.baseUrl` が定義されているので、このテストは `expect(app.baseUrl).toBeUndefined()` で失敗します。`tests-api/` のように通常の config の `tests` に入らない場所に置きます。
 - ブラウザを起動しないため、数十〜百ミリ秒程度で終わります。
 
 ## 読む
