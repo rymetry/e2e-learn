@@ -266,28 +266,22 @@ test('adds a todo item', async ({ app, screen }) => {
               <span class="pane-label">{mode.terminalTitle}</span>
               <span class="pane-metric-mobile tabular-nums">{mode.metric}</span>
             </div>
-            <pre class="stage-terminal-pre"><code>{mode.terminalLines.map((line, lineIdx) => (
-              <span class="output-line">
-                {line.map((tok) => (
-                  <span class={`tok-${tok.kind}`}>{tok.text}</span>
-                ))}
-                {lineIdx < mode.terminalLines.length - 1 ? '\n' : ''}
-              </span>
-            ))}</code></pre>
+            <div class="stage-terminal-pre">
+              {mode.terminalLines.map((line) => (
+                <div class="output-line">{line.map((tok) => <span class={`tok-${tok.kind}`}>{tok.text}</span>)}</div>
+              ))}
+            </div>
           </div>
 
           <div class="stage-trace">
             <div class="pane-header">
               <span class="pane-label">{mode.traceTitle}</span>
             </div>
-            <pre class="stage-trace-pre"><code>{mode.traceLines.map((line, lineIdx) => (
-              <span class="output-line">
-                {line.map((tok) => (
-                  <span class={`tok-${tok.kind}`}>{tok.text}</span>
-                ))}
-                {lineIdx < mode.traceLines.length - 1 ? '\n' : ''}
-              </span>
-            ))}</code></pre>
+            <div class="stage-trace-pre">
+              {mode.traceLines.map((line) => (
+                <div class="output-line">{line.map((tok) => <span class={`tok-${tok.kind}`}>{tok.text}</span>)}</div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -485,7 +479,13 @@ test('adds a todo item', async ({ app, screen }) => {
   }
 
   .output-line {
-    display: inline;
+    display: block;
+    white-space: pre;
+  }
+
+  .stage-trace-pre .output-line {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .tok-muted {
