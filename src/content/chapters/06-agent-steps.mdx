@@ -302,7 +302,7 @@ npx e2e run tests/06-agent-steps
 
 ## まとめ
 
-- `act` にはゴールを渡します。画面の言葉で書き、1 ゴール 1 結果、値は `params`、直後に `expect` を置くのが基本です。
+- `act` にはゴールを渡します。画面の言葉で書き、1 ゴール 1 結果にして、値は `params` で渡し、直後に `expect` を置くのが基本です。
 - `assert` / `waitFor` / `extract` は画面への質問です。待つのは `waitFor` だけで、どれもキャッシュには乗りません。
 - 語彙は `context` / `agentContext` で、振る舞いは `system` で伝えます。
 - 費用はトークン数で見えます。`act` 1 回で 2 万トークン前後が目安です。

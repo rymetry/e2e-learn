@@ -328,7 +328,7 @@ expect(removed.status).toBe(204);
 ```
 
 - `/api/contacts`（連絡先の CRUD、初期 12 件）
-- `GET /api/forms` でフォームごとの最新の送信内容を取得し、`POST /api/forms/:form` で指定フォームの送信内容を保存します。
+- `/api/forms`（`GET` でフォームごとの最新の送信内容を取得、`POST /api/forms/:form` で指定フォームの送信内容を保存）
 - `/api/metrics`（年齢帯別・ボード列別の集計値）
 - `/api/practice/flaky`（初回 500・2 回目以降 200 のリトライ確認）
 - `/api/practice/delay`（`?ms=<n>` の遅延応答と範囲外 400 バリデーション確認）

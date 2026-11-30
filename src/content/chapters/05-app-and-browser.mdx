@@ -334,7 +334,7 @@ npx e2e run tests/05-app-and-browser
 
 ## まとめ
 
-- `app` は「開く・戻る・作り直す・消す・撮る」といったページ操作を担当します。`restart` は状態を残し、`clearState` は消します。
+- `app` は「開く・戻る・作り直す・消す・撮る」といった操作を担当します。`restart` は状態を残し、`clearState` は消します。
 - `browser` はページから読み（`evaluate`、URL 絞り込み対応の `cookies`）、環境を変え（`setViewport`、`emulateMedia`、`setNetwork`）、通信・ダイアログ・別タブ・iframe を扱います（`route`、`waitForResponse`、`onDialog`、`waitForPopup`、`frameLocator`）。
 - `web()` でブラウザを設定し、`app` でテスト対象の場所を決めます。接続先は `APP_URL` / `APP_DIR` で切り替えられます。
 
