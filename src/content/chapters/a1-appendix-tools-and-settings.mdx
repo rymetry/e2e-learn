@@ -160,16 +160,17 @@ npx e2e run tests/a1-appendix-tools-and-settings
    ✓ the agent seeds todos through a project tool [tooled] > agent.act "Using the seed_todos tool, …" 6.35s · 3 model calls
  ✓ |web| tests/a1-appendix-tools-and-settings/tools.e2e.ts (1 test) 8.21s ai 15.6k tokens
          AI  15.6k tokens · 3 model calls · chatgpt.responses/gpt-6-luna
-      Cache  1 missed
+      Cache  1 missed · 1 not saved
 ```
 
 **観察ポイント**
 
 - `[tooled]` がテスト名に付きます。`agent:` で選んだ agent の名前です。
 - 画面を 1 件ずつ入力すると 10 回前後のモデル呼び出しになる作業が、**3 回**で終わりました。ツール 1 回、確認 1 回、完了の判断 1 回です。
-- もう一度走らせても `Cache 1 missed` のままです。`mutates: true` のツールはキャッシュに記録できないので、このステップは**毎回ライブ**です。ツールで準備する部分は短く保ち、画面の操作は別の `act` に分けると、そちらはリプレイできます。
+- もう一度走らせても `Cache 1 missed · 1 not saved` のままです。`mutates: true` のツールはキャッシュに記録できないので、このステップは**毎回ライブ**です。ツールで準備する部分は短く保ち、画面の操作は別の `act` に分けると、そちらはリプレイできます。
 - ツール名には予約名（文法の動詞 `tap`・`screenshot` など、および `complete_step`、`locate`、`test_lines`、`run_code`、`start_recording`、`stop_recording`、`report_finding`）は使えません（`INVALID_CONFIG`）。
-- 読むだけのツール（`mutates: false`）では `getToolContext(executionOptions)` で画面観察（`observe()`）、証拠スクショ添付（`attachScreenshot()`）、Web 要素の計算済み CSS プロパティ読み取り（`context.read({ id }, { style: ['color', 'opacity'] })`）が行えます。`mutates: true` のツールから呼ぶと `POLICY_DENIED` です。
+- ツールの中では `getToolContext(executionOptions)` で画面観察（`observe()`）、証拠スクショ添付（`attachScreenshot()`）、Web 要素の計算済み CSS プロパティ読み取り（`context.read({ id }, { style: ['color', 'opacity'] })`）が使えます。このうち `observe()` と `read()` は読むだけのツール（`mutates: false`）専用で、`mutates: true` のツールから呼ぶと `POLICY_DENIED` になります。`attachScreenshot()` はどちらのツールからでも呼べます。
+- `params` に渡した値は、指示と一緒にモデルへのプロンプトに入ります。ここでは `sid`（HttpOnly cookie の値）をそのまま渡していますが、練習アプリのセッションなので許容しています。実務では、セッションを特定する値をモデルに渡さないようにしてください。ツールの入力には、操作に必要なデータだけを渡すのが安全です。
 
 ### 2. decision model（読むだけ）
 
@@ -330,7 +331,7 @@ e2e の周辺パッケージと、必要になったときに読む公式ドキ�
 | --- | --- | --- |
 | `INVALID_CONFIG`（tools） | ツール名が文法の動詞やランナーの予約名と同じ、または `defineTool` を通していない | 名前を変える。`defineTool(tool(...), { mutates })` で包む |
 | agent がツールを使わない | `description` が曖昧、または goal にツール名が無い | description に「何を」「引数に何を」を書く。goal でツール名を指す |
-| `POLICY_DENIED` | `mutates: true` のツールで `observe()` や `read()` した | 観察・読み取りは `mutates: false` の別ツールに分ける |
+| `POLICY_DENIED` | `mutates: true` のツールで `observe()` や `read()` した（`attachScreenshot()` は対象外） | 観察・読み取りは `mutates: false` の別ツールに分ける |
 | ツールのテストが毎回モデルを使う | `mutates: true` はリプレイできない | 仕様。準備のステップを短く保つ |
 | `E2E_USER_…` が効かない | 名前の変換を間違えている | 大文字、英数字以外は `_`。config に無い名前は無視される |
 | `INVALID_CONFIG`（credentials） | パスワードが空か 6 文字未満 | 6 文字以上にする |

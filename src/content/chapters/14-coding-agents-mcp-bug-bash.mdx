@@ -27,7 +27,7 @@ solutionFiles:
 
 - [第 13 章](/chapters/13-explore/)までを終えていること。
 - Claude Code（または Codex / Cursor / OpenCode）が使えること。この章の手順は Claude Code を例にします。
-- モデル: `e2e mcp` 自体にモデルは不要です。エージェントにテストを書かせる・bug bash をさせる部分は、エージェント側のモデルと、e2e 側のモデル（第 06 章）の両方を使います。
+- モデル: `e2e mcp` 自体にモデルは不要です。エージェントにテストを書かせる部分では、エージェント側のモデルを使います。e2e 側のモデル（第 06 章）が要るのは、agent ステップを含むテストを走らせるときと、bug bash で探索を走らせるときだけです。決定論のテストを書かせるだけなら要りません。
 
 ## 一緒に書く
 
@@ -44,10 +44,16 @@ solutionFiles:
 AGENTS.md / CLAUDE.md                  ← skill を読むよう誘導する 1 行が自動で追記される
 ```
 
-`e2e init` は、`.agents/skills` を選ぶと `AGENTS.md` に、`.claude/skills` を選ぶと `CLAUDE.md` に次の 1 行を自動追記します（ファイルが無ければ新規作成、既存の本文は維持されます）。
+`e2e init` は、`.agents/skills` を選ぶと `AGENTS.md` に、`.claude/skills` を選ぶと `CLAUDE.md` に、skill を読むよう促す 1 行を自動追記します（ファイルが無ければ新規作成、既存の本文は維持されます）。`AGENTS.md` に入るのは次の行です。
 
 ```md
 End-to-end tests use e2e; read .agents/skills/e2e/SKILL.md before writing or running one.
+```
+
+`CLAUDE.md` に入る行は、`.claude/skills` 側の `SKILL.md` を指します。
+
+```md
+End-to-end tests use e2e; read .claude/skills/e2e/SKILL.md before writing or running one.
 ```
 
 `SKILL.md` を開いてみてください。あなたが第 01〜13 章で学んだことが、エージェント向けに凝縮されています。
@@ -95,7 +101,13 @@ Tools (run one with call {tool, args}):
 - `Credentials: "alice" (... password secret "alice.password")` とあり、エージェントはパスワードの値を見ず、`type_secret` で名前を指定して埋めさせます（第 09 章）。
 - エージェントがロケータを**書く前に試せる**のが `locate` です。
 
+`open_session` の直後に開いているのは、config の `app` の URL（ここではルート）です。`Add` ボタンは `/todos` にあるので、先に `navigate` で開いてから `locate` を試します。`locate` は待たずに今の画面を調べるので、`navigate` の直後で描画が終わっていないと 0 件になることがあります（手元でも起きました）。そのときは少しおいてからもう一度試すか、`observe` で画面を確かめてください。
+
 ```text
+call {tool: "navigate", args: {url: "/todos"}}
+→ Navigated to /todos.
+  Test line: await app.open("/todos");
+
 call {tool: "locate", args: {role: "button", name: "Add"}}
 → 1 node matches getByRole("button", name: "Add").
   Use: screen.getByRole("button", "Add")
@@ -105,13 +117,9 @@ call {tool: "locate", args: {label: "Email"}}
   A test using this locator would fail with LOCATOR_NOT_FOUND. Check the accessible name in the observation (observe), or loosen the match with exact: false.
 ```
 
-操作のたびに**その操作を再現するテストの 1 行**が返ります。
+`navigate` の結果に `Test line:` が付いていたように、操作のたびに**その操作を再現するテストの 1 行**が返ります。
 
 ```text
-call {tool: "navigate", args: {url: "/todos"}}
-→ Navigated to /todos.
-  Test line: await app.open("/todos");
-
 call {tool: "tap", args: {target: "n24006"}}
 → Tapped #n24006.
   Test line: await screen.getByRole("button", "Add").tap();
@@ -123,7 +131,7 @@ call {tool: "test_lines"}
   await screen.getByRole("button", "Add").tap();
 ```
 
-`Test line:` のロケータは、その瞬間の画面で**その 1 つだけ**に一致することを確かめた上で書かれています（ロールと名前が第一、test id は最後、同じ名前・ロールの要素が複数あれば `.nth()` やコンテナで絞る）。
+`Test line:` のロケータは、その瞬間の画面で**その 1 つだけ**に一致することを確かめた上で書かれています（ロールと名前が第一、test id は最後、同じ名前・ロールの要素が複数あれば `.nth()` やコンテナで絞る）。一意に決まるロケータが見つからない操作では、`Test line:` の代わりに `No test line:` と理由が返り、`test_lines` の下書きでは `//` のコメントになります。失敗した操作は、テスト行を出さず記録もしません。
 
 #### `open_session` の拡張オプション（`path` / `test` / `attach`）
 
@@ -165,7 +173,7 @@ Claude Code で `my-e2e-hands-on/` を開き、こう頼みます。
 Write an e2e test for upgrading to the Pro plan on the billing page, signed in as alice. Write it while you walk the flow in the app with the e2e MCP server. Put it in tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts.
 ```
 
-エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足します。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` で通るまで直します。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`npx e2e run <ファイル>:<行> --step` で止めて `open_session { attach }` で画面を確認して直します。`session: 'alice'` のテストは `open_session { test }` では開けません（`SESSION_TEST_UNSUPPORTED`）。
+エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足します。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` で通るまで直します。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`npx e2e run <ファイル>:<行> --step` で止めて `open_session { attach }` で画面を確認して直します。`session` を使うテストは `open_session { test }` では開けません（`SESSION_TEST_UNSUPPORTED`）。
 
 できたテストを、**あなたが**レビューします。これが Part 1 で身に付けた力の使いどころです。
 
@@ -176,7 +184,7 @@ Write an e2e test for upgrading to the Pro plan on the billing page, signed in a
 | 構造 | 共通の準備は `beforeEach` かフィクスチャか。`describe` の本体が同期か。ターゲット絞り込みに廃止済みの `requires` ではなく `platforms` を使っているか | 04 |
 | ゴール | `act` は 1 ゴール 1 結果か。直後に `expect` があるか。値は `params` か。画面の言葉か | 06 |
 | キャッシュ | `act` の後の確認がロケータの `expect` か（値の `expect` では記録されない） | 07 |
-| 認証 | ログインは `session: 'alice'` か。パスワードを文字列で書いていないか | 09 |
+| 認証 | 状態を読むだけなら保存セッション（`session: 'alice'`）か。状態を変えるなら `sid` を分けているか（第 09 章の方法 1 か 2）。パスワードを文字列で書いていないか | 09 |
 | API 呼び出し | 生 `fetch` ではなく組み込みの `request` フィクスチャと `expect(res).toBeOK()` を使っているか | 10 |
 | タグ | モデルを使うなら `tags: ['agent']` が付いているか | 06, 12 |
 | 判定の分担 | 「無いこと」を `agent.assert` に聞いていないか。厳密に書けることを `assert` に任せていないか | 06 |
@@ -257,7 +265,7 @@ cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 2. できたテストを上のレビュー表でチェックし、直す点を手元のメモに列挙する（無ければ「なし」と、その理由）。
 3. 直したテストを `tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts` として残し、`npx e2e run tests/14-coding-agents-mcp-bug-bash` で通す。
 
-ページ下部の「模範解答を見る」（`billing-by-agent.e2e.ts`）に、レビュー後の形の一例があります。
+ページ下部の「模範解答を見る」（`billing-by-agent.e2e.ts`）に、レビュー後の形の一例があります。プランを変えるテストなので、別名のセッション `alice-billing` を使っています。このセッションを保存する setup は、第 09 章「3. セッションを使う」の方法 2 のものをそのまま使ってください。
 
 ## よくある失敗
 

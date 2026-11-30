@@ -168,7 +168,8 @@ node -e "const f=require('fs').readdirSync('.e2e/cache')[0]; console.log(JSON.st
 
 | 呼び出し | 2 回目以降の費用 |
 | --- | --- |
-| `act` + 直後の確認（`expect(locator)`、`expect(browser)`、`locator.waitFor()`、`agent.assert` 等） | ほぼ 0（リプレイ） |
+| `act` + 直後の確認（`expect(locator)`、`expect(browser)`、`locator.waitFor()` 等） | ほぼ 0（リプレイ） |
+| `act` + `agent.assert` / `agent.waitFor` での確認 | `act` はほぼ 0（リプレイ）。確認の `assert` / `waitFor` は毎回モデルを呼ぶ |
 | `act` のみ（直後の確認なし） | 毎回フル |
 | `assert` / `extract` | 毎回 1〜2 回のモデル呼び出し |
 | `waitFor` | 画面が変わるたびに 1 回 |
@@ -234,11 +235,11 @@ npx e2e run tests/07-replay-cache
 
 ## 自分の言葉で書き直す
 
-`tests/07-replay-cache/rename.e2e.ts` を作り、次を試してください（コードは第 06 章の 1 つ目のテストとほぼ同じで構いません）。
+`tests/07-replay-cache/rename.e2e.ts` を作り、次を試してください（コードは第 06 章の 1 つ目のテストとほぼ同じで構いません）。todo のタイトルは変数 1 つにまとめ、`params` と `expect` の両方でその変数を使います。`params` の値だけを書き換えると、`expect` が待つタイトルと食い違ってテストが失敗するからです。
 
 1. `act` + `expect` のテストを書き、2 回走らせて 2 回目が `self-finalized` になることを確認する。
 2. **テスト名だけ**を変えて走らせ、`missed no-entry` に戻ることを確認する。
-3. 名前を戻し、今度は **`params` の値だけ**を変えて走らせ、同じく `missed` になることを確認する。
+3. 名前を戻し、今度は**タイトルの変数の値だけ**を変えて走らせ、同じく `missed` になることを確認する（`params` に渡る値が変わるので、鍵も変わります）。
 4. 手元のメモに「キャッシュの鍵に入るもの」を自分の言葉でまとめる。
 
 この演習は「変えて走らせて見る」ことが本体です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。

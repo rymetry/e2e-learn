@@ -287,7 +287,7 @@ git clone https://github.com/rymetry/testing-sandbox.git ../testing-sandbox
 npm --prefix ../testing-sandbox install
 ```
 
-`APP_DIR` で動かすと、出力の最初に `✓ target "web" command ready 3.24s` と出て、アプリのログは `.e2e/logs/app.log` に残ります。`reuseExisting: true` は「既に 3000 番で動いていればそれを使う」という意味です（CI では無視されます）。
+`APP_DIR` で動かすと、出力の最初に `✓ target "web" command at http://localhost:3000/ ready 1.96s` のような行が出ます（秒数は環境で変わります）。アプリのログは `.e2e/logs/app.log` に残ります。`reuseExisting: true` は「既に 3000 番で動いていればそれを使う」という意味です（CI では無視されます）。
 
 実務では「アプリと同じリポジトリにテストがあり、ランナーが起動する」形が一番多く、ステージングやプレビュー環境に向けるときは `APP_URL` を使います。
 

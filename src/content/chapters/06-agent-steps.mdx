@@ -263,7 +263,7 @@ npx e2e run tests/06-agent-steps
       Cache  4 missed
 ```
 
-初回は 17 回のモデル呼び出し、約 63,000 トークンです。`Cache 4 missed` は「4 つの `act` に記録が無かった（今回記録した）」という意味です。もう一度実行してみてください。[第 07 章](/chapters/07-replay-cache/)の話が先に見えます。
+初回は 17 回のモデル呼び出し、約 63,000 トークンです。`Cache 4 missed` は「4 つの `act` に使える記録が無く、モデルが最初から実行した」という意味で、「今回記録した」という意味ではありません。記録が保存されるかどうかは、`act` の後に続く確認が通ったかなどで決まります。保存されなかった `act` があれば、同じ行に `not saved` の件数が出ます。もう一度実行してみてください。[第 07 章](/chapters/07-replay-cache/)の話が先に見えます。
 
 ## 読む
 
@@ -277,13 +277,15 @@ npx e2e run tests/06-agent-steps
 
 `tests/06-agent-steps/billing-agent.e2e.ts` を作り、次を満たすテストを書いてください。
 
-1. `{ session: 'alice', tags: ['agent'] }` で `/settings/billing` を開く（セッション保存は[第 09 章](/chapters/09-authentication/)で作ります。第 09 章をまだ終えていない場合は、テスト冒頭で `/login` から `alice` / `password123` でサインインして `/settings/billing` へ進んでも構いません）。
+1. `{ tags: ['agent'] }` を付け、テストの冒頭で `/login` を開いて `alice` / `password123` でサインインする。ヘッダーに "Signed in as alice" が出るのを `expect` で待ってから `/settings/billing` を開き、`status` が "Current plan: Free" であることを確かめる。
 2. `agent.act` で Pro プランにアップグレードする（確認ダイアログが出ます。結果は「Pro になる」の 1 つなので 1 ゴールです）。
 3. `expect` で `status` に "Pro" が含まれることを固定する。
 4. `agent.assert` で「現在のプランとして Pro が表示されている」ことを判定する。
 5. アップグレードのボタンが消えたことを `expect(...).toBeHidden()` で確認する。
 
-手順 5 を `agent.assert('there is no longer a button to upgrade')` と書くとどうなるか試してください。「無いこと」は画面の一部しか見えていない可能性があるため、モデルは断定できず `ASSERTION_INCONCLUSIVE` になりやすいです。**無いことの確認は `expect`**、あることの読み取りは `assert`、と覚えてください。
+手順 1 で保存セッション（[第 09 章](/chapters/09-authentication/)の `session: 'alice'`）を使わないのは、このテストがプランを変えるからです。練習用アプリはプランをサーバー側に保存しているので、同じ保存セッションを使うテスト同士はプランも共有します。`session: 'alice'` で書くと、同じく `alice` でプランを上げる第 09 章の `billing.e2e.ts` と一緒に走ったとき、順序しだいでどちらかが失敗します。詳しくは第 09 章の「3. セッションを使う」で説明します。サインインの後は "Signed in as alice" を待ってから次のページを開いてください。待たずに `app.open` すると、サインインの処理と競合して失敗することがあります。
+
+手順 5 を `agent.assert('there is no longer a button to upgrade')` と書くとどうなるかも試してみてください。無いことも `agent.assert` で聞けますし、通ることもあります（手元の実行では通りました）。ただ、画面に見えている範囲だけでは判断の材料が足りず、`ASSERTION_INCONCLUSIVE` になる場合があります。そのため結果が実行ごとに揺れやすく（flaky）、無いことを確かめるなら `expect(...).toBeHidden()` のほうが確実です。あることの読み取りは `assert`、無いことの確認は `expect` と使い分けてください。
 
 詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 

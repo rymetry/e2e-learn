@@ -128,8 +128,64 @@ npx e2e run tests/09-authentication
 
 - `{ session: 'alice' }` を付けたテストは、保存された cookie・localStorage・IndexedDB を持った状態で始まります。ページは開かれていないので、最初に `app.open` します。
 - `describe` に付ければ中の全テストに効きます。3 つ目のテストは付けていないので、未ログインのまま `/login` に飛ばされます。
-- 2 つのテストが**同じセッション**を復元しますが、ブラウザ側の状態は互いに影響しません。復元は「保存時点のコピー」から始まるからです。ただし、練習用アプリのデータはサーバー側のセッションにあるので、`upgrades to Pro` の後に同じ `sid` で開けば Pro のままです。ログイン状態も同じで、同じ `sid` を使うクライアントの 1 つがサインアウトすると、もう一方のログインも外れます（練習用アプリの `/api/logout` の後、同じ `sid` の `/api/me` が `{"username":null}` になることを確認しました）。サインアウトを試すテストを `session: 'alice'` で書くと、並列に走る `billing` のテストなどが巻き込まれるので、そのテストだけは自分でサインインしたセッションで行います。テストの順序に依存しないよう、各テストは自分で状態を作るか確認するかしてください。
+- 2 つのテストが**同じセッション**を復元しますが、ブラウザ側の状態は互いに影響しません。復元は「保存時点のコピー」から始まるからです。
 - 必要な setup テストは、ディレクトリ単位の実行でも、`:行番号` で 1 つだけ選んだときでも自動で先に走ります。
+
+#### サーバー側の状態は共有される
+
+保存セッションに入るのは cookie、localStorage、IndexedDB だけで、サーバーや DB の状態は入りません（公式の [Authentication](https://e2e.com/docs/authentication) の「Session rules」）。練習用アプリは、プランや todo を `sid` cookie ごとにサーバー側へ保存しています。そのため、同じ保存セッションを復元したテスト同士は、サーバー側の状態も共有します。
+
+たとえば `upgrades to Pro` の後に同じ `sid` で開けば、プランは Pro のままです。ログイン状態も同じで、同じ `sid` を使うクライアントの 1 つがサインアウトすると、もう一方のログインも外れます（練習用アプリの `/api/logout` の後、同じ `sid` の `/api/me` が `{"username":null}` になることを確認しました）。
+
+上の `billing.e2e.ts` が通るのは、同じファイルのテストが既定では上から順に 1 つのワーカーで走り、`Current plan: Free` の確認が先に済むからです。別のファイルにも `session: 'alice'` でプランを上げるテストがあると、実行の順序しだいで、後に走った方が `Current plan: Free` の確認や `Upgrade to Pro` ボタンの操作で失敗します。
+
+そこでこの教材では、**状態を変えるテストは保存セッションを共有しない**ことにしています。これは e2e の決まりではなく、上の公式の仕様と練習用アプリの作りから導いた指針です。状態を読むだけのテストは、これまでどおり `session: 'alice'` で構いません。`sid` を分ける方法は 2 つあります。
+
+**方法 1: テストの中で自分でサインインする。** テストは新しいブラウザコンテキストで始まるので、`sid` も新しくなります。章末の演習の模範解答もこの形です。
+
+```ts
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+test('upgrades to Pro on its own sid', async ({ app, screen }) => {
+  const alice = credentials.user('alice');
+  await app.open('/login');
+  await screen.getByLabel('Username').fill(alice.username);
+  await screen.getByLabel('Password').fill(alice.password);
+  await screen.getByRole('button', 'Sign in').tap();
+  // サインインが終わるのを待ってから次へ進む。待たないと次の app.open と競合する
+  await expect(screen.getByText('Signed in as alice')).toBeVisible();
+
+  await app.open('/settings/billing');
+  await expect(screen.getByRole('status')).toHaveText('Current plan: Free');
+  // ここから先でプランを変えても、ほかのテストの sid には影響しない
+});
+```
+
+**方法 2: 別の名前のセッションを保存する setup を足す。** setup ごとにサインインし直すので、`sid` が分かれます。セッション名は `/^[A-Za-z0-9_.-]{1,128}$/` に合えば自由に付けられます（[test リファレンス](https://e2e.com/docs/reference/test)の `sessions`）。1 つの名前を宣言できる setup は 1 つだけなので、`alice` の setup とは別に作ります。[第 14 章](/chapters/14-coding-agents-mcp-bug-bash/)の模範解答はこの形を使います。
+
+```ts title="tests/09-authentication/billing.setup.e2e.ts"
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+
+// プランを変えるテスト用のセッション。alice とは別にサインインするので sid が分かれる
+test.setup('sign in as alice for billing', { sessions: ['alice-billing'] }, async ({ app, screen, session, browser }) => {
+  const alice = credentials.user('alice');
+
+  await app.open('/login');
+  await screen.getByLabel('Username').fill(alice.username);
+  await screen.getByLabel('Password').fill(alice.password);
+  await screen.getByRole('button', 'Sign in').tap();
+
+  // save の前に、サインインできたことを必ず確かめる
+  await expect(browser).toHaveURL('/todos');
+  await expect(screen.getByText('Signed in as alice')).toBeVisible();
+
+  await session.save('alice-billing');
+});
+```
+
+使う側には `{ session: 'alice-billing' }` を付けます。同じ名前を使うテスト同士はやはり `sid` を共有するので、状態を変えるテストが増えたら、セッションの名前も分けてください。
 
 セッションは 1 回の実行の間だけ有効で、メモリ上の鍵で暗号化されてディスクに置かれ、終了時に消されます。別の実行に持ち越されることはありません。
 
@@ -157,7 +213,7 @@ await agent.act('sign in with the given credentials', {
 ただし、置き換えが効かない経路があります。主なものは次のとおりです。詳しくは公式の Security ガイドの「[What can still leak](https://e2e.com/docs/security#what-can-still-leak)」を読んでください。
 
 - スクリーンショットで隠されるのはパスワード欄だけです。秘密を fill した後もスクリーンショットはモデルに渡るので、パスワードの表示切り替えなどで値が別の場所に出たり、普通の入力欄に秘密を入れたりすると、その値はモデルのプロバイダにも届きます。テストには本番で使わない専用の値を使ってください。
-- 置き換えは「同じ文字列」にしか効きません。アプリが値を加工して表示する（末尾 4 桁だけ出す等）と、その部分は残ります。秘密の入力は setup テストに閉じ込め、結果だけを確認する形にしてください。サインアウトのように保存セッションを共有できないテストだけは、パスワード欄への `fill` をそのテストの中で行います（演習を参照）。
+- 置き換えが効くのは、書いたとおりの値だけではありません。JSON・HTML のエスケープやパーセントエンコードをした形、大文字小文字の違い（CSS の `text-transform` で見た目が変わった場合など）、空白を詰めた形も伏せられます。長さの上限で切られた文字列も、末尾が値の先頭部分（8 文字以上、16 文字未満の値なら半分）と一致すれば対象です（公式の [Security リファレンス](https://e2e.com/docs/reference/security)の「Redaction」）。それでも、アプリが値を加工して表示する（末尾 4 桁だけ出す等）と、その部分は残ります。秘密の入力は setup テストに閉じ込め、結果だけを確認する形にしてください。サインアウトのように保存セッションを共有できないテストだけは、パスワード欄への `fill` をそのテストの中で行います（演習を参照）。
 - 動画は何も隠さず、テキスト以外のダウンロードは届いたまま残ります。アプリの標準出力・標準エラーをそのまま書く `command.log` と、サインインでアプリが cookie に入れた値も置き換えの対象外です。秘密を入力したテストの成果物は、共有する前に確認してください。
 
 ### 5. パスワード以外の秘密: `secrets`

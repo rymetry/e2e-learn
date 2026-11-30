@@ -56,7 +56,7 @@ test('GET /api/todos starts empty and answers JSON', async ({ request }) => {
 - `request` の各呼び出しは `GET /api/todos` のように**レポートや `trace.md` のステップとして記録**され、既定で `actionTimeout`（30 秒、`{ timeout }` で上書き可）が効きます。生の `fetch` と違い、応答待ちのまま止まり続けることがなく、失敗箇所がトレースにそのまま残ります。
 - **`expect(response).toBeOK()`** は 2xx ステータスであることを検査します。失敗するとステータスコードとオリジン・パスを表示してくれます。
 - `response` は `WebResponse` 型で、`response.headers` はすべて小文字キーのオブジェクト（`Record<string, string>`）です。`headers.get('content-type')` ではなく **`response.headers['content-type']`** で読みます。
-- `toMatchSchema(スキーマ)` は Standard Schema（Zod / Valibot / ArkType）を受け取り、**型付きの値**を返します。`done: z.boolean()` をわざと `done: z.string()` に壊して走らせると、どの項目が食い違ったかを明示して失敗します。
+- `toMatchSchema(スキーマ)` は Standard Schema（Zod / Valibot / ArkType）を受け取り、**型付きの値**を返します。次の 2 節のテストを書いた後で、`done: z.boolean()` をわざと `done: z.string()` に壊して走らせてみてください。どの項目が食い違ったかを示して失敗します（この 1 節の時点では一覧が空なので、壊しても通ってしまいます）。
 
 > **注意: `request` と同名のフィクスチャは組み込みを拡張・置換する**
 > `test.extend()` で `request` という名前のフィクスチャを定義すると、組み込みの `request` を拡張します（関数の中で自分の名前を受け取らなければ置換）。テスト・フック・他のフィクスチャはその値を受け取りますが、型は組み込みの `APIRequest` のままで変えられません。アプリ固有の形のラッパーを作るときは `api` など別の名前を付けてください。また、`request` はテストスコープのフィクスチャなので、`beforeAll` / `afterAll` や worker フィクスチャでは受け取れません。
