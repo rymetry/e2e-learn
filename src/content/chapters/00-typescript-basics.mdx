@@ -148,8 +148,8 @@ node basics/04-async.mjs
 
 ルールは 2 つだけです。
 
-- 時間のかかる処理（`app.open`、画面を待つ `expect(ロケータ)`、`agent.act` など）には `await` を付ける。値をそのまま比べる `expect(1 + 1).toBe(2)` には要らない。
-- `await` を使う関数には `async` を付ける。テストの `async ({ app }) => {}` の `async` はそのためです。
+- 時間のかかる処理（`app.open`、画面を待つ `expect(ロケータ)`、`agent.act` など）には `await` を付けます。値をそのまま比べる `expect(1 + 1).toBe(2)` には要りません。
+- `await` を使う関数には `async` を付けます。テストの `async ({ app }) => {}` の `async` はそのためです。
 
 ### 5. テンプレート文字列とアロー関数
 
@@ -194,9 +194,9 @@ e2e のテストでは、型はほとんど自動で付きます。`{ app, brows
 
 `basics/06-exercise.mjs` を作り、次を満たすコードを書いてください。
 
-1. `const user = { name: 'alice', plan: 'Free' }` から分割代入で `name` と `plan` を取り出す。
-2. `wait(300)` のような待つ関数を作り、`async` 関数の中で 2 回 `await` する。
-3. 最後に `` `${name} is on the ${plan} plan` `` を表示する。
+1. `const user = { name: 'alice', plan: 'Free' }` から分割代入で `name` と `plan` を取り出します。
+2. `wait(300)` のような待つ関数を作り、`async` 関数の中で 2 回 `await` します。
+3. 最後に `` `${name} is on the ${plan} plan` `` を表示してください。
 
 `node basics/06-exercise.mjs` を実行して `alice is on the Free plan` が出れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
@@ -204,15 +204,15 @@ e2e のテストでは、型はほとんど自動で付きます。`{ app, brows
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `await is only valid in async functions` | `async` の無い関数の中で `await` した | その関数に `async` を付ける |
-| `Cannot read properties of undefined` | `undefined` の先をさらに読んだ（`todos[5].title` など。`todo.titel` のように無いキーを読むだけなら `undefined` になり、エラーは出ない） | 添字やキーの綴りを確認する |
-| 待つはずの処理が一瞬で終わる | `await` の付け忘れ | 時間のかかる呼び出しに `await` を付ける |
+| `await is only valid in async functions` | `async` の無い関数の中で `await` した | その関数に `async` を付けます |
+| `Cannot read properties of undefined` | `undefined` の先をさらに読んだ（`todos[5].title` など。`todo.titel` のように無いキーを読むだけなら `undefined` になり、エラーは出ない） | 添字やキーの綴りを確認してください |
+| 待つはずの処理が一瞬で終わる | `await` の付け忘れ | 時間のかかる呼び出しに `await` を付けます |
 
 ## まとめ
 
-- `import { 名前 } from 'パッケージ'` で部品を借りる。
-- `{ キー: 値 }` がオブジェクト、`[ ... ]` が配列、`const { a, b } = obj` が分割代入。
-- 時間のかかる処理には `await`、`await` を使う関数には `async`。
-- `` `...${式}...` `` がテンプレート文字列、`(引数) => 本体` がアロー関数。
+- `import { 名前 } from 'パッケージ'` で部品を借ります。
+- `{ キー: 値 }` がオブジェクト、`[ ... ]` が配列、`const { a, b } = obj` が分割代入です。
+- 時間のかかる処理には `await` を、`await` を使う関数には `async` を付けます。
+- `` `...${式}...` `` がテンプレート文字列、`(引数) => 本体` がアロー関数です。
 
 次は[第 01 章: セットアップと初回実行](/chapters/01-setup-and-first-run/)へ進みましょう。

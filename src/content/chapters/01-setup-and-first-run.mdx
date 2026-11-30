@@ -103,11 +103,11 @@ test('app opens', async ({ app, browser }) => {
 
 | 行 | 意味 |
 | --- | --- |
-| `import { test } from '@e2e-dev/web'` | ブラウザ用の `test` を借りる（`browser` フィクスチャが型付きで使える版） |
-| `import { expect } from 'e2e'` | 「こうなっているはず」を書くための `expect` を借りる |
-| `test('app opens', async ({ app, browser }) => { ... })` | `app opens` という名前のテストを登録する。本体は `async` のアロー関数で、道具箱から `app` と `browser` を取り出す |
-| `await app.open('/')` | アプリのトップページを開く。時間がかかるので `await` |
-| `await expect(browser.locator('body')).toBeVisible()` | ページの `body` が見えていることを確認する。これも待つので `await` |
+| `import { test } from '@e2e-dev/web'` | ブラウザ用の `test` を借ります（`browser` フィクスチャが型付きで使える版） |
+| `import { expect } from 'e2e'` | 「こうなっているはず」を書くための `expect` を借ります |
+| `test('app opens', async ({ app, browser }) => { ... })` | `app opens` という名前のテストを登録します。本体は `async` のアロー関数で、道具箱から `app` と `browser` を取り出しています |
+| `await app.open('/')` | アプリのトップページを開きます。時間がかかるので `await` を付けます |
+| `await expect(browser.locator('body')).toBeVisible()` | ページの `body` が見えていることを確認します。これも待つので `await` が要ります |
 
 `app`、`browser`、`screen`、`agent` のような道具を **フィクスチャ** と呼びます。テストが始まるときに e2e が用意し、終わると片付けます。自分で `new` したり閉じたりする必要はありません。
 
@@ -251,9 +251,9 @@ npx e2e run tests/01-setup-and-first-run/example.e2e.ts:4
 
 `tests/01-setup-and-first-run/todos-opens.e2e.ts` を新しく作り、次を満たすテストを書いてください。
 
-1. `/todos` を開く。
-2. URL が `/todos` になっていることを `expect(browser).toHaveURL('/todos')` で確認する。
-3. `body` が見えていることを確認する。
+1. `/todos` を開きます。
+2. URL が `/todos` になっていることを `expect(browser).toHaveURL('/todos')` で確認します。
+3. `body` が見えていることも確認してください。
 
 `npx e2e run tests/01-setup-and-first-run` で 2 つのテストが通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
@@ -261,17 +261,17 @@ npx e2e run tests/01-setup-and-first-run/example.e2e.ts:4
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `NO_TESTS` | ファイル名が `*.e2e.ts` でない、または `tests/` の外に置いた | `tests/01-setup-and-first-run/<名前>.e2e.ts` に置く |
-| `APP_UNREACHABLE` | `APP_URL` の指す先にアプリがいない | URL を確認する。公開 URL なら `APP_URL` を外す |
-| `NODE_UNSUPPORTED` | Node.js のバージョンが古い | Node.js 24.8 以上（または 22.22.3 以上）へ上げる |
-| `MODEL_UNAVAILABLE` | `agent` フィクスチャを使ったのにモデルが未設定 | この章では `agent` を使わない。[第 06 章](/chapters/06-agent-steps/)で設定する |
-| `:行番号` を付けたら `NO_TESTS` になる | 指定した行が `test(` の行でない（上の行を編集してずれた） | `test(` の行番号を数え直す。`NO_TESTS` のメッセージにテストのある行が出る |
+| `NO_TESTS` | ファイル名が `*.e2e.ts` でない、または `tests/` の外に置いた | `tests/01-setup-and-first-run/<名前>.e2e.ts` に置きます |
+| `APP_UNREACHABLE` | `APP_URL` の指す先にアプリがいない | URL を確認してください。公開 URL なら `APP_URL` を外します |
+| `NODE_UNSUPPORTED` | Node.js のバージョンが古い | Node.js 24.8 以上（または 22.22.3 以上）へ上げます |
+| `MODEL_UNAVAILABLE` | `agent` フィクスチャを使ったのにモデルが未設定 | この章では `agent` を使いません。[第 06 章](/chapters/06-agent-steps/)で設定します |
+| `:行番号` を付けたら `NO_TESTS` になる | 指定した行が `test(` の行でない（上の行を編集してずれた） | `test(` の行番号を数え直してください。`NO_TESTS` のメッセージにテストのある行が出ます |
 
 ## まとめ
 
-- プロジェクトは `package.json`（版の管理）、`e2e.config.ts`（どこで何をテストするか）、`tests/**/*.e2e.ts`（テスト本体）でできている。
-- `npx e2e run <ディレクトリ>` で章ごとに、`<ファイル>:<行>` でテスト 1 つだけ実行できる。
-- 結果は `.e2e/report.json`（機械向け）と `.e2e/results/<テスト>/trace.md`（人間向け）に残る。
-- 失敗ブロックは「エラーコード → アプリのログ → trace」の順に読み、行は `Failed` 行と trace.md の `Look at:` で確かめる。
+- プロジェクトは `package.json`（版の管理）、`e2e.config.ts`（どこで何をテストするか）、`tests/**/*.e2e.ts`（テスト本体）でできています。
+- `npx e2e run <ディレクトリ>` で章ごとに、`<ファイル>:<行>` でテスト 1 つだけ実行できます。
+- 結果は `.e2e/report.json`（機械向け）と `.e2e/results/<テスト>/trace.md`（人間向け）に残ります。
+- 失敗ブロックは「エラーコード → アプリのログ → trace」の順に読み、行は `Failed` 行と trace.md の `Look at:` で確かめましょう。
 
 次の[第 02 章: ロケータ](/chapters/02-locators/)では、`body` のような雑な指定ではなく、「"Add" というボタン」「"New todo" という入力欄」のように画面の部品を正確に指す方法を学びます。
