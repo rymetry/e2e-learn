@@ -21,7 +21,7 @@ solutionFiles:
 
 ## この章で分かること
 
-- 第 01〜14 章で触れなかった機能と最新エコシステムの補足。
+- 第 01〜14 章で触れなかった機能とエコシステムの補足。
   - **プロジェクトツール**（`defineTool`）: agent が goal の途中で呼べる自前の関数（データ準備やテスト用 API の呼び出し、計算済みスタイルの読み取り）。**手を動かす**
   - **環境変数**: 認証情報の差し替え、キャッシュの置き場、CI モードなど。**手を動かす**
   - **telemetry**: CLI が何を送るか、止め方。**手を動かす**
@@ -33,7 +33,7 @@ solutionFiles:
 
 - [第 14 章](/chapters/14-coding-agents-mcp-bug-bash/)までを終えていること。1 のハンズオン（および 5 で `explore()` を試す場合）でモデルを使います。
 
-## 一緒に書く
+## 一緒にやってみる
 
 ### 1. プロジェクトツール
 
@@ -309,7 +309,7 @@ e2e の周辺パッケージと、必要になったときに読む公式ドキ�
 | **エンジン自作** | [Writing an engine](https://e2e.com/docs/writing-an-engine) | Web / モバイル / デスクトップ以外の独自対象を駆動するエンジンを自作するとき |
 | **他フレームワークからの移行** | [Migrate guides](https://e2e.com/docs/migrate) | 既存の Playwright / Cypress / Selenium / Appium / Detox / Maestro のテストを移すとき。対応表は他人のコードを読む辞書にもなる |
 
-## 読む
+## 参考ドキュメント
 
 - [Project tools](https://e2e.com/docs/tools)（公式ドキュメント）: 全部。`context.read` による計算済みスタイル読み取りも確認してください。
 - [Environment リファレンス](https://e2e.com/docs/reference/environment): 「Credentials and secrets」「Run mode」「What app processes inherit」。
@@ -317,13 +317,13 @@ e2e の周辺パッケージと、必要になったときに読む公式ドキ�
 - [Decision models](https://e2e.com/docs/decision-models): 冒頭と「Limits」。
 - [e2e/runner リファレンス](https://e2e.com/docs/reference/runner): `run`、`explore`、`list`、`openHost`。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 1. `e2e.config.ts` の `reset_session` ツール（`POST /api/reset`）を使って、「todo を 1 件入れた後に agent にセッションを初期化させ、画面が空に戻ること」を確かめるテストを `tests/a1-appendix-tools-and-settings/reset-tool.e2e.ts` に書きます。
 2. `E2E_CACHE_DIR` を別の場所にして第 07 章のテストを走らせ、`.e2e/cache/` に何も増えないことを確かめます。
 3. 手元のメモに、自分の実務のアプリで agent に持たせたいプロジェクトツールを 3 つ、`mutates` の真偽と一緒に書きます。
 
-解答例はページ下部の「模範解答を見る」（`reset-tool.e2e.ts` と `run-from-code.mjs`）を確認してください。
+ページ下部の「解答例を見る」（`reset-tool.e2e.ts` と `run-from-code.mjs`）を確認してください。
 
 ## よくある失敗
 

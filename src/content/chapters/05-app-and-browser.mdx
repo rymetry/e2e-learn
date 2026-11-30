@@ -27,7 +27,7 @@ solutionFiles:
 - [第 04 章](/chapters/04-test-structure/)を終えていること。
 - モデルは不要です。`APP_DIR` の節だけ、練習用アプリ（[Testing Sandbox リポジトリ](https://github.com/rymetry/testing-sandbox)）を手元に clone している必要があります（任意）。
 
-## 一緒に書く
+## 一緒にやってみる
 
 ### 1. `app`: 開く、戻る
 
@@ -232,7 +232,7 @@ await expect(screen.getByRole('status', 'Iframe status')).toHaveText(
 );
 ```
 
-### 6. config: どこで、どのブラウザで
+### 6. config: 接続先とブラウザの設定
 
 `e2e.config.ts` をもう一度見ます。設定オブジェクトは `defineConfig({ ... })` で包む書き方（`typeof config` を `test.extend` の型引数に渡せるよう、推論された型が保たれます）のほか、`satisfies E2EConfig` を付ける書き方も選べます。
 
@@ -303,7 +303,7 @@ npx e2e run tests/05-app-and-browser
       Tests  8 passed (8)
 ```
 
-## 読む
+## 参考ドキュメント
 
 - [app リファレンス](https://e2e.com/docs/reference/app): 全体（短くまとまっています）。
 - [Browser ガイド](https://e2e.com/docs/browser): 「Mock an API」「Handle a dialog」「Emulate dark mode and reduced motion」「Cookies」「Pick a browser」。
@@ -311,7 +311,7 @@ npx e2e run tests/05-app-and-browser
 - [Browser リファレンス](https://e2e.com/docs/reference/web): 「Options」の表と「The browser fixture」の表。各メソッドは必要になったときに引きます。
 - オフライン参照・CLI 補足: `node_modules/e2e/docs/reference/app.mdx`、`node_modules/e2e/docs/reference/web.mdx`、`npx e2e guide setup` も参照できます。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `tests/05-app-and-browser/mock-me.e2e.ts` を作り、次を満たすテストを書いてください。
 
@@ -320,7 +320,7 @@ npx e2e run tests/05-app-and-browser
 3. ログインしていないのに、ヘッダーに "Signed in as alice" と "Sign out" ボタンが出ていることを確認します。
 4. "Sign in" リンクが無いことを確認します（ヒント: `toHaveCount(0)`）。
 
-`npx e2e run tests/05-app-and-browser` で全部通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
+`npx e2e run tests/05-app-and-browser` で全部通れば合格です。詰まったらページ下部の「解答例を見る」を開いて確認してください。
 
 ## よくある失敗
 

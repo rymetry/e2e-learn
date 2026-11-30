@@ -3,7 +3,7 @@ chapterNumber: "12"
 order: 12
 part: "part-1"
 title: "CI とレポーター"
-summary: "CI モードの挙動、タグ・シャードによる絞り込み、新レポーター群（dot / line / ctrf / htmlReporter）、e2e report、GitHub Actions や Vercel Previews 連携を学びます。"
+summary: "CI モードの挙動、タグ・シャードによる絞り込み、各種レポーター（dot / line / ctrf / htmlReporter など）、e2e report、GitHub Actions や Vercel Previews 連携を学びます。"
 modelRequirement: "optional"
 estimatedMinutes: 35
 e2eVersion: "0.25.0"
@@ -17,7 +17,7 @@ solutionFiles: []
 
 - `CI` 環境変数が何を変えるか（再試行、並列数、キャッシュのモード、`.only` の扱い）。
 - タグとフィルタ、シャードで「CI で走らせるもの」を選ぶ方法（`--tag`、`--exclude-tag`、`--grep`、`--target`、`--last-failed`、`--shard`）。
-- 最新レポーター群（`list`、`dot`、`line`、`json`、`junit`、`markdown`、`ctrf`、`@e2e-dev/github`、`@e2e-dev/html-reporter`）、stdout / stderr 分離、`e2e/reporters` ファクトリ、`e2e report`。
+- 各種レポーター（`list`、`dot`、`line`、`json`、`junit`、`markdown`、`ctrf`、`@e2e-dev/github`、`@e2e-dev/html-reporter`）、stdout / stderr 分離、`e2e/reporters` ファクトリ、`e2e report`。
 - `e2e init --ci` によるワークフロー自動生成、GitHub Actions の書き方、Vercel Previews 連携。
 
 ## 前提
@@ -25,7 +25,7 @@ solutionFiles: []
 - [第 11 章](/chapters/11-page-objects-and-visual/)までを終えていること。
 - ローカルの手順にモデルは不要です。GitHub 上で `agent` タグのテストまで走らせるのは任意で、Vercel AI Gateway などの API キーが要ります。
 
-## 一緒に書く
+## 一緒にやってみる
 
 この章にテストファイルはありません。これまで作ったテストを CI で動かし、レポーターや並列実行を設定します。
 
@@ -267,7 +267,7 @@ jobs:
 
 `--changed-since origin/main` と `@e2e-dev/decision` の「decision filter」を組み合わせると、変更に影響されないテストをモデルの判断で省けます。設定の詳細は [Test filters](https://e2e.com/docs/filters) を読んでください。
 
-## 読む
+## 参考ドキュメント
 
 - [Continuous integration](https://e2e.com/docs/ci)（公式ドキュメント）: 「Upload the reports」「Model credentials」「What CI changes」「Sharding」。
 - [GitHub Actions](https://e2e.com/docs/ci/github-actions): 「Web」のワークフロー全文。
@@ -277,7 +277,7 @@ jobs:
 - [CLI リファレンス](https://e2e.com/docs/reference/cli): `e2e init --ci`、`e2e report`。
 - オフライン補足: `npx e2e guide running`。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 手元のメモに次の 3 点を書き出してください。
 

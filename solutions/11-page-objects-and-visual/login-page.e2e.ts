@@ -1,4 +1,4 @@
-// 第 11 章「自分の言葉で書き直す」の解答例（テスト）。tests/11-page-objects-and-visual/ に login-page.ts と一緒に置いて動かす。
+// 第 11 章「自分でやってみる」の解答例（テスト）。tests/11-page-objects-and-visual/ に login-page.ts と一緒に置いて動かす。
 import { test as base } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { LoginPage } from './login-page';

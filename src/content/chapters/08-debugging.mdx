@@ -3,7 +3,7 @@ chapterNumber: "08"
 order: 8
 part: "part-1"
 title: "デバッグ"
-summary: "失敗ブロックと trace.md の読み方、--step と screen.pause() によるステップ実行、最新エラーコード体系、sleep を書かない待ち方を学びます。"
+summary: "失敗ブロックと trace.md の読み方、--step と screen.pause() によるステップ実行、エラーコード体系、sleep を書かない待ち方を学びます。"
 modelRequirement: "partial"
 estimatedMinutes: 35
 e2eVersion: "0.25.0"
@@ -32,9 +32,9 @@ solutionFiles:
 - [第 07 章](/chapters/07-replay-cache/)までを終えていること。5 番だけモデルが必要です。
 - 作業ディレクトリはハンズオン用プロジェクト `my-e2e-hands-on/` を前提とします。
 
-## 一緒に書く
+## 一緒にやってみる
 
-この章は「壊れたテストを読む」練習です。`tests/08-debugging/broken.e2e.ts` に 5 つの壊れたテストを `test.skip` で用意します。1 つずつ `test` に戻して実行し、失敗ブロックと `trace.md` を読んでから、直した版（ページ下部の「模範解答を見る」の `fixed.e2e.ts`）と見比べてください。
+この章は「壊れたテストを読む」練習です。`tests/08-debugging/broken.e2e.ts` に 5 つの壊れたテストを `test.skip` で用意します。1 つずつ `test` に戻して実行し、失敗ブロックと `trace.md` を読んでから、直した版（ページ下部の「解答例を見る」の `fixed.e2e.ts`）と見比べてください。
 
 ファイルは、1 番のブロック（`import` から始まります）の後に、2〜5 番のブロックを空行 1 つずつはさんでつなげて作ります。出力例の行番号（`:6:3` など）は、この組み立て方での値です。
 
@@ -195,7 +195,7 @@ SEED_DATA_MISSING: agent.act failed: The Todos page loaded and shows an empty li
 
 **読み方**: `agent.act` の失敗には、モデルの説明がそのまま付きます。コードが `SEED_DATA_MISSING` なのは、モデルが「前提のデータが無い」と判断したからです（製品の不具合なら `ACTION_FAILED`、操作できない UI なら `AUTOMATION_UNSUPPORTED`、モデルが回答を拒否したなら `MODEL_REFUSED`）。同じゴールでも、モデルの判断でコードが変わることがあります。手元で ChatGPT のサブスクリプションを使って 3 回実行したところ、2 回は `ASSERTION_FAILED`（ゴールを果たせないと判断した場合）、1 回は `SEED_DATA_MISSING` でした。Claude Code の ACP では `ACTION_FAILED` になったこともあります。どのコードでも直し方は同じで、ゴールの前提を先に作ることです。`--debug` の表で、何回モデルを呼び、何トークン使ったかが分かります。各ステップの会話の記録（transcript）も `.e2e/results/<テスト>/attempt-1/` に保存されます。
 
-**直し方**: ゴールの前提を先に作ります。todo を追加してからマークするか、[第 11 章](/chapters/11-page-objects-and-visual/)の `seedTodos` のように API で用意します。5 番には実行できる模範解答がありません。`fixed.e2e.ts` に入っているのは 1〜4 番だけで、5 番は `read-the-failure.md` に直し方の方針だけを書いています。
+**直し方**: ゴールの前提を先に作ります。todo を追加してからマークするか、[第 11 章](/chapters/11-page-objects-and-visual/)の `seedTodos` のように API で用意します。5 番には実行できる解答例がありません。`fixed.e2e.ts` に入っているのは 1〜4 番だけで、5 番は `read-the-failure.md` に直し方の方針だけを書いています。
 
 モデルが**間違った操作**をしたときの直し方は、第 06 章の「ゴールの書き方」の順です。1. ゴールを画面の言葉に直す、2. `context` / `agentContext` で語彙を足す、3. `system` で振る舞いを変える。`--ai-trace` を付けると `.e2e/ai-trace.json` にモデル呼び出しごとの入力と出力が残ります（入力は伏せ字処理済みで、画像はバイト数に置き換わります。リプレイしたステップはモデルを呼ばないので残りません）。大きいので `npx unbox-ai runs .e2e/ai-trace.json` で読みます。
 
@@ -209,7 +209,7 @@ e2e では、テストを 1 ステップずつ止めながら画面やログを�
 npx e2e run tests/08-debugging/fixed.e2e.ts --grep "^1\." --step --headed
 ```
 
-最初のステップを実行した後、次のステップの前で一時停止します。`--headed` を一緒に付けるとブラウザを目で見ながら進められます。下の出力例の `fixed.e2e.ts:7` は、模範解答の `fixed.e2e.ts`（1 行目がコメント）での行番号です。自分で書いたファイルでは、行番号がずれることがあります。
+最初のステップを実行した後、次のステップの前で一時停止します。`--headed` を一緒に付けるとブラウザを目で見ながら進められます。下の出力例の `fixed.e2e.ts:7` は、解答例の `fixed.e2e.ts`（1 行目がコメント）での行番号です。自分で書いたファイルでは、行番号がずれることがあります。
 
 ```text
  ❯ |web| tests/08-debugging/fixed.e2e.ts 0/1
@@ -337,17 +337,17 @@ npx e2e run --last-failed --action-timeout 5000
 
 失敗ブロックを読んだ後に、もう一度最初から画面を操作して確かめ直す必要はほとんどありません。必要な情報はすでに実行ログと `trace.md` に記録されています。
 
-## 読む
+## 参考ドキュメント
 
 - [Debugging a run](https://e2e.com/docs/debugging)（公式ドキュメント）: 全部。`Step through a test` と `Pause a test` も確認してください。
 - [Errors リファレンス](https://e2e.com/docs/reference/errors) とサイト内の [エラーコード逆引き](/errors/): 辞書として。「Exit codes」の表を先に読んでください。
 - オフライン補足: `npx e2e guide debugging` または `node_modules/e2e/docs/debugging.mdx`。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
-`broken.e2e.ts` の 1〜5 について、手元のメモに「失敗ブロックのどの行を見て」「`trace.md` のどこを見て」「何が原因と判断したか」を 1 行ずつ書いてから、自分で `fixed.e2e.ts` を書いて通してみてください。5 番は方針を考えるところまでで構いません（模範解答も方針の解説だけです）。
+`broken.e2e.ts` の 1〜5 について、手元のメモに「失敗ブロックのどの行を見て」「`trace.md` のどこを見て」「何が原因と判断したか」を 1 行ずつ書いてから、自分で `fixed.e2e.ts` を書いて通してみてください。5 番は方針を考えるところまでで構いません（解答例も方針の解説だけです）。
 
-答え合わせはページ下部の「模範解答を見る」（`read-the-failure.md` と `fixed.e2e.ts`）を確認してください。
+答え合わせはページ下部の「解答例を見る」（`read-the-failure.md` と `fixed.e2e.ts`）を確認してください。
 
 ## よくある失敗
 

@@ -70,7 +70,7 @@ export interface SearchController {
 }
 
 export const SEARCH_MESSAGES = {
-  idle: 'キーワードを入力してサイト全体を検索できます（模範解答のネタバレは検索対象外です）。',
+  idle: 'キーワードを入力してサイト全体を検索できます（解答例のネタバレは検索対象外です）。',
   searching: '検索中...',
   devUnavailable:
     '検索インデックスはビルド後（pnpm build）に有効になります。開発中はカリキュラムやエラーコード逆引きから探してください。',

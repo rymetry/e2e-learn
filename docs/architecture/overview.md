@@ -6,13 +6,13 @@
 - 層にする I/O は、データの持ち主・ビルド時ファイル読込・テストのしにくさに関わるものだけにする。
   - ブラウザ永続状態（`localStorage`）の学習進捗は `src/lib/progress-store.ts` のみに閉じ込める（テーマ保存の例外は下表）。
   - Astro Content Collections（`astro:content` 仮想モジュール）へのアクセスは `src/lib/chapters.ts` に閉じ込め、純粋な計算ロジックは `src/lib/chapter-utils.ts` へ分離する。
-  - 模範解答（`solutions/<slug>/*`）のビルド時 raw 読込・存在検証は `src/lib/solutions.ts` に閉じ込める。
+  - 解答例（`solutions/<slug>/*`）のビルド時 raw 読込・存在検証は `src/lib/solutions.ts` に閉じ込める。
 - I/O の手段（`localStorage` 直接アクセス、`getCollection`、`node:fs`）は層の外に渡さない。UI・ページからは入口のみを使う。
 - 守り方は、`tsconfig.json`・`biome.json`・`mutator.config.ts` による境界分離と、テスト・レビューで担保する。
 - interface と抽象化は、2 つ目の実装が必要になってから作る。
 - 入れないもの（やらないこと）:
   - `@astrojs/cloudflare` による SSR ランタイム（Static Assets のみで完結させる）
-  - サイト専用リポジトリ本体への `e2e` / `@e2e-dev/web` 依存（模範解答は `solutions/` に隔離して raw 読込）
+  - サイト専用リポジトリ本体への `e2e` / `@e2e-dev/web` 依存（解答例は `solutions/` に隔離して raw 読込）
   - v1 におけるブラウザ内メモ欄・Markdown エクスポート（`ChapterNotes`）
 
 ## 構成
@@ -35,7 +35,7 @@ Astro（完全 SSG）+ Tailwind CSS v4（`@tailwindcss/vite`）+ Pagefind によ
 | --- | --- | --- | --- | --- |
 | コンテンツ取得 | `src/lib/` | `src/lib/chapters.ts` | `astro:content` (`getCollection`) の呼び出しを 1 箇所に閉じ込め、ソート・フィルタ等の純粋ロジック（`src/lib/chapter-utils.ts`）を Vitest / mutator で直接テスト可能に保つ | `src/content.config.ts`（Astro がスキーマ定義の配置をルート固定で要求するため） |
 | ブラウザ進捗永続化 | `src/lib/` | `src/lib/progress-store.ts` | `localStorage` の読み書き・キー名・スキーマ検証・フォールバックを 1 箇所に閉じ込める | `src/layouts/BaseLayout.astro` のテーマ FOUC 防止 `<script is:inline>`（初回描画前に同期実行する必要があるため）、および `src/components/ThemeToggle.astro` のテーマ保存（`e2e-zero-to-hero:theme` への書き込み） |
-| 模範解答 raw 読込 | `src/lib/` | `src/lib/solutions.ts` | `solutions/<slug>/*` のビルド時ファイル読込・パストラバーサル防止・存在検証を 1 箇所に閉じ込める | なし |
+| 解答例 raw 読込 | `src/lib/` | `src/lib/solutions.ts` | `solutions/<slug>/*` のビルド時ファイル読込・パストラバーサル防止・存在検証を 1 箇所に閉じ込める | なし |
 | リリース追従 CLI | `scripts/` | `scripts/release-diff.mjs` | `gh api` による上流 `e2e-inc/e2e` の変更検知と `tracking/release.lock.json` 更新（ビルド成果物とは独立した運用スクリプト） | なし |
 
 守り方:

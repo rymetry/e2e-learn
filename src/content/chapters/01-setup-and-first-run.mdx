@@ -32,7 +32,7 @@ solutionFiles:
 - [第 00 章](/chapters/00-typescript-basics/)の 5 つの構文が読めること（TypeScript に慣れている方は省略して構いません）。
 - モデルは不要です。練習用アプリ（Testing Sandbox）は公開 URL のものをそのまま使うため、サーバーを起動する必要はありません。
 
-## 一緒に書く
+## 一緒にやってみる
 
 ### 1. 入っているものを確認する
 
@@ -240,14 +240,14 @@ npx e2e run tests/01-setup-and-first-run/example.e2e.ts:4
 
 行番号は `test(` が書かれている行です（この例では 4 行目）。
 
-## 読む
+## 参考ドキュメント
 
 - [Quickstart](https://e2e.com/docs/quickstart): 「Set up manually」の節。`e2e init` が何を置くか。
 - [Core concepts](https://e2e.com/docs/core-concepts): 全体像。ゴール（agent）、アサーション、ロケータの関係。この章では流し読みで構いません。
 - [CLI リファレンス](https://e2e.com/docs/reference/cli): `e2e init` と `e2e run` の引数（「Positional arguments」の節を中心に）。
 - オフライン参照・CLI 補足: 同じドキュメントは `node_modules/e2e/docs/` にも同梱されており、`npx e2e guide running` で同梱スキルの実行ガイドを端末から直接読めます（`npx e2e guide` でトピック一覧）。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `tests/01-setup-and-first-run/todos-opens.e2e.ts` を新しく作り、次を満たすテストを書いてください。
 
@@ -255,7 +255,7 @@ npx e2e run tests/01-setup-and-first-run/example.e2e.ts:4
 2. URL が `/todos` になっていることを `expect(browser).toHaveURL('/todos')` で確認します。
 3. `body` が見えていることを確認します。
 
-`npx e2e run tests/01-setup-and-first-run` で 2 つのテストが通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
+`npx e2e run tests/01-setup-and-first-run` で 2 つのテストが通れば合格です。詰まったらページ下部の「解答例を見る」を開いて確認してください。
 
 ## よくある失敗
 

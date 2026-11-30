@@ -27,7 +27,7 @@ solutionFiles:
 - [第 02 章](/chapters/02-locators/)を終えていること（ロールと名前で部品を指せる）。
 - モデルは不要です。
 
-## 一緒に書く
+## 一緒にやってみる
 
 この章のテストは `tests/03-expect/expect.e2e.ts` に書きます。
 
@@ -266,12 +266,12 @@ npx e2e run tests/03-expect
       Tests  5 passed | 2 skipped (7)
 ```
 
-## 読む
+## 参考ドキュメント
 
 - [expect リファレンス](https://e2e.com/docs/reference/expect): 「Locator matchers」「browser matchers」「Soft assertions」「Polling a value」「Retrying a block」「Behavior」の節。
 - オフライン参照・CLI 補足: `node_modules/e2e/docs/reference/expect.mdx` や `npx e2e guide writing-tests` の「expect」の節も参照できます。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `tests/03-expect/ambiguous-status.e2e.ts` を作り、次を満たすテストを書いてください。
 
@@ -281,7 +281,7 @@ npx e2e run tests/03-expect
 4. `status` に "Deleted the draft" と出ることと、"published" という文字を**含まない**ことを確認します。
 5. `browser` の URL が `/ambiguous` のままであることを確認します。
 
-`npx e2e run tests/03-expect` で全部通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
+`npx e2e run tests/03-expect` で全部通れば合格です。詰まったらページ下部の「解答例を見る」を開いて確認してください。
 
 ## よくある失敗
 

@@ -3,7 +3,7 @@ chapterNumber: "14"
 order: 14
 part: "part-1"
 title: "コーディングエージェント、MCP、bug bash"
-summary: "同梱 skill、e2e mcp（locate / 刷新された run_code / open_session の path と attach）、並列探索の bug bash、そしてエージェントが書いたテストのレビュー基準を学びます。"
+summary: "同梱 skill、e2e mcp（locate / run_code / open_session の path と attach）、並列探索の bug bash、そしてエージェントが書いたテストのレビュー基準を学びます。"
 modelRequirement: "partial"
 estimatedMinutes: 40
 e2eVersion: "0.25.0"
@@ -29,7 +29,7 @@ solutionFiles:
 - Claude Code（または Codex / Cursor / OpenCode）が使えること。この章の手順は Claude Code を例にします。
 - モデル: `e2e mcp` 自体にモデルは不要です。エージェントにテストを書かせる部分では、エージェント側のモデルを使います。e2e 側のモデル（第 06 章）が要るのは、agent ステップを含むテストを走らせるときと、bug bash で探索を走らせるときだけです。決定論のテストを書かせるだけなら要りません。
 
-## 一緒に書く
+## 一緒にやってみる
 
 ### 1. 同梱 skill と `AGENTS.md` / `CLAUDE.md` の自動追記
 
@@ -251,7 +251,7 @@ cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 
 `e2e`、`create-verification-skill`、`migrate-to-e2e` の 3 つの skill が入ります。`create-verification-skill` は「このアプリの変更を確認する手順」を skill として書き出すもの、`migrate-to-e2e` は Playwright など既存スイートからの段階的移行です。詳しくは [Coding agents](https://e2e.com/docs/coding-agents) を読んでください。
 
-## 読む
+## 参考ドキュメント
 
 - `.agents/skills/e2e/SKILL.md` と `references/mcp.md`、`references/bug-bash.md`: この章の本体。
 - [Coding agents](https://e2e.com/docs/coding-agents)（公式ドキュメント）: skill・プラグインの入れ方、エージェントがテストを書く流れ、失敗の読み方。
@@ -259,13 +259,13 @@ cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 - [MCP server リファレンス](https://e2e.com/docs/reference/mcp): `open_session`（`path` / `test` / `attach`）、`run_code`、エラーコード一覧。
 - [Bug bashes](https://e2e.com/docs/bug-bash): 全部。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 1. Claude Code（または Codex / Cursor）に、第 3 節のプロンプトで billing のテストを書かせます。
 2. できたテストを上のレビュー表でチェックし、直す点を手元のメモに列挙します（無ければ「なし」と、その理由）。
 3. 直したテストを `tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts` として残し、`npx e2e run tests/14-coding-agents-mcp-bug-bash` で通します。
 
-ページ下部の「模範解答を見る」（`billing-by-agent.e2e.ts`）に、レビュー後の形の一例があります。プランを変えるテストなので、別名のセッション `alice-billing` を使っています。このセッションを保存する setup は、第 09 章「3. セッションを使う」の方法 2 のものをそのまま使ってください。ただし、1 回目の試行がプランを上げた後に失敗すると、再試行は Pro の状態から始まり、`Current plan: Free` の確認で落ちます（第 09 章の再試行の注意を参照）。再試行でも確実に通したいなら、方法 1 で書き直してみてください。
+ページ下部の「解答例を見る」（`billing-by-agent.e2e.ts`）に、レビュー後の形の一例があります。プランを変えるテストなので、別名のセッション `alice-billing` を使っています。このセッションを保存する setup は、第 09 章「3. セッションを使う」の方法 2 のものをそのまま使ってください。ただし、1 回目の試行がプランを上げた後に失敗すると、再試行は Pro の状態から始まり、`Current plan: Free` の確認で落ちます（第 09 章の再試行の注意を参照）。再試行でも確実に通したいなら、方法 1 で書き直してみてください。
 
 ## よくある失敗
 
@@ -286,4 +286,4 @@ cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 - bug bash は、並列の探索と再現テストでの証明を組み合わせた運用です。確認した不具合だけを報告します。
 - エージェントが書いたテストは、第 02〜11 章の基準でレビューします。それができる人が、このフレームワークのエキスパートです。
 
-これで Part 1 は終わりです。残りの機能と最新エコシステム（プロジェクトツール、decision model、環境変数、telemetry、runner API、`@e2e-dev/core`、`@e2e-dev/desktop` など）は[付録 A](/chapters/a1-appendix-tools-and-settings/)で補います。モバイルアプリのテスト（Part 2、第 15〜17 章）は準備中です。
+これで Part 1 は終わりです。残りの機能とエコシステム（プロジェクトツール、decision model、環境変数、telemetry、runner API、`@e2e-dev/core`、`@e2e-dev/desktop` など）は[付録 A](/chapters/a1-appendix-tools-and-settings/)で補います。モバイルアプリのテスト（Part 2、第 15〜17 章）は準備中です。

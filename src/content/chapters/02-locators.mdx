@@ -28,7 +28,7 @@ solutionFiles:
 - [第 01 章](/chapters/01-setup-and-first-run/)を終えていること（`npx e2e run` の出力と `trace.md` の場所が分かる）。
 - モデルは不要です。
 
-## 一緒に書く
+## 一緒にやってみる
 
 この章のテストは `tests/02-locators/locators.e2e.ts` に書き足していきます。
 
@@ -357,13 +357,13 @@ npx e2e run tests/02-locators
 
 各テストは新しいブラウザコンテキストで始まり、練習用アプリは訪問者ごとにデータを分けるので、テスト同士が todo を共有することはありません。
 
-## 読む
+## 参考ドキュメント
 
 - [screen and Locator リファレンス](https://e2e.com/docs/reference/screen): 「Queries」「Refinement」「Locator actions」「Match rules」の節。「Roles on the web」は辞書として使います。
 - [Core concepts](https://e2e.com/docs/core-concepts#locators): 「Locators」の節（短めです）。
 - オフライン参照・CLI 補足: `node_modules/e2e/docs/reference/screen.mdx` や `npx e2e guide writing-tests` の「Locators」の節も参照できます。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `tests/02-locators/login-form.e2e.ts` を作り、次を満たすテストを書いてください。
 
@@ -374,7 +374,7 @@ npx e2e run tests/02-locators
 
 ヒント: ヘッダーにも "Sign in" という**リンク**があります。ロールを `button` にすれば区別できます。`getByText('Sign in')` だとどうなるか試してみてください。
 
-`npx e2e run tests/02-locators` で全部通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
+`npx e2e run tests/02-locators` で全部通れば合格です。詰まったらページ下部の「解答例を見る」を開いて確認してください。
 
 ## よくある失敗
 

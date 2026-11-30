@@ -27,7 +27,7 @@ solutionFiles:
 
 - [第 06 章](/chapters/06-agent-steps/)を終えていること。モデルが必要です。
 
-## 一緒に書く
+## 一緒にやってみる
 
 ### 1. 2 回走らせて違いを見る
 
@@ -226,14 +226,14 @@ npx e2e run tests/07-replay-cache
 
 2 回目以降は `Cache 2 replayed · 1 missed · 1 not saved` で、3 つとも通ります。キャッシュを空にして最初から試したいときは `npx e2e cache clear` を使います。
 
-## 読む
+## 参考ドキュメント
 
 - [Caching ガイド](https://e2e.com/docs/cache): 「When a recording is written」「What must match」「Why a step was not replayed」「Commit the replay cache」「Fail on a stale recording」。
 - [Subscriptions ガイド](https://e2e.com/docs/subscriptions): サブスクリプション（`openai`、`github-copilot`、`opencode-console`、`spacexsi`）と CI の制約。
 - [CLI リファレンス（e2e cache）](https://e2e.com/docs/reference/cli#e2e-cache): `ls`、`stats`、`clear` の使い方。
 - オフライン参照・CLI 補足: `node_modules/e2e/docs/cache.mdx` や `npx e2e guide agent` の「The replay cache」も参照できます。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `tests/07-replay-cache/rename.e2e.ts` を作り、次を試してください（コードは第 06 章の 1 つ目のテストとほぼ同じで構いません）。todo のタイトルは変数 1 つにまとめ、`params` と `expect` の両方でその変数を使います。`params` の値だけを書き換えると、`expect` が待つタイトルと食い違ってテストが失敗するからです。
 
@@ -242,7 +242,7 @@ npx e2e run tests/07-replay-cache
 3. 名前を戻し、今度は**タイトルの変数の値だけ**を変えて走らせ、同じく `missed` になることを確認します（`params` に渡る値が変わるので、鍵も変わります）。
 4. 手元のメモに「キャッシュの鍵に入るもの」を自分の言葉でまとめます。
 
-この演習は「変えて走らせて見る」ことが本体です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
+この演習は「変えて走らせて見る」ことが本体です。詰まったらページ下部の「解答例を見る」を開いて確認してください。
 
 ## よくある失敗
 
