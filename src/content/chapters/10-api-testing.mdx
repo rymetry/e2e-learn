@@ -18,8 +18,8 @@ solutionFiles:
 
 ## この章で分かること
 
-- 組み込みの **`request` フィクスチャ**（`request.get/post/put/patch/delete/head/fetch`）で API を呼び、レポートにステップとして記録しながら検査する。
-- **`expect(response).toBeOK()`** と **`toMatchSchema`** でレスポンスの成功判定と形（スキーマ）を固定する。
+- 組み込みの **`request` フィクスチャ**（`request.get/post/put/patch/delete/head/fetch`）で API を呼び、レポートにステップとして記録しながら検査する方法。
+- **`expect(response).toBeOK()`** と **`toMatchSchema`** による、レスポンスの成功判定と形（スキーマ）の固定。
 - **`browser.cookies('/api/...')`** でブラウザのセッションを API 呼び出しに安全に引き継ぐ方法と、ブラウザなしターゲット（`e2e.api.config.ts`）。
 
 ## 前提
@@ -389,10 +389,10 @@ npx e2e run --config e2e.api.config.ts
 
 `tests/10-api-testing/reset.e2e.ts` を作り、組み込みの `request` フィクスチャを使って次を満たすテストを書いてください。
 
-1. `POST /api/session` で ID を取る。
-2. todo を 2 件作り、`PATCH /api/todos/:id` で 1 件を `done: true` にする（ステータス確認には `expect(...).toBeOK()` も使う）。
-3. `GET /api/todos` の結果を `toMatchSchema(z.array(Todo))` で検査し、`done` が `true` の件数が 1 であることを確認する。
-4. `POST /api/reset` が `204` を返し、その後の `GET /api/todos` が空配列であることを確認する。
+1. `POST /api/session` で ID を取ります。
+2. todo を 2 件作り、`PATCH /api/todos/:id` で 1 件を `done: true` にします（ステータス確認には `expect(...).toBeOK()` も使ってください）。
+3. `GET /api/todos` の結果を `toMatchSchema(z.array(Todo))` で検査し、`done` が `true` の件数が 1 であることを確認します。
+4. `POST /api/reset` が `204` を返し、その後の `GET /api/todos` が空配列であることも確かめましょう。
 
 詰まったらページ下部の「模範解答を見る」（`reset.e2e.ts`）を確認してください。
 
@@ -400,20 +400,20 @@ npx e2e run --config e2e.api.config.ts
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| 2 回目の `request` でデータが無い | `request` は cookie を保持しないので別セッションになった | `X-Session-Id` ヘッダーか `browser.cookies(path)` を付ける |
-| `response.headers.get is not a function` | `WebResponse.headers` は `Headers` ではなく plain object | `response.headers['content-type']` のように小文字キーで読む |
-| 自作の `request` フィクスチャに独自の型を付けられない | 同名の定義は組み込みの `request` を拡張・置換するだけで、型は `APIRequest` のまま | 独自の形のラッパーには `api` など別名を付ける |
-| `toMatchSchema` で `expected number, received string` | API の形が変わった、またはスキーマの誤り | どちらが正しいか決めて直す。これが狙い |
-| `toEqual` が余計なキーで失敗 | 完全一致を求めた | `toMatchObject` か `expect.objectContaining` を使う |
-| `STEP_NOT_AWAITED` | `expect.poll` や `request.*` を `await` し忘れた | すべてのステップ呼び出しを `await` する |
-| `APP_URL_REQUIRED` | エンジンなしターゲットで相対パスを `request` に渡した | `${API_URL}/...` のように絶対 URL を渡す |
-| `INVALID_CONFIG` でエンジンなしターゲット | ターゲットに `app` キーを書いた、または `platform` が無い | `app` を外して `platform` を書く |
+| 2 回目の `request` でデータが無い | `request` は cookie を保持しないので別セッションになった | `X-Session-Id` ヘッダーか `browser.cookies(path)` を付けます |
+| `response.headers.get is not a function` | `WebResponse.headers` は `Headers` ではなく plain object | `response.headers['content-type']` のように小文字キーで読みます |
+| 自作の `request` フィクスチャに独自の型を付けられない | 同名の定義は組み込みの `request` を拡張・置換するだけで、型は `APIRequest` のまま | 独自の形のラッパーには `api` など別名を付けてください |
+| `toMatchSchema` で `expected number, received string` | API の形が変わった、またはスキーマの誤り | どちらが正しいか決めて直します。これに気づけるのが狙いです |
+| `toEqual` が余計なキーで失敗 | 完全一致を求めた | `toMatchObject` か `expect.objectContaining` を使います |
+| `STEP_NOT_AWAITED` | `expect.poll` や `request.*` を `await` し忘れた | すべてのステップ呼び出しを `await` してください |
+| `APP_URL_REQUIRED` | エンジンなしターゲットで相対パスを `request` に渡した | `${API_URL}/...` のように絶対 URL を渡します |
+| `INVALID_CONFIG` でエンジンなしターゲット | ターゲットに `app` キーを書いた、または `platform` が無い | `app` を外して `platform` を書きます |
 
 ## まとめ
 
-- API テストは組み込みの `request` フィクスチャ + `expect(response).toBeOK()` + 値のマッチャー（`toMatchSchema`）で書く。各呼び出しはレポートのステップとして記録され、`actionTimeout` が効く。
-- `request` は cookie を保持しない。セッション ID をヘッダーで渡すか、`browser.cookies('/api/...')` で対象 URL の cookie だけを安全に引き継ぐ。
-- 後から揃う値は `expect.poll`。
-- API だけのスイートはエンジンなしターゲットを別 config（`e2e.api.config.ts`）に分ける。
+- API テストは組み込みの `request` フィクスチャ + `expect(response).toBeOK()` + 値のマッチャー（`toMatchSchema`）で書きます。各呼び出しはレポートのステップとして記録され、`actionTimeout` が効きます。
+- `request` は cookie を保持しません。セッション ID をヘッダーで渡すか、`browser.cookies('/api/...')` で対象 URL の cookie だけを安全に引き継ぎましょう。
+- 後から揃う値は `expect.poll` で待ちます。
+- API だけのスイートは、エンジンなしターゲットを別 config（`e2e.api.config.ts`）に分けてください。
 
 次の[第 11 章: ページオブジェクトとビジュアル比較](/chapters/11-page-objects-and-visual/)では、繰り返し使う画面操作を「ページオブジェクト」にまとめ、スクリーンショット比較で見た目の崩れを検出します。

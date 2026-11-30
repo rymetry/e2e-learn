@@ -21,9 +21,9 @@ solutionFiles:
 
 ## この章で分かること
 
-- 1 つの画面のロケータと操作を**ページオブジェクト**（クラス）にまとめ、フィクスチャで配る。
-- テストデータは画面からではなく **`request` フィクスチャと `browser.cookies('/api/todos')` を使った API ヘルパーで用意**し、画面は確認に使う。
-- `toHaveScreenshot` で画面の見た目を基準画像と比べる。初回は必ず失敗する流れ、許容差、マスク。
+- 1 つの画面のロケータと操作を**ページオブジェクト**（クラス）にまとめ、フィクスチャで配る方法。
+- テストデータは画面からではなく **`request` フィクスチャと `browser.cookies('/api/todos')` を使った API ヘルパーで用意**し、画面は確認に使う考え方。
+- `toHaveScreenshot` で画面の見た目を基準画像と比べる方法と、初回は必ず失敗する流れ、許容差、マスク。
 
 ## 前提
 
@@ -256,12 +256,12 @@ Web ではアニメーションを止め、文字カーソルを隠してから�
 
 基準画像は OS ごとなので、Mac で作った `-darwin.png` は Linux の CI では使えません。選択肢は 2 つです。
 
-- CI では `--exclude-tag visual` で除外する（第 12 章はこちら）。
-- CI 上で `--update-snapshots` を走らせて `-linux.png` を作り、成果物としてダウンロードしてコミットする。
+- CI では `--exclude-tag visual` で除外します（第 12 章はこちら）。
+- CI 上で `--update-snapshots` を走らせて `-linux.png` を作り、成果物としてダウンロードしてコミットします。
 
 ## 読む
 
-- [Page objects](https://e2e.com/docs/page-object-model)（公式ドキュメント）: 全部。「Where agent goals fit」が重要。
+- [Page objects](https://e2e.com/docs/page-object-model)（公式ドキュメント）: 全部。「Where agent goals fit」が重要です。
 - [Visual comparison](https://e2e.com/docs/visual-testing)（公式ドキュメント）: 全部。
 - [expect リファレンス](https://e2e.com/docs/reference/expect): 「Screenshot matchers」。
 
@@ -279,18 +279,18 @@ Web ではアニメーションを止め、文字カーソルを隠してから�
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| ページオブジェクトのファイルがテストとして拾われる | ファイル名が `.e2e.ts` で終わっている | `.ts` にする |
-| `browser.cookies('/api/todos')` が空 | `app.open` 直後で、アプリがまだ cookie を発行していない | 画面の描画を `expect` で待ってから読む |
-| `toHaveScreenshot` が 1 回目に失敗 | 仕様。基準画像が無い | 画像を確認してコミットし、もう一度実行 |
-| 同じ実行の中で 2 回目の比較も失敗 | 同じ実行で書いた基準とは比べない | 次の実行で比べる |
-| 毎回わずかに違う | 動く部分がある | `mask` か `maxDiffPixelRatio` を使う |
-| CI で基準画像が無い | OS が違う | `--exclude-tag visual` か CI 上で `--update-snapshots` |
+| ページオブジェクトのファイルがテストとして拾われる | ファイル名が `.e2e.ts` で終わっている | `.ts` にします |
+| `browser.cookies('/api/todos')` が空 | `app.open` 直後で、アプリがまだ cookie を発行していない | 画面の描画を `expect` で待ってから読みます |
+| `toHaveScreenshot` が 1 回目に失敗 | 仕様。基準画像が無い | 画像を確認してコミットし、もう一度実行します |
+| 同じ実行の中で 2 回目の比較も失敗 | 同じ実行で書いた基準とは比べない | 次の実行で比べてください |
+| 毎回わずかに違う | 動く部分がある | `mask` か `maxDiffPixelRatio` を使います |
+| CI で基準画像が無い | OS が違う | `--exclude-tag visual` で除外するか、CI 上で `--update-snapshots` を走らせます |
 
 ## まとめ
 
-- ページオブジェクトは「1 画面のロケータと、毎回同じ手順で実行する定型操作」。フィクスチャで配る。
-- データは組み込みの `request` と `browser.cookies(url)` を使った API ヘルパーで用意し、画面は確認に使う。開いた直後に裏の状態を読むなら、描画を待つ。
-- `toHaveScreenshot` は初回失敗 → 画像確認 → コミット → 以降は比較。`-diff` / `-actual` / `-expected` で判断し、意図した変更なら `--update-snapshots`。
-- 基準は OS ごと。CI では除外するか CI 上で作る。
+- ページオブジェクトは「1 画面のロケータと、毎回同じ手順で実行する定型操作」をまとめたものです。フィクスチャで配ります。
+- データは組み込みの `request` と `browser.cookies(url)` を使った API ヘルパーで用意し、画面は確認に使います。開いた直後に裏の状態を読むなら、描画を待ちましょう。
+- `toHaveScreenshot` は初回失敗 → 画像確認 → コミット → 以降は比較、という流れです。`-diff` / `-actual` / `-expected` で判断し、意図した変更なら `--update-snapshots` で更新してください。
+- 基準は OS ごとに持ちます。CI では除外するか、CI 上で作ります。
 
 次の[第 12 章: CI とレポーター](/chapters/12-ci-and-reporters/)では、これまでのテストを GitHub Actions などの CI で動かし、タグやシャードでの絞り込みと最新レポーター群を扱います。
