@@ -21,7 +21,7 @@ solutionFiles:
 - テストファイルを書かず、**ゴールだけ**を渡してモデルにアプリを探索させる `e2e explore`。
 - 予算（ステップ数と時間）、結果の読み方（finding、assessment、`report.json` の `run.explore`）、サインイン済みで始める方法。
 - **`e2e explore --changed-since origin/main`** で PR の差分・タイトル・本文に沿った探索を行い、GitHub Actions に組み込む方法。
-- 探索の報告は**仮説**であること。再現テストを書いて確かめてから、不具合として扱う。
+- 探索の報告は**仮説**であること。再現テストを書いて確かめてから、不具合として扱います。
 
 ## 前提
 
@@ -202,15 +202,15 @@ jobs:
 
 ## 読む
 
-- [Exploring without a test](https://e2e.com/docs/explore)（公式ドキュメント）: 全部。「Explore a pull request's change」も確認。
+- [Exploring without a test](https://e2e.com/docs/explore)（公式ドキュメント）: 全部。「Explore a pull request's change」も確認してください。
 - [CLI リファレンス](https://e2e.com/docs/reference/cli#e2e-explore): `e2e explore` の節（終了コード、`report.json` の形）。
 - オフライン補足: `npx e2e guide explore`。
 
 ## 自分の言葉で書き直す
 
-1. 別のゴールで探索を 1 回走らせる（例: `'Explore the sign-in form with wrong and empty inputs and report anything off'`。予算は `--max-steps 3 --timeout 180000`）。
-2. 出た finding を 1 つ選び、`tests/13-explore/repro-login.e2e.ts` に再現テストを書く。
-3. 手元のメモに「finding の主張」「再現テストの結果」「不具合か仕様か」を書く。
+1. 別のゴールで探索を 1 回走らせます（例: `'Explore the sign-in form with wrong and empty inputs and report anything off'`。予算は `--max-steps 3 --timeout 180000`）。
+2. 出た finding を 1 つ選び、`tests/13-explore/repro-login.e2e.ts` に再現テストを書きます。
+3. 手元のメモに「finding の主張」「再現テストの結果」「不具合か仕様か」を書いておきましょう。
 
 サインインフォームのほか、Testing Sandbox の `/forms/layouts`・`/controls/tabs`・`/controls/inputs`・`/tables/smart-table`・`/board`・`/files`・`/practice/frames`・`/practice/network` なども追加の探索テーマとして試せます。
 
@@ -220,18 +220,18 @@ jobs:
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| 探索が 3 ステップで終わる | `--max-steps` の上限 | 既定 8、最大 100。`--timeout` も合わせて調整 |
-| `issue` が出て終了コード 1 | 仕様。issue は失敗扱い | 再現テストで確かめ、仕様なら無視してよい。CI では `continue-on-error: true` を検討 |
-| `INVALID_CHANGED_SINCE` | 浅いクローンで履歴が足りない、または ref 名が誤っている | CI の checkout に `fetch-depth: 0` を付ける |
-| finding のタイトルと `actual` が食い違う | モデルの要約の癖 | `actual` と `steps` を正とする |
-| トークンが多い | 探索は画面を何度も読む | 予算を絞る。PR ごとは `--changed-since`、定常的な探索は bug bash（第 14 章）へ |
+| 探索が 3 ステップで終わる | `--max-steps` の上限 | 既定 8、最大 100 です。`--timeout` も合わせて調整してください |
+| `issue` が出て終了コード 1 | 仕様。issue は失敗扱い | 再現テストで確かめ、仕様なら無視して構いません。CI では `continue-on-error: true` を検討してください |
+| `INVALID_CHANGED_SINCE` | 浅いクローンで履歴が足りない、または ref 名が誤っている | CI の checkout に `fetch-depth: 0` を付けます |
+| finding のタイトルと `actual` が食い違う | モデルの要約の癖 | `actual` と `steps` を正とします |
+| トークンが多い | 探索は画面を何度も読む | 予算を絞ります。PR ごとなら `--changed-since`、定常的な探索は bug bash（第 14 章）に回しましょう |
 
 ## まとめ
 
-- `e2e explore 'ゴール'` でテストなしで探索。予算は `--max-steps` と `--timeout`。
-- finding は `expected` / `actual` / `steps` / `evidence`。`issue` は終了コード 1。
-- `--changed-since origin/main` で PR 差分・PR タイトル・本文に焦点を当てた探索ができ、GitHub Actions とも連携できる。
-- 報告は仮説。`steps` を再現テストにし、期待する振る舞いで確かめる。報告された不具合そのものでアサーションが落ちたら不具合、準備の段階で落ちたらテストか環境の問題、通ったら仕様か誤報。
-- Assessment は「どこにテストを書くか」の指針。
+- `e2e explore 'ゴール'` で、テストを書かずに探索できます。予算は `--max-steps` と `--timeout` で決めます。
+- finding には `expected` / `actual` / `steps` / `evidence` があり、`issue` は終了コード 1 になります。
+- `--changed-since origin/main` で PR 差分・PR タイトル・本文に焦点を当てた探索ができ、GitHub Actions とも連携できます。
+- 報告は仮説です。`steps` を再現テストにし、期待する振る舞いで確かめましょう。報告された不具合そのものでアサーションが落ちたら不具合、準備の段階で落ちたらテストか環境の問題、通ったら仕様か誤報と判断します。
+- Assessment は「どこにテストを書くか」の指針になります。
 
 次の[第 14 章: コーディングエージェント、MCP、bug bash](/chapters/14-coding-agents-mcp-bug-bash/)は Part 1 の最後です。コーディングエージェント（Claude Code など）に同梱 skill と最新の `e2e mcp` サーバーを使わせてテストを書かせ、複数の探索を並列に走らせる bug bash を行い、エージェントが書いたテストを第 02〜11 章の基準でレビューします。

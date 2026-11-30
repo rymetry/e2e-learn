@@ -22,11 +22,11 @@ solutionFiles:
 ## この章で分かること
 
 - 第 01〜14 章で触れなかった機能と最新エコシステムを補います。
-  - **プロジェクトツール**（`defineTool`）: agent が goal の途中で呼べる自前の関数。データ準備やテスト用 API の呼び出し、計算済みスタイルの読み取りに使う。**手を動かす**
+  - **プロジェクトツール**（`defineTool`）: agent が goal の途中で呼べる自前の関数。データ準備やテスト用 API の呼び出し、計算済みスタイルの読み取りに使います。**手を動かす**
   - **環境変数**: 認証情報の差し替え、キャッシュの置き場、CI モードなど。**手を動かす**
   - **telemetry**: CLI が何を送るか、止め方。**手を動かす**
-  - **runner API**（`e2e/runner`）: CLI を通さずコードから実行・探索する。**手を動かす**
-  - **decision model**（`@e2e-dev/decision`）: フル LLM の代わりに小さな判断モデルで `act` を回す。API キーが要るので**読むだけ**
+  - **runner API**（`e2e/runner`）: CLI を通さずコードから実行・探索します。**手を動かす**
+  - **decision model**（`@e2e-dev/decision`）: フル LLM の代わりに小さな判断モデルで `act` を回します。API キーが要るので**読むだけ**
 - 最後に、`@e2e-dev/core`、`@e2e-dev/desktop`、Next.js 連携、自己修復（self-healing）、ホステッド端末、移行ガイドなど発展ドキュメントの案内。
 
 ## 前提
@@ -117,8 +117,8 @@ export default defineConfig({
 | 部品 | 役割 |
 | --- | --- |
 | `tool({ description, inputSchema, execute })`（`ai` パッケージ） | モデルに見せる説明、引数の形（Zod）、実際に動く関数 |
-| `defineTool(..., { mutates, platforms? })`（`e2e/agent`） | e2e に「状態を変えるか」や対象プラットフォームを宣言する。`mutates: true` はアクション予算を 1 つ使い、**リプレイキャッシュで再生できない**。`false` は予算を使わず、画面観察やスタイル読み取りができる |
-| `agents.<name>.tools` | ツール名 → ツール。この名前がモデルから見える名前になる |
+| `defineTool(..., { mutates, platforms? })`（`e2e/agent`） | e2e に「状態を変えるか」や対象プラットフォームを宣言します。`mutates: true` はアクション予算を 1 つ使い、**リプレイキャッシュで再生できません**。`false` は予算を使わず、画面観察やスタイル読み取りができます |
+| `agents.<name>.tools` | ツール名 → ツール。この名前がモデルから見える名前になります |
 
 `description` は人向けではなく**モデル向け**の文です。「何をするか」「引数に何を渡すか」を書きます。ここでは「`sessionId` は `sid` cookie の値」と書いて、モデルが推測せずに済むようにしています。
 
@@ -199,9 +199,9 @@ agents: {
 | 制限 | 意味 |
 | --- | --- |
 | `navigate` が無い | URL はテストコード側（`app.open`）。画面内の移動はリンクの `tap` |
-| `minProbability` / `minConfidence` | 既定は無効。弱い判断を止めるしきい値。自分のテストで精度を測ってから設定する |
-| 3 回続けて失敗するか、何も変わらない | `AUTOMATION_UNSUPPORTED` でステップが止まる |
-| `maxModelCalls` | 判断の 1 問 1 問も、文字入力のテキストモデル呼び出しも回数に数えられる |
+| `minProbability` / `minConfidence` | 既定は無効。弱い判断を止めるしきい値です。自分のテストで精度を測ってから設定してください |
+| 3 回続けて失敗するか、何も変わらない | `AUTOMATION_UNSUPPORTED` でステップが止まります |
+| `maxModelCalls` | 判断の 1 問 1 問も、文字入力のテキストモデル呼び出しも回数に数えられます |
 
 同じパッケージの `decisionFilter()` は、PR の変更に関係するテストだけを選ぶフィルタです（第 12 章の 7 で触れました）。
 
@@ -303,15 +303,15 @@ e2e の周辺パッケージと、必要になったときに読む公式ドキ�
 | **`@e2e-dev/desktop`** | [Desktop ガイド](https://e2e.com/docs/desktop) | macOS ネイティブデスクトップアプリを OS アクセシビリティツリー経由でテストしたいとき（プロトタイプ・macOS 専用） |
 | **Next.js 連携** | [Next.js ガイド](https://e2e.com/docs/frameworks/nextjs) | `next dev` / `next start` の自動切替、`allowedDevOrigins`、App Router の `role="alert"` 対策を知りたいとき |
 | **Self-healing** | [Self-healing ガイド](https://e2e.com/docs/self-healing) | UI 変更時にリプレイからライブエージェントへハンドオフし、記録を自動修復する詳細を知りたいとき |
-| **ホステッドブラウザ・端末** | [Hosted browsers and devices](https://e2e.com/docs/integrations) | CI で自前ブラウザや端末を用意せず、Cloudflare Browser Run、Kernel、Notte（`@e2e-dev/notte`）、Expo Simulators（`@e2e-dev/eas`）、Limrun、TestMu AI、BrowserStack、E2B、Revyl（`@e2e-dev/revyl`）を使いたいとき。同じページの Lightpanda、Moli（`@e2e-dev/moli`）、smol は自分のマシンで動かすブラウザ |
+| **ホステッドブラウザ・端末** | [Hosted browsers and devices](https://e2e.com/docs/integrations) | CI で自前ブラウザや端末を用意せず、Cloudflare Browser Run、Kernel、Notte（`@e2e-dev/notte`）、Expo Simulators（`@e2e-dev/eas`）、Limrun、TestMu AI、BrowserStack、E2B、Revyl（`@e2e-dev/revyl`）を使いたいとき。同じページの Lightpanda、Moli（`@e2e-dev/moli`）、smol は自分のマシンで動かすブラウザです |
 | **公式サンプル集** | [Example projects](https://e2e.com/docs/example-projects) | Vite、Next.js、Astro、Angular、Expo、SwiftUI、Compose、Flutter、.NET MAUI のサンプルを `npx e2e init --example with-vite` などで試したいとき |
 | **カスタム Executor** | [Custom executors](https://e2e.com/docs/executors) | agent の「考えて操作する」ループ自体を差し替えたいとき（上級者向け） |
 | **エンジン自作** | [Writing an engine](https://e2e.com/docs/writing-an-engine) | Web / モバイル / デスクトップ以外の独自対象を駆動するエンジンを自作するとき |
-| **他フレームワークからの移行** | [Migrate guides](https://e2e.com/docs/migrate) | 既存の Playwright / Cypress / Selenium / Appium / Detox / Maestro のテストを移すとき。対応表は他人のコードを読む辞書にもなる |
+| **他フレームワークからの移行** | [Migrate guides](https://e2e.com/docs/migrate) | 既存の Playwright / Cypress / Selenium / Appium / Detox / Maestro のテストを移すとき。対応表は他人のコードを読む辞書にもなります |
 
 ## 読む
 
-- [Project tools](https://e2e.com/docs/tools)（公式ドキュメント）: 全部。`context.read` による計算済みスタイル読み取りも確認。
+- [Project tools](https://e2e.com/docs/tools)（公式ドキュメント）: 全部。`context.read` による計算済みスタイル読み取りも確認してください。
 - [Environment リファレンス](https://e2e.com/docs/reference/environment): 「Credentials and secrets」「Run mode」「What app processes inherit」。
 - [Telemetry](https://e2e.com/docs/telemetry): 「Opt out」「What is never sent」。
 - [Decision models](https://e2e.com/docs/decision-models): 冒頭と「Limits」。
@@ -319,9 +319,9 @@ e2e の周辺パッケージと、必要になったときに読む公式ドキ�
 
 ## 自分の言葉で書き直す
 
-1. `e2e.config.ts` の `reset_session` ツール（`POST /api/reset`）を使って、「todo を 1 件入れた後に agent にセッションを初期化させ、画面が空に戻ること」を確かめるテストを `tests/a1-appendix-tools-and-settings/reset-tool.e2e.ts` に書く。
-2. `E2E_CACHE_DIR` を別の場所にして第 07 章のテストを走らせ、`.e2e/cache/` に何も増えないことを確かめる。
-3. 手元のメモに、自分の実務のアプリで agent に持たせたいプロジェクトツールを 3 つ、`mutates` の真偽と一緒に書く。
+1. `e2e.config.ts` の `reset_session` ツール（`POST /api/reset`）を使って、「todo を 1 件入れた後に agent にセッションを初期化させ、画面が空に戻ること」を確かめるテストを `tests/a1-appendix-tools-and-settings/reset-tool.e2e.ts` に書きます。
+2. `E2E_CACHE_DIR` を別の場所にして第 07 章のテストを走らせ、`.e2e/cache/` に何も増えないことを確かめます。
+3. 手元のメモに、自分の実務のアプリで agent に持たせたいプロジェクトツールを 3 つ、`mutates` の真偽と一緒に書いてみましょう。
 
 解答例はページ下部の「模範解答を見る」（`reset-tool.e2e.ts` と `run-from-code.mjs`）を確認してください。
 
@@ -329,21 +329,21 @@ e2e の周辺パッケージと、必要になったときに読む公式ドキ�
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `INVALID_CONFIG`（tools） | ツール名が文法の動詞やランナーの予約名と同じ、または `defineTool` を通していない | 名前を変える。`defineTool(tool(...), { mutates })` で包む |
-| agent がツールを使わない | `description` が曖昧、または goal にツール名が無い | description に「何を」「引数に何を」を書く。goal でツール名を指す |
-| `POLICY_DENIED` | `mutates: true` のツールで `observe()` や `read()` した（`attachScreenshot()` は対象外） | 観察・読み取りは `mutates: false` の別ツールに分ける |
-| ツールのテストが毎回モデルを使う | `mutates: true` はリプレイできない | 仕様。準備のステップを短く保つ |
-| `E2E_USER_…` が効かない | 名前の変換を間違えている | 大文字、英数字以外は `_`。config に無い名前は無視される |
-| `INVALID_CONFIG`（credentials） | パスワードが空か 6 文字未満 | 6 文字以上にする |
-| `RUNNER_BUSY` | 同じプロセスで `run()` / `explore()` を重ねた | `await` で直列にする |
-| `NODE_UNSUPPORTED`（`e2e/runner`） | Bun で `e2e/runner` の API を呼んだ | Node.js で実行するか CLI を使う |
+| `INVALID_CONFIG`（tools） | ツール名が文法の動詞やランナーの予約名と同じ、または `defineTool` を通していない | 名前を変えます。`defineTool(tool(...), { mutates })` で包んでください |
+| agent がツールを使わない | `description` が曖昧、または goal にツール名が無い | description に「何を」「引数に何を」を書きます。goal ではツール名を指します |
+| `POLICY_DENIED` | `mutates: true` のツールで `observe()` や `read()` した（`attachScreenshot()` は対象外） | 観察・読み取りは `mutates: false` の別ツールに分けます |
+| ツールのテストが毎回モデルを使う | `mutates: true` はリプレイできない | 仕様です。準備のステップを短く保ちましょう |
+| `E2E_USER_…` が効かない | 名前の変換を間違えている | 大文字にし、英数字以外は `_` にします。config に無い名前は無視されます |
+| `INVALID_CONFIG`（credentials） | パスワードが空か 6 文字未満 | 6 文字以上にしてください |
+| `RUNNER_BUSY` | 同じプロセスで `run()` / `explore()` を重ねた | `await` で直列にします |
+| `NODE_UNSUPPORTED`（`e2e/runner`） | Bun で `e2e/runner` の API を呼んだ | Node.js で実行するか、CLI を使ってください |
 
 ## まとめ
 
-- プロジェクトツールは `defineTool(tool({...}), { mutates })` を `agents.<name>.tools` に登録する。`mutates: true` はリプレイできず、`mutates: false` は `getToolContext` で画面観察や計算済みスタイル読み取りができる。
-- decision model は `executor: decisionExecutor(...)`。API キーが必要だがテストの書き方は変わらない。
-- 環境変数で credentials / secrets を差し替え、`E2E_TELEMETRY_DISABLED=1` や `DO_NOT_TRACK=1` で telemetry を止められる。
-- `e2e/runner` の `list()` / `run()` / `explore()` / `openHost()` でコードから実行・統合できる。
-- ランナーなしの自動操作や 2 セッション同時テストには `@e2e-dev/core`、macOS ネイティブアプリには `@e2e-dev/desktop` が用意されている。0.25.0 には services API が無いので、依存プロセスは実行前に起動するか `app.command` のスクリプトで起動する。
+- プロジェクトツールは、`defineTool(tool({...}), { mutates })` を `agents.<name>.tools` に登録して使います。`mutates: true` はリプレイできず、`mutates: false` は `getToolContext` で画面観察や計算済みスタイル読み取りができます。
+- decision model は `executor: decisionExecutor(...)` で設定します。API キーが必要ですが、テストの書き方は変わりません。
+- 環境変数で credentials / secrets を差し替えられ、`E2E_TELEMETRY_DISABLED=1` や `DO_NOT_TRACK=1` で telemetry を止められます。
+- `e2e/runner` の `list()` / `run()` / `explore()` / `openHost()` で、コードから実行・統合できます。
+- ランナーなしの自動操作や 2 セッション同時テストには `@e2e-dev/core`、macOS ネイティブアプリには `@e2e-dev/desktop` が用意されています。0.25.0 には services API が無いので、依存プロセスは実行前に起動するか、`app.command` のスクリプトで起動してください。
 
 これで e2e Zero to Hero の Part 1 および付録 A のカリキュラムは完了です。あとは自分の実務プロジェクトで `npx e2e init` から始めてみてください。モバイルアプリのテスト（Part 2、第 15〜17 章）は準備中です。
