@@ -144,11 +144,11 @@ main();
 node basics/04-async.mjs
 ```
 
-**観察ポイント**: 3 行が 0.5 秒ずつ間を空けて出ます。`await` を書き忘れるとどうなるか試してください。`await wait(500)` の `await` を消して実行すると、3 行が一瞬で出ます。待たずに次へ進んでしまったからです。
+**観察ポイント**: 3 行が 0.5 秒ずつ間を空けて出ます。`await` を書き忘れるとどうなるか試してください。`await wait(500)` の `await` を 2 か所とも消して実行すると、3 行が一瞬で出ます。待たずに次へ進んでしまったからです。
 
 ルールは 2 つだけです。
 
-- 時間のかかる処理（`app.open`、`expect(...)`、`agent.act` など）には `await` を付ける。
+- 時間のかかる処理（`app.open`、画面を待つ `expect(ロケータ)`、`agent.act` など）には `await` を付ける。値をそのまま比べる `expect(1 + 1).toBe(2)` には要らない。
 - `await` を使う関数には `async` を付ける。テストの `async ({ app }) => {}` の `async` はそのためです。
 
 ### 5. テンプレート文字列とアロー関数
@@ -204,9 +204,8 @@ e2e のテストでは、型はほとんど自動で付きます。`{ app, brows
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `SyntaxError: Cannot use import statement outside a module` | `.js` で `import` を使った | 拡張子を `.mjs` にする（第 01 章以降の `.ts` では不要） |
 | `await is only valid in async functions` | `async` の無い関数の中で `await` した | その関数に `async` を付ける |
-| `Cannot read properties of undefined` | 存在しないキーを取り出した（`todo.titel` など） | キーの綴りを確認する |
+| `Cannot read properties of undefined` | `undefined` の先をさらに読んだ（`todos[5].title` など。`todo.titel` のように無いキーを読むだけなら `undefined` になり、エラーは出ない） | 添字やキーの綴りを確認する |
 | 待つはずの処理が一瞬で終わる | `await` の付け忘れ | 時間のかかる呼び出しに `await` を付ける |
 
 ## まとめ

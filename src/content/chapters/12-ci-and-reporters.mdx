@@ -55,7 +55,7 @@ CI=1 npx e2e run tests/04-test-structure/fixtures.e2e.ts
 
 ### 2. 走らせるテストを選ぶ
 
-これまでのテストは 3 種類に分かれています。タグが付いていないもの、`agent`（モデルが要る）、`visual`（macOS で撮った基準画像を使う）。CI（Linux）で素直に走るのは 1 つ目だけです。
+これまでのテストは、CI で走らせるかどうかで 3 つに分けて考えられます。`agent` タグ（モデルが要る）、`visual` タグ（macOS で撮った基準画像を使う）、それ以外です。CI（Linux）でそのまま走るのは「それ以外」で、`smoke` や `todos`（第 04 章）のように別のタグが付いたテストもここに入ります。
 
 ```bash
 npx e2e list --exclude-tag agent --exclude-tag visual
@@ -70,8 +70,8 @@ npx e2e list --tag agent
 | `--exclude-tag a` | `a` を持つテストを除く |
 | `--grep "パターン"` | テスト名（describe を含む）が正規表現に一致 |
 | `--target web` | ターゲットで絞る |
-| `--last-failed` | 前回の `report.json` で失敗したものだけ |
-| `--shard 1/3` | テスト群を 3 分割した 1 番目だけ（`--pass-with-no-tests` と併用） |
+| `--last-failed` | 前回の `report.json` で通らなかったものだけ（失敗・タイムアウト・中断のほか、setup などの失敗で skip されたものも含む） |
+| `--shard 1/3` | テスト群を 3 分割した 1 番目だけ（シャード数がテスト数を上回りうるなら `--pass-with-no-tests` を併用） |
 | ファイル / ディレクトリ / `ファイル:行` | 位置で絞る |
 
 タグは `test` と `describe` のオプションで付けます（第 04 章）。第 06 章から agent を使うテストに必ず `tags: ['agent']` を付けてきたのは、ここで除外するためです。
@@ -85,7 +85,7 @@ npx e2e run tests/04-test-structure/fixtures.e2e.ts --reporter list,junit,markdo
 ```
 
 ```text
-      Tests  2 passed (2)
+      Tests  3 passed (3)
       JUnit  .e2e/junit.xml
    Markdown  .e2e/summary.md
        CTRF  .e2e/ctrf.json
@@ -103,7 +103,7 @@ npx e2e run tests/04-test-structure/fixtures.e2e.ts --reporter list,junit,markdo
 | `markdown` | `.e2e/summary.md` | ジョブサマリーやチャット通知向け |
 | `ctrf` | `.e2e/ctrf.json` | Common Test Report Format 0.3.0 準拠（CTRF 対応ツール向け） |
 | `github()`（`@e2e-dev/github`） | PR コメントとジョブサマリー | GitHub Actions 向け（ローカルでは何もしない） |
-| `htmlReporter()`（`@e2e-dev/html-reporter`） | `.e2e/report.html` | ブラウザで見る対話的な HTML レポート（動画・トレース・プロンプトコピー付き） |
+| `htmlReporter()`（`@e2e-dev/html-reporter`） | `.e2e/report.html` | ブラウザで見る対話的な HTML レポート（動画・ステップ・プロンプトコピー付き） |
 
 #### stdout / stderr 分離と `--reporter list,json` の併用
 
@@ -120,7 +120,11 @@ npx e2e run tests/04-test-structure/fixtures.e2e.ts --reporter list,json | jq '.
 
 #### ファクトリでオプションを渡す（`e2e/reporters`）と HTML レポート（`e2e report`）
 
-標準レポーターに出力先などのオプションを渡すときは、`e2e/reporters` からファクトリ関数をインポートして `e2e.config.ts` に書きます。また、ブラウザでステップや動画を確認したいときは `@e2e-dev/html-reporter` を追加します。
+標準レポーターに出力先などのオプションを渡すときは、`e2e/reporters` からファクトリ関数をインポートして `e2e.config.ts` に書きます。また、ブラウザでステップや動画を確認したいときは `@e2e-dev/html-reporter` を追加します。`@e2e-dev/github` と `@e2e-dev/html-reporter` は別パッケージなので、先にインストールします。
+
+```bash
+npm install -D @e2e-dev/github @e2e-dev/html-reporter
+```
 
 ```ts
 // e2e.config.ts（抜粋）
@@ -153,13 +157,13 @@ HTML レポートでは、失敗箇所のコード抜粋、動画タイムライ
 
 ### 4. シャード並列
 
-テスト数が増えたら、CI のマトリクスで `--shard` を使って複数ジョブに分割できます。各ジョブは同じコマンドを、自分の番号で実行します。
+テスト数が増えたら、CI のマトリクスで `--shard` を使って複数ジョブに分割できます。各ジョブは同じコマンドを、自分の番号で実行します。モデルを使わずに回すため、`--exclude-tag agent` を付けました。これが無いと、第 06 章などの agent テストまで走ってしまいます。Linux の CI では基準画像が合わないので、`--exclude-tag visual` も必要です。
 
 ```bash
 # 各シャードジョブ（番号だけ変える）
-npx e2e run --shard 1/3 --pass-with-no-tests --output .e2e/shard-1
-npx e2e run --shard 2/3 --pass-with-no-tests --output .e2e/shard-2
-npx e2e run --shard 3/3 --pass-with-no-tests --output .e2e/shard-3
+npx e2e run --shard 1/3 --exclude-tag agent --exclude-tag visual --pass-with-no-tests --output .e2e/shard-1
+npx e2e run --shard 2/3 --exclude-tag agent --exclude-tag visual --pass-with-no-tests --output .e2e/shard-2
+npx e2e run --shard 3/3 --exclude-tag agent --exclude-tag visual --pass-with-no-tests --output .e2e/shard-3
 ```
 
 `e2e` 0.25.0 には、複数シャードのレポートを 1 つに統合するコマンドがありません（`e2e@0.25.0` で `e2e merge-reports` を実行すると `unknown command` になります）。公式ドキュメントの「Sharding」にも「e2e can't merge shard reports yet」と書かれています。各シャードの `report.json` と `junit.xml` は、シャード番号を付けた名前でアップロードします。レポートには、どのシャードかが `run.shard` に記録されます。
@@ -181,7 +185,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write # @e2e-dev/github が PR にコメントするため
+  pull-requests: write # config の github()（@e2e-dev/github）が PR にコメントするため
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -191,10 +195,10 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - run: npm ci
 
@@ -220,19 +224,21 @@ jobs:
 
       - name: Upload report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-report
           path: |
             .e2e/report.json
-            .e2e/junit.xml
+            reports/junit.xml
+          include-hidden-files: true
 
       - name: Upload artifacts
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-artifacts
           path: .e2e/results
+          include-hidden-files: true # .e2e の中のファイルは既定では上がらない
           retention-days: 7
 ```
 
@@ -241,20 +247,21 @@ jobs:
 - **アプリの起動が無い**。練習用アプリは公開 URL なので、config の既定のままで届きます。自分のアプリなら、ここで `app.command` で起動するか、ステージング／プレビューの `APP_URL` を渡します。
 - **ブラウザのインストール**。`npx e2e-web install chromium --with-deps` が、エンジンが要求する版の Chromium と OS のライブラリを入れます。
 - **タグの除外を Secrets の有無で切り替える**。`AI_GATEWAY_API_KEY` が無ければ `--exclude-tag agent` を足します。モデルなしでもテストがパスする構成を既定にしています。
-- **成果物を必ず上げる**。`if: ${{ !cancelled() }}` で、失敗したときも `.e2e/results`（`trace.md`、スクリーンショット）を残します。失敗の調査は第 08 章と同じ手順で、ダウンロードした `trace.md` を読みます。
+- **JUnit は config の出力先から上げる**。`--reporter list,junit` で選んでも、第 3 節の config 例にある `junit({ outputFile: 'reports/junit.xml' })` は設定を保ったまま使われるので、`junit.xml` は `.e2e/` ではなく `reports/` に出ます。config で `outputFile` を指定していなければ `.e2e/junit.xml` です。
+- **成果物を必ず上げる**。`if: ${{ !cancelled() }}` で、失敗したときも `.e2e/results`（`trace.md`、スクリーンショット）を残します。失敗の調査は第 08 章と同じ手順で、ダウンロードした `trace.md` を読みます。upload-artifact は、`.` で始まるファイルと、`.` で始まるフォルダの中のファイルを隠しファイルとして扱い、既定では上げません。`.e2e/report.json` のように 1 つずつ指定したファイルも、`.e2e` の中にあるので対象になります。そのため、2 つのアップロードの両方に `include-hidden-files: true` を付けています（`npx e2e init --ci github-actions` が作るワークフローも同じ指定です）。
 
 ### 6. GitHub で動かす・Vercel Previews 連携（任意）
 
 自分のリポジトリを GitHub に push すると、このワークフローが動きます。
 
-1. push すると `Actions` タブに `e2e` が現れ、タグなしのテストだけが走ってパスします。
+1. push すると `Actions` タブに `e2e` が現れます。Secrets にキーが無ければ、`agent` と `visual` 以外のテスト（`smoke` などのタグ付きも含む）が走ってパスします。
 2. `agent` タグのテストも走らせたいなら、Vercel AI Gateway で API キーを作り、リポジトリの Secrets に `AI_GATEWAY_API_KEY` として登録します。
-3. `.e2e/cache/` をコミットしてあれば、CI は `read-only` で記録をリプレイし、`act` にモデルを使いません。リプレイできなくなった記録で費用がかかり続けるのを防ぐには、`--strict-cache` を足し、`REPLAY_STALE` で失敗させます（第 07 章）。
-4. PR を作ると、`@e2e-dev/github` が結果のコメントを付け、再実行で同じコメントを更新します。
+3. `.e2e/cache/` をコミットしてあれば、CI は `read-only` で記録をリプレイし、記録のある `act` はモデルを呼びません。ただし `agent.assert` や `agent.waitFor` は毎回モデルを使い、リプレイできなかった `act` はモデルが引き継ぎます。リプレイできなくなった記録で費用がかかり続けるのを防ぐには、`--strict-cache` を足し、`REPLAY_STALE` で失敗させます（第 07 章）。
+4. config の `reporters` に `github()` を入れてあれば、PR を作ると `@e2e-dev/github` が結果のコメントを付け、再実行で同じコメントを更新します。`github()` が無ければコメントは付きません。
 
 また、アプリを Vercel にデプロイしている場合は、公式の [Vercel Previews ガイド](https://e2e.com/docs/ci/vercel-previews) の手順で `repository_dispatch`（`vercel.deployment.ready`）をトリガーにし、プレビュー URL に対してテストを流したり、本番リリースを Deployment Check でゲートしたりできます。
 
-秘密情報の注意です。モデルのキーを渡したジョブは、そのキーをテストと依存パッケージの全コードに渡しています。fork からの PR には GitHub が Secrets を渡さないので、既定の設定なら外部の PR で鍵が漏れることはありませんが、信頼できないブランチのコードに鍵を渡さないでください。
+秘密情報の注意です。モデルのキーを渡したジョブは、そのキーをテストと依存パッケージの全コードに渡しています。公開リポジトリでは、`pull_request` イベントで fork からの PR に GitHub が Secrets を渡さないので、このワークフローでも外部の PR から鍵は漏れません。非公開リポジトリは事情が違い、設定の「Send secrets to workflows from pull requests」を有効にすると fork の PR にも Secrets が渡ります。どちらの場合も、信頼できないブランチのコードに鍵を渡さないようにしてください。
 
 ### 7. 変更に関係するテストだけ走らせる（紹介のみ）
 
@@ -286,7 +293,7 @@ jobs:
 | `INVALID_CONFIG`（reporters） | `list` と `dot` などインタラクティブレポーターを複数指定した、または `junit` を関数呼び出しせず渡した | インタラクティブは 1 つまで。ファクトリは `junit()` のように呼ぶ |
 | CI で `MODEL_UNAVAILABLE` / `MODEL_PROVIDER_FAILED` | キーが無いのに agent テストが選ばれた | `--exclude-tag agent`、または Secrets を登録 |
 | CI で `toHaveScreenshot` が失敗 | 基準画像が別 OS | `--exclude-tag visual`、または CI 上で作る |
-| `BROWSER_INSTALL_FAILED` | ブラウザのインストール手順が無い | `npx e2e-web install chromium --with-deps` |
+| `BROWSER_INSTALL_FAILED` | ブラウザのダウンロードやインストール自体が失敗した（ブラウザが無いだけなら自動でダウンロードされる） | ログで失敗の理由を確かめ、`npx e2e-web install chromium --with-deps` を別ステップで実行する |
 | `APP_ALREADY_RUNNING` | CI は `reuseExisting` を無視する | CI では自分で起動したプロセスを残さない |
 | 失敗したのに成果物が無い | `if: ${{ !cancelled() }}` が無い | upload ステップに付ける |
 

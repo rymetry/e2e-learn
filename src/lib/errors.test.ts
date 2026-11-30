@@ -1,4 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { type ChapterPart, formatChapterDisplayTitle } from './chapter-utils';
 import {
   ERROR_ENTRIES,
   type ErrorCategory,
@@ -6,25 +8,54 @@ import {
   filterErrorEntries,
 } from './errors';
 
-const VALID_CHAPTER_SLUGS = new Set([
-  '01-setup-and-first-run',
-  '02-locators',
-  '03-expect',
-  '04-test-structure',
-  '06-agent-steps',
-  '07-replay-cache',
-  '08-debugging',
-  '09-authentication',
-  '10-api-testing',
-  '11-page-objects-and-visual',
-  '12-ci-and-reporters',
-]);
+const CHAPTERS_DIR = new URL('../content/chapters/', import.meta.url);
+
+function readJson<T>(path: string): T {
+  return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+}
+
+// 公式のエラーコード一覧と、そのうち逆引きに載せないと決めたコード。
+const ERROR_CODES = readJson<{
+  source: string;
+  codes: readonly string[];
+  notInReverseLookup: readonly string[];
+}>('../../tracking/error-codes.json');
+const RELEASE_LOCK = readJson<{ e2e: string }>(
+  '../../tracking/release.lock.json',
+);
+
+function frontmatterValue(source: string, key: string): string {
+  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+  const match = frontmatter.match(
+    new RegExp(`^${key}:\\s*(["']?)(.*)\\1\\s*$`, 'm'),
+  );
+  if (!match) throw new Error(`frontmatter has no ${key}`);
+  return match[2];
+}
+
+const CHAPTERS = readdirSync(CHAPTERS_DIR)
+  .filter((file) => file.endsWith('.mdx'))
+  .map((file) => {
+    const source = readFileSync(new URL(file, CHAPTERS_DIR), 'utf8');
+    return {
+      slug: file.replace(/\.mdx$/, ''),
+      // 逆引きページの「関連章」の表記。サイトの章タイトルと同じ規則で組み立てる。
+      label: formatChapterDisplayTitle(
+        {
+          part: frontmatterValue(source, 'part') as ChapterPart,
+          chapterNumber: frontmatterValue(source, 'chapterNumber'),
+          title: frontmatterValue(source, 'title'),
+        },
+        ' ',
+      ),
+      source,
+    };
+  });
 
 describe('ERROR_ENTRIES', () => {
-  it('contains unique e2e error codes covering all categories', () => {
-    expect(ERROR_ENTRIES.length).toBeGreaterThan(20);
+  const codes = ERROR_ENTRIES.map((entry) => entry.code);
 
-    const codes = ERROR_ENTRIES.map((entry) => entry.code);
+  it('contains unique error codes covering all categories', () => {
     expect(new Set(codes).size).toBe(codes.length);
 
     const categories = new Set(ERROR_ENTRIES.map((entry) => entry.category));
@@ -37,39 +68,43 @@ describe('ERROR_ENTRIES', () => {
         'config',
       ]),
     );
+  });
 
-    for (const requiredCode of [
-      'NO_TESTS',
-      'APP_UNREACHABLE',
-      'INVALID_CONFIG',
-      'COLLECTION_ERROR',
-      'NODE_UNSUPPORTED',
-      'INVALID_LOCATOR',
-      'LOCATOR_AMBIGUOUS',
-      'LOCATOR_NOT_FOUND',
-      'ASSERTION_FAILED',
-      'STEP_NOT_AWAITED',
-      'MODEL_UNAVAILABLE',
-      'MODEL_PROVIDER_FAILED',
-      'MODEL_REFUSED',
-      'ACTION_FAILED',
-      'ASSERTION_INCONCLUSIVE',
-      'STEP_BUDGET_EXHAUSTED',
-      'STEP_TIMEOUT',
-      'REPLAY_STALE',
-      'CANCELLED',
-      'TYPESCRIPT_COMPILER_UNAVAILABLE',
-      'IMAGE_CODEC_UNAVAILABLE',
-    ]) {
-      expect(codes).toContain(requiredCode);
+  it('tracks the error codes of the e2e release the curriculum targets', () => {
+    expect(ERROR_CODES.source).toBe(
+      `${RELEASE_LOCK.e2e} docs/reference/errors.mdx`,
+    );
+  });
+
+  it('splits the official codes between the reverse lookup and the recorded omissions', () => {
+    expect(ERROR_CODES.codes.length).toBeGreaterThan(0);
+    expect([...codes, ...ERROR_CODES.notInReverseLookup].sort()).toEqual(
+      [...ERROR_CODES.codes].sort(),
+    );
+  });
+
+  it('lists every official error code the chapters mention', () => {
+    const mentioned = ERROR_CODES.codes.filter((code) =>
+      CHAPTERS.some(({ source }) => new RegExp(`\\b${code}\\b`).test(source)),
+    );
+    expect(mentioned.length).toBeGreaterThan(0);
+    expect(mentioned.filter((code) => !codes.includes(code))).toEqual([]);
+  });
+
+  it("links each entry to an existing chapter under that chapter's label", () => {
+    expect(CHAPTERS.length).toBeGreaterThan(0);
+
+    for (const entry of ERROR_ENTRIES) {
+      const chapter = CHAPTERS.find((item) => item.slug === entry.chapterSlug);
+      expect(chapter, entry.code).toBeDefined();
+      expect(entry.chapterLabel, entry.code).toBe(chapter?.label);
     }
   });
 
-  it('uses valid chapter slugs, non-empty fields, and no em-dashes or spaced en-dashes', () => {
+  it('has non-empty fields without em-dashes or spaced en-dashes', () => {
     expect(ERROR_ENTRIES.length).toBeGreaterThan(0);
 
     for (const entry of ERROR_ENTRIES) {
-      expect(VALID_CHAPTER_SLUGS.has(entry.chapterSlug)).toBe(true);
       for (const value of [
         entry.code,
         entry.symptom,

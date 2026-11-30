@@ -57,7 +57,7 @@ src/
   styles/                 # Tailwind CSS v4 デザイントークン（Daylight Slate / Marine Ink）
   assets/                 # 最適化対象の画像アセット（スクリーンショット等）
 solutions/                # 各章の模範解答コード（src/ 外・ビルド時 raw 読込）
-tracking/                 # 上流 e2e リリース追従（release.lock.json / docs-map.json）
+tracking/                 # 上流 e2e リリース追従（release.lock.json / docs-map.json / error-codes.json）
 scripts/                  # release-diff.mjs（リリース差分レポート生成）
 public/                   # _headers / _redirects / favicon.svg / ogp.png 等の静的アセット
 docs/                     # アーキテクチャ正本（overview.md）と設計プラン
@@ -77,7 +77,7 @@ docs/                     # アーキテクチャ正本（overview.md）と設�
 
 ## リリース追従
 
-週次ワークフロー（`.github/workflows/release-watch.yml`）または手元の `pnpm release:diff` で `e2e-inc/e2e` の新リリースと影響する章・ページを確認できます。対応が完了したらロックファイルを更新します。
+週次ワークフロー（`.github/workflows/release-watch.yml`）または手元の `pnpm release:diff` で `e2e-inc/e2e` の新リリースと影響する章・ページを確認できます。対応が完了したらロックファイルを更新します。ロックの `e2e` を進めたら、`tracking/error-codes.json` も同じタグの `docs/reference/errors.mdx` の表から作り直し、新しいコードを逆引きに足すか `notInReverseLookup` に入れるかを決めます（版がずれていると `pnpm test` が失敗します）。
 
 ```bash
 pnpm release:diff -- --update e2e@0.26.0

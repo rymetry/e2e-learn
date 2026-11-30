@@ -10,7 +10,7 @@ test('an empty sign-in form is rejected with a message', async ({ app, browser, 
   await expect(browser).toHaveURL('/login');
 });
 
-test('a wrong password clears the password field and keeps the username', async ({ app, screen }) => {
+test('a wrong password shows an error, keeps the username and focuses the password field', async ({ app, screen }) => {
   await app.open('/login');
   await screen.getByLabel('Username').fill('alice');
   await screen.getByLabel('Password').fill('wrong');

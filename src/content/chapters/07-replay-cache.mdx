@@ -20,7 +20,7 @@ solutionFiles:
 ## この章で分かること
 
 - 通った `act` の操作は**記録**され、次の実行ではモデルを呼ばずに**リプレイ（再生）**される。
-- 記録される条件（直後の確認が通ること）と、記録の**鍵**に何が含まれるか。
+- 記録される条件（`act` の後に続く確認が通ること）と、記録の**鍵**に何が含まれるか。
 - `--no-cache`、`--strict-cache`、モード（`read-write` / `read-only` / `off`）、`e2e cache` コマンド、`.e2e/cache/` をコミットする理由、費用の見積もり。
 
 ## 前提
@@ -139,7 +139,7 @@ node -e "const f=require('fs').readdirSync('.e2e/cache')[0]; console.log(JSON.st
 **観察ポイント**
 
 - キャッシュの記録は「操作の列」です。操作の対象は**ロールと名前と test id**で覚えています。リプレイ時はこれで部品を探し直すので、HTML が多少変わっても、名前が同じならリプレイできます。
-- `recordedFor` が**鍵**です。テストファイルとテスト名、ターゲット、ゴールの文（`instructionDigest`）、`params` の値（`paramsDigest`）、agent の名前（と `context`、`agentContext`）が含まれます。**このどれかを変えると別の鍵になり、記録し直し**です。テスト名を変えるだけで、そのテストの全ゴールが再記録されます。
+- `recordedFor` は、どのテストのどのゴールを記録したかを示す情報です。記録の**鍵**（ファイル名になるハッシュ）には、テストファイルとテスト名、ターゲット、ゴールの文（`instructionDigest`）、`params` の値（`paramsDigest`）、agent の名前（と `context`、`agentContext`）のほか、使うエンジンの種類、`projectId`、アプリの identity なども含まれます。**このどれかを変えると別の鍵になり、記録し直し**です。テスト名を変えるだけで、そのテストの全ゴールが再記録されます。
 - モデルを変更したりエンジンを更新したりしても、キャッシュは無効化されません。
 - `startPath` / `endPath` は、リプレイできる条件です。記録時と違うページで始まるとリプレイしません。
 
@@ -159,8 +159,8 @@ node -e "const f=require('fs').readdirSync('.e2e/cache')[0]; console.log(JSON.st
 
 `--strict-cache` には次の重要な挙動があります。
 
-- **既存の記録が壊れた / 鍵が変わった場合**: モデルを呼ばず `REPLAY_STALE` で即失敗します。またキャッシュファイルの書き込みも削除も行いません（ファイルストアでは、同じステップの別鍵の記録が残っている場合も検出して `REPLAY_STALE` にします）。
-- **まだ一度も記録されていない未記録ステップ、または `gap` / `truncated` な記録**: `--strict-cache` 下でも失敗させず、通常どおりライブ実行されます。新しく追加したばかりのステップやそもそもリプレイ不可能なステップで開発が止まらないための設計です。
+- **既存の記録がリプレイできなくなった場合**（UI の変化、記録の破損など）: モデルを呼ばず `REPLAY_STALE` で即失敗します。またキャッシュファイルの書き込みも削除も行いません。鍵が変わったステップは未記録として扱われますが、ファイルストアに同じステップの記録が別の鍵で残っているときは `REPLAY_STALE` になります。
+- **未記録のステップ（新しく追加した、またはゴールの文や `params` を変えたステップ）、または `gap` / `truncated` な記録**: `--strict-cache` 下でも失敗させず、通常どおりライブ実行されます。新しく追加したばかりのステップやそもそもリプレイ不可能なステップで開発が止まらないための設計です。
 
 ### 4. `assert` / `waitFor` / `extract` は記録されない
 
@@ -168,7 +168,8 @@ node -e "const f=require('fs').readdirSync('.e2e/cache')[0]; console.log(JSON.st
 
 | 呼び出し | 2 回目以降の費用 |
 | --- | --- |
-| `act` + 直後の確認（`expect(locator)`、`expect(browser)`、`locator.waitFor()`、`agent.assert` 等） | ほぼ 0（リプレイ） |
+| `act` + 直後の確認（`expect(locator)`、`expect(browser)`、`locator.waitFor()` 等） | ほぼ 0（リプレイ） |
+| `act` + `agent.assert` / `agent.waitFor` での確認 | `act` はほぼ 0（リプレイ）。確認の `assert` / `waitFor` は毎回モデルを呼ぶ |
 | `act` のみ（直後の確認なし） | 毎回フル |
 | `assert` / `extract` | 毎回 1〜2 回のモデル呼び出し |
 | `waitFor` | 画面が変わるたびに 1 回 |
@@ -204,12 +205,12 @@ npx e2e run tests/07-replay-cache --no-cache
 `e2e init` は `.gitignore` に `.e2e/cache/` を追加しますが、チームや CI とキャッシュの記録を共有したいときはその行を外してコミットします。
 
 - CI は既定で `read-only` なので、記録がリプレイできる限りモデルを呼びません。
-- リプレイで通ったテストは記録を書き換えません。ファイルが変わるのは、初めて記録したとき、hand-off で修復された後、記録が削除されたときだけです。
+- リプレイで通ったテストは記録を書き換えません。ファイルが変わるのは、初めて記録したとき、hand-off で修復された後、記録が削除されたときです。e2e の更新で記録の照合方法が変わると、全件が新しい鍵になり、次の実行で記録し直されます。
 - 記録は**テストデータ**として扱い、記録し直した PR で差分をレビューします（シークレット以外の入力文字列はそのまま保存されるため、機密値を直書きしていないかも確認します）。
 
 ### 7. 費用の目安と CI でのプロバイダ選び
 
-この章の 1 回目は 12 回のモデル呼び出しで 54,500 トークンでした。サブスクリプション（ChatGPT、GitHub Copilot、OpenCode Console、SuperGrok の `spacexsi`）ではローカルでのトークン課金を抑えられますが、CI では基本的に API キーを使います（Vercel AI Gateway、OpenRouter、Anthropic、OpenAI、OpenCode Console の `OPENCODE_API_KEY` など）。
+この章の 1 回目は 12 回のモデル呼び出しで 54,500 トークンでした。サブスクリプション（ChatGPT、GitHub Copilot、OpenCode Console、SuperGrok の `spacexsi`）なら、ローカル実行を契約中のプランで賄えます（OpenCode Zen はワークスペースのクレジットから課金されます）。CI では基本的に API キーを使います（Vercel AI Gateway、OpenRouter、Anthropic、OpenAI、OpenCode Console の `OPENCODE_API_KEY` など）。
 
 - `act` 1 回: 4 回前後のモデル呼び出し、15,000〜20,000 トークン（画面の大きさで変わる）。
 - `assert` / `extract` 1 回: 1,000〜2,000 トークン。
@@ -234,11 +235,11 @@ npx e2e run tests/07-replay-cache
 
 ## 自分の言葉で書き直す
 
-`tests/07-replay-cache/rename.e2e.ts` を作り、次を試してください（コードは第 06 章の 1 つ目のテストとほぼ同じで構いません）。
+`tests/07-replay-cache/rename.e2e.ts` を作り、次を試してください（コードは第 06 章の 1 つ目のテストとほぼ同じで構いません）。todo のタイトルは変数 1 つにまとめ、`params` と `expect` の両方でその変数を使います。`params` の値だけを書き換えると、`expect` が待つタイトルと食い違ってテストが失敗するからです。
 
 1. `act` + `expect` のテストを書き、2 回走らせて 2 回目が `self-finalized` になることを確認する。
 2. **テスト名だけ**を変えて走らせ、`missed no-entry` に戻ることを確認する。
-3. 名前を戻し、今度は **`params` の値だけ**を変えて走らせ、同じく `missed` になることを確認する。
+3. 名前を戻し、今度は**タイトルの変数の値だけ**を変えて走らせ、同じく `missed` になることを確認する（`params` に渡る値が変わるので、鍵も変わります）。
 4. 手元のメモに「キャッシュの鍵に入るもの」を自分の言葉でまとめる。
 
 この演習は「変えて走らせて見る」ことが本体です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
@@ -247,14 +248,14 @@ npx e2e run tests/07-replay-cache
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| 毎回 `missed no-entry` | 直後に確認（`expect(locator)` 等）が無い、または毎回鍵が変わる（`Date.now()` を `unique` で包んでいない等） | `expect` を置く。毎回変わる値は `unique()` |
+| 毎回 `missed no-entry` | `act` の後に確認（`expect(locator)` 等）が無い、または毎回鍵が変わる（`Date.now()` を `unique` で包んでいない等） | `expect` を置く。毎回変わる値は `unique()` |
 | 直したのに古い挙動で通る | リプレイされている | `--no-cache` で 1 回確認 |
-| `REPLAY_STALE` | `--strict-cache` 下で既存記録の UI または鍵が変わった | ローカルで `read-write`（`--strict-cache` なし）で走らせて記録し直し、コミット |
+| `REPLAY_STALE` | `--strict-cache` 下で既存の記録がリプレイできなくなった（UI の変化など）、または同じステップの記録が別の鍵で残っている | ローカルで `read-write`（`--strict-cache` なし）で走らせて記録し直し、コミット |
 | テスト名を変えたら遅くなった | 鍵が変わって再記録 | 仕様。名前は最初に決める |
 
 ## まとめ
 
-- `act` + 直後の確認（`expect(locator)` 等）で記録、次回はリプレイ。`assert` 系は毎回モデルを呼ぶ。
+- `act` の後の確認（`expect(locator)` 等）が通ると attempt の終わりに記録され、次回はリプレイ。`assert` 系は毎回モデルを呼ぶ。
 - 鍵はテスト名・ファイル・ゴールの文・`params`・agent。毎回変わる値は `unique()` で包む。
 - リプレイできないときはモデルが引き継ぐ。CI では `--strict-cache` で古い記録の陳腐化を検知できる（未記録ステップはライブ実行される）。
 - `--no-cache` は「疑うとき」と「仕上げの 1 回」だけ。`.e2e/cache/` はコミットして共有できる。

@@ -34,10 +34,9 @@ solutionFiles:
 
 ### 1. 画面を「アクセシビリティツリー」として見る
 
-e2e は画面を、HTML ではなく **アクセシビリティツリー**（部品の木構造）として見ています。スクリーンリーダーが読むのと同じ情報です。`screen.debug()` でそのツリーを印字できます。
+e2e は画面を、HTML ではなく **アクセシビリティツリー**（部品の木構造）として見ています。スクリーンリーダーが読むロールと名前を土台に、`testid=` などの手がかりも加えたものです。`screen.debug()` でそのツリーを印字できます。
 
-```ts
-// tests/02-locators/locators.e2e.ts
+```ts title="tests/02-locators/locators.e2e.ts"
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -102,7 +101,7 @@ stdout | |web| tests/02-locators/locators.e2e.ts > prints the screen tree
 - `status "0 remaining"`: 状態を知らせる領域（`role="status"`）。
 - `testid="…"` は、アプリが `data-testid` 属性で付けた ID です。
 
-ロケータとは、このツリーの中の 1 行を指す書き方です。**このツリーに出てくる言葉だけがロケータに使える**、と覚えてください。HTML のクラス名や構造は出てきません。
+ロケータとは、このツリーの中の 1 行を指す書き方です。**`getBy*` には、このツリーに出てくる言葉だけが使える**、と覚えてください。HTML のクラス名や構造は出てきません（CSS セレクタで指すなら `browser.locator()` を使います）。
 
 なぜ `screen.debug()` の前に `expect(...).toBeVisible()` を挟んだか。`screen.debug()` は「今の画面」を待たずに読むので、ページがまだ描画中だと空に近いツリーが出ます。`expect` は見出しが出るまで待ってくれるので、その後なら完成したツリーが読めます（[第 03 章](/chapters/03-expect/)で詳しく扱います）。
 
@@ -200,8 +199,7 @@ test('label, text and test id reach the same controls', async ({ app, screen }) 
 
 `/ambiguous` には "Delete" というボタンが 2 つあります。`tests/02-locators/ambiguous.e2e.ts` を作ります。
 
-```ts
-// tests/02-locators/ambiguous.e2e.ts
+```ts title="tests/02-locators/ambiguous.e2e.ts"
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -357,7 +355,7 @@ npx e2e run tests/02-locators
       Tests  10 passed | 2 skipped (12)
 ```
 
-各テストは新しいブラウザで始まり、練習用アプリは訪問者ごとにデータを分けるので、テスト同士が todo を共有することはありません。
+各テストは新しいブラウザコンテキストで始まり、練習用アプリは訪問者ごとにデータを分けるので、テスト同士が todo を共有することはありません。
 
 ## 読む
 
@@ -384,7 +382,7 @@ npx e2e run tests/02-locators
 | --- | --- | --- |
 | `LOCATOR_AMBIGUOUS` | 一致が 2 つ以上 | `❯ on screen` 行を見て、スコープ・`filter`・test id で絞る |
 | `LOCATOR_NOT_FOUND` | 一致が 0。名前の綴り、大文字小文字、ロールの間違い | `screen.debug()` でツリーを見て、出ている言葉をそのまま使う |
-| `INVALID_LOCATOR` | 引数不正（負の `nth`、未知のオプション）や不正なセレクタ構文 | エラーメッセージに示された引数・セレクタ構文を直す |
+| `INVALID_LOCATOR` | ロケータの引数不正（負の `nth`、`getBy*` の未知のオプション）や不正なセレクタ構文。`tap` など操作の未知のオプションは `INVALID_ARGUMENT` | エラーメッセージに示された引数・セレクタ構文を直す |
 | `toHaveCount` の数が多い | ロールだけで画面全体から探している | 一覧や領域にスコープする |
 | `getByText('Sign in')` が曖昧 | リンクとボタンの両方に同じ文字がある | `getByRole('button', 'Sign in')` のようにロールで指す |
 | `screen.debug()` が空に近い | 描画前に読んだ | 先に `expect(...).toBeVisible()` で待つ |

@@ -23,7 +23,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       'CLI 起動直後または設定読み込み時に実行環境非対応エラーで終了する。',
     cause:
       'Node.js が ^22.22.3 または >=24.8.0 の要件を満たしていない、もしくは未対応のランタイムで実行している。',
-    fix: 'Node.js 22.22.3 以降または 24.8.0 以降へ切り替え、`node -v` と `npx e2e doctor` で確認する。',
+    fix: 'Node.js 22 系の 22.22.3 以降、または 24.8.0 以降へ切り替え（23 系は対象外）、`node -v` と `npx e2e doctor` で確認する。',
     chapterSlug: '01-setup-and-first-run',
     chapterLabel: '第 01 章 セットアップと初回実行',
   },
@@ -54,7 +54,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     category: 'setup',
     symptom: 'テスト実行前のブラウザ自動セットアップが失敗する。',
     cause:
-      'ネットワーク遮断、プロキシ設定不足、またはキャッシュディレクトリの権限不足でブラウザを取得できなかった。',
+      'ブラウザのダウンロードまたはインストール自体が失敗した（例として、ネットワーク遮断、プロキシ設定不足、キャッシュディレクトリの権限不足）。',
     fix: 'ネットワーク環境とプロキシ変数を確認し、`npx e2e doctor` で導入状況を点検して再試行する。',
     chapterSlug: '01-setup-and-first-run',
     chapterLabel: '第 01 章 セットアップと初回実行',
@@ -114,6 +114,17 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     chapterLabel: '第 09 章 認証と秘密情報',
   },
   {
+    code: 'SESSION_CONTRACT',
+    category: 'setup',
+    symptom:
+      'setup テストが失敗し、そのセッションを使うテストが `setup-failed` としてスキップされる。',
+    cause:
+      'setup テストが、`sessions` で宣言した名前を保存せずに終わった、同じ名前を 2 回保存した、または宣言していない名前を保存した。',
+    fix: '`sessions` に宣言した名前を、本体でちょうど 1 回ずつ `session.save()` する。',
+    chapterSlug: '09-authentication',
+    chapterLabel: '第 09 章 認証と秘密情報',
+  },
+  {
     code: 'SESSION_UNAVAILABLE',
     category: 'setup',
     symptom: '認証済みセッションを前提とするテストが実行前に失敗する。',
@@ -161,7 +172,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     symptom:
       '設定検証に失敗し、テスト実行が始まる前に終了コード 2 で終了する。',
     cause:
-      '未知の設定キー、範囲外の値、`web()` オプション誤り、廃止キーの残存、CI・`--watch`・`--workers > 1` 下での `--step` 指定など設定契約に違反している。',
+      '未知の設定キー、範囲外の値、`web()` オプション誤り、廃止キーの残存など設定契約に違反している。',
     fix: 'エラー出力が示す対象キーと候補名を確認し、`e2e` の設定スキーマに合わせて修正する。',
     chapterSlug: '01-setup-and-first-run',
     chapterLabel: '第 01 章 セットアップと初回実行',
@@ -175,6 +186,50 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     fix: '`e2e.config.ts` の `tests` 設定とファイル名を確認し、0 件を許容したい場合のみ `--pass-with-no-tests` を付ける。',
     chapterSlug: '01-setup-and-first-run',
     chapterLabel: '第 01 章 セットアップと初回実行',
+  },
+  {
+    code: 'NO_LAST_RUN',
+    category: 'config',
+    symptom:
+      '`--last-failed` を付けた実行が、テストを始める前に終了コード 2 で終了する。',
+    cause:
+      '前回の実行が書く場所に `report.json` が無い、またはそこにあるファイルが `report-1` 形式のレポートではない。',
+    fix: '一度 `--last-failed` を付けずに実行してから、再度 `--last-failed` で実行する。',
+    chapterSlug: '08-debugging',
+    chapterLabel: '第 08 章 デバッグ',
+  },
+  {
+    code: 'APP_URL_REQUIRED',
+    category: 'config',
+    symptom:
+      '相対パスでの遷移や `request` の呼び出しが、終了コード 2 で失敗する。',
+    cause:
+      'ターゲットが `app.url` を宣言していないのに、相対 URL を使った。または `app.command` があるのに、起動を待つための `app.url` も `app.readyUrl` も無い。',
+    fix: 'エンジンなしのターゲットでは、環境変数（`API_URL` など）から組み立てた絶対 URL を渡す。`app.command` を使うなら、`app.url` か `app.readyUrl` を書く。',
+    chapterSlug: '10-api-testing',
+    chapterLabel: '第 10 章 API テスト',
+  },
+  {
+    code: 'INVALID_CHANGED_SINCE',
+    category: 'config',
+    symptom:
+      '`--changed-since` を付けた実行や `e2e explore` が、始まる前に終了コード 2 で失敗する。',
+    cause:
+      '指定した ref がチェックアウトのコミットを指していない、または HEAD と履歴を共有していない（浅いクローンなど）。git リポジトリでない、git が無い、値が空や `-` で始まる場合も同じ。',
+    fix: 'CI の checkout に `fetch-depth: 0` を付けて履歴を取り、ref の名前（`origin/main` など）を確かめる。',
+    chapterSlug: '13-explore',
+    chapterLabel: '第 13 章 explore',
+  },
+  {
+    code: 'SESSION_TEST_UNSUPPORTED',
+    category: 'config',
+    symptom:
+      '`e2e mcp` の `open_session` に `test` を渡すと、テストを開けず、ツールのエラーとして返る（MCP サーバーは動き続ける）。',
+    cause:
+      '選んだテストが、1 つだけでは実行できない種類だった。serial グループのメンバー、setup テストの `session` から始まるテスト、複数の agent で走るテストが当たる。',
+    fix: '`npx e2e run <ファイル>:<行>` で実行する。途中の画面を見たいときは、`--step` で止めて `open_session { attach }` を使う。',
+    chapterSlug: '14-coding-agents-mcp-bug-bash',
+    chapterLabel: '第 14 章 コーディングエージェント、MCP、bug bash',
   },
   {
     code: 'COLLECTION_ERROR',
@@ -210,11 +265,10 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
   {
     code: 'POLICY_DENIED',
     category: 'config',
-    symptom:
-      '遷移先アクセスや入力欄の操作がセキュリティポリシーにより拒否される。',
+    symptom: '遷移や入力欄の操作がセキュリティポリシーにより拒否される。',
     cause:
-      '許可されていない外部オリジンへの遷移、禁止されたスキーム、または機密フィールドの読み取りを試みた。',
-    fix: '意図した遷移先であれば `security` ポリシーを見直し、不要な外部アクセスや機密読み取りを避ける。',
+      '`http:` / `https:` 以外のスキームへの遷移、不正な URL、secure field（パスワード欄など）の値の読み取り、パスワード欄以外へのパスワード入力などを試みた。',
+    fix: 'エラーメッセージの拒否理由を確認し、公式 Security リファレンスの Policy denials の表で該当するケースを避ける。secure field は値ではなく操作の結果を検証する。',
     chapterSlug: '09-authentication',
     chapterLabel: '第 09 章 認証と秘密情報',
   },
@@ -222,10 +276,10 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     code: 'REPLAY_STALE',
     category: 'config',
     symptom:
-      '`--strict-cache` 有効時にキャッシュリプレイが失敗し、モデル呼び出しなしで終了する。',
+      '`--strict-cache`（または config の `cache.strict`）有効時にキャッシュリプレイが失敗し、モデル呼び出しなしで終了コード 2 で終わる。再試行はされない。',
     cause:
-      'キャッシュミス、UI 変更による対象要素の消失・曖昧化、ビューポート変更などで保存済み記録がそのまま再生できなくなった。',
-    fix: '`--strict-cache` を外した書き込み可能モードで再実行して記録を更新し、変更されたキャッシュファイルをコミットする。',
+      'UI 変更による対象要素の消失・曖昧化、ビューポート変更などで既存の記録がリプレイできなくなった。または、記録が見つからないステップについて、同じステップの記録が別の鍵で残っている（e2e の更新、プロジェクト ID やアプリの識別、agent の context の変更で鍵が変わった）。新しい指示や `params` に変えたステップは一度も記録されていない扱いになり、このエラーにはならずライブで実行される。',
+    fix: '`--strict-cache` を外し、config が `cache.strict` を設定していればそれも外して、`read-write` モードで再実行する。更新されたキャッシュファイルをコミットする。別の鍵で残った古い記録は、何も再生しないなら削除する。',
     chapterSlug: '07-replay-cache',
     chapterLabel: '第 07 章 リプレイキャッシュ',
   },
@@ -237,6 +291,17 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     cause:
       '不正な CSS セレクタ、`xpath=` や `text=/(/` などの構文誤り、またはロケータ引数バリデーション違反がある。',
     fix: 'ロール・ラベルベースのロケータ（`screen.getByRole` / `screen.getByLabel`）を優先し、セレクタ構文の括弧や引用符を確認する。',
+    chapterSlug: '02-locators',
+    chapterLabel: '第 02 章 ロケータ',
+  },
+  {
+    code: 'INVALID_ARGUMENT',
+    category: 'locator',
+    symptom:
+      '`tap` などの操作や API の呼び出しが、引数の検証で拒否されて失敗する。',
+    cause:
+      'テストコードが渡した引数を受け付けられなかった（`tap({ force: true })` のような未知のオプションなど）。',
+    fix: 'エラーメッセージが示す引数を、リファレンスどおりの形に直す。ロケータの引数の誤りは `INVALID_LOCATOR` になる。',
     chapterSlug: '02-locators',
     chapterLabel: '第 02 章 ロケータ',
   },
@@ -329,9 +394,9 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
   {
     code: 'MODEL_OUTPUT_INVALID',
     category: 'agent',
-    symptom: '`agent.extract` などの構造化出力がスキーマ検証エラーで失敗する。',
+    symptom: '`agent.extract` や判定などの構造化出力が検証エラーで失敗する。',
     cause:
-      '自動修復リトライを使い切っても、モデルの出力が指定した Zod スキーマに合致しなかった。',
+      '自動修復リトライを使い切っても、モデルの出力が期待する形（指定したスキーマや判定の出力形式）に合致しなかった。',
     fix: 'スキーマの項目名・説明を明確にし、1 ステップで抽出する項目を小さく分割する。',
     chapterSlug: '06-agent-steps',
     chapterLabel: '第 06 章 agent ステップ',
@@ -361,7 +426,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     category: 'agent',
     symptom: 'エージェントステップが結論に至る前に回数上限へ到達して失敗する。',
     cause:
-      '指示範囲が広すぎる、画面遷移がループしている、または `maxModelCalls` 上限が小さすぎる。',
+      '指示範囲が広すぎる、画面遷移がループしている、または `maxModelCalls`（モデル呼び出し回数）や `maxSteps`（操作ステップ数）の上限が小さすぎる。',
     fix: 'トレースでループ箇所を確認し、決定論的な手順を `screen` で先に済ませてエージェントの担当範囲を絞る。',
     chapterSlug: '06-agent-steps',
     chapterLabel: '第 06 章 agent ステップ',
@@ -386,6 +451,28 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     chapterLabel: '第 06 章 agent ステップ',
   },
   {
+    code: 'SEED_DATA_MISSING',
+    category: 'agent',
+    symptom:
+      'エージェントステップが前提データの不足を理由に止まり、終了コード 2 で失敗する。',
+    cause:
+      'ステップが前提とするデータ（操作対象の項目など）が環境に存在しないと、エージェントが判断した。',
+    fix: 'ゴールの前提となるデータを先に作る（`screen` や API で追加する、シードを用意する）。',
+    chapterSlug: '08-debugging',
+    chapterLabel: '第 08 章 デバッグ',
+  },
+  {
+    code: 'AUTOMATION_UNSUPPORTED',
+    category: 'agent',
+    symptom:
+      'エージェントステップが、操作できないことを理由に止まって失敗する。',
+    cause:
+      'ステップに必要な操作（デバイス上の右クリックなど）を、利用できるツールでは実行できない。',
+    fix: 'その操作を必要としないゴールに分けるか、該当部分を `screen` の決定論的な操作で書く。',
+    chapterSlug: '08-debugging',
+    chapterLabel: '第 08 章 デバッグ',
+  },
+  {
     code: 'STEP_NOT_AWAITED',
     category: 'runtime',
     symptom:
@@ -399,7 +486,8 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
   {
     code: 'TEST_TIMEOUT',
     category: 'runtime',
-    symptom: 'テスト 1 件の総実行時間が `timeout` 上限を超えて強制終了する。',
+    symptom:
+      'テスト 1 件の総実行時間が `timeout` 上限を超え、実行中の操作が取り消されて失敗する。',
     cause: '遅い処理や無限待機によりテスト全体の上限時間を超過した。',
     fix: 'トレースで滞留ステップを特定し、正当に時間のかかるテストのみ `test.setTimeout(ms)` や `test.slow()` を使う。',
     chapterSlug: '08-debugging',
@@ -414,6 +502,17 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     fix: 'デバッグ用の `screen.pause()` をテストコードから削除して再実行する。',
     chapterSlug: '08-debugging',
     chapterLabel: '第 08 章 デバッグ',
+  },
+  {
+    code: 'RUNNER_BUSY',
+    category: 'runtime',
+    symptom:
+      '別の実行と重なり、`e2e/runner` の `run()` などは結果を返さずに例外を投げる。ターミナルなしで `e2e run --step` を始めたとき、同じディレクトリで別の実行が `--step` で操作中だと、後の方が終了コード 2 で終わる（ターミナルで始めた場合はキー操作が使え、この失敗にはならない）。',
+    cause:
+      '同じプロセスで実行や探索を重ねた（`await` せずに次の `run()` を呼んだなど）、開いたままの host がある、または、ターミナルなしで `--step` を始めたり、ターミナルなしの実行が `screen.pause()` に達したりしたときに、同じディレクトリで別の実行が `--step` で操作中だった。中断された実行がロックファイルを残した場合も起きる。',
+    fix: '`run()` と `explore()` は `await` して 1 つずつ呼び、開いた host は閉じる。`--step` の実行は `e2e run --step stop` で終えるか、後の実行をターミナルで始める。ロックファイルが残っていれば、メッセージが示すファイルを消す。',
+    chapterSlug: 'a1-appendix-tools-and-settings',
+    chapterLabel: '付録 A プロジェクトツール、設定、runner API、エコシステム',
   },
   {
     code: 'APP_NOT_OPEN',

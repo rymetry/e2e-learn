@@ -24,14 +24,11 @@ test('3. fixed: wait instead of reading', async ({ app, screen }) => {
 
 test('4. fixed: the app error is the finding, the test stays', async ({ app, browser, screen }) => {
   // 本物のアプリが落ちていたらテストは失敗すべき。ここでは「落ちていない」ことを確かめる形にする。
-  const [response] = await Promise.all([
-    browser.waitForResponse('**/api/todos'),
-    (async () => {
-      await app.open('/todos');
-      await screen.getByLabel('New todo').fill('Buy milk');
-      await screen.getByRole('button', 'Add').tap();
-    })(),
-  ]);
-  expect(response.status).toBeLessThan(400);
+  await app.open('/todos');
+  await screen.getByLabel('New todo').fill('Buy milk');
+  // 同じ URL の GET（一覧の読み込み）と区別するため method で絞り、tap より先に待ち始める。
+  const created = browser.waitForResponse({ method: 'POST', url: '**/api/todos' });
+  await screen.getByRole('button', 'Add').tap();
+  expect((await created).status).toBeLessThan(400);
   await expect(screen.getByRole('status')).toHaveText('1 remaining');
 });

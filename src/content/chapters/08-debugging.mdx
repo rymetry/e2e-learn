@@ -36,6 +36,8 @@ solutionFiles:
 
 この章は「壊れたテストを読む」練習です。`tests/08-debugging/broken.e2e.ts` に 5 つの壊れたテストを `test.skip` で用意します。1 つずつ `test` に戻して実行し、失敗ブロックと `trace.md` を読んでから、直した版（ページ下部の「模範解答を見る」の `fixed.e2e.ts`）と見比べてください。
 
+ファイルは、1 番のブロック（`import` から始まります）の後に、2〜5 番のブロックを空行 1 つずつはさんでつなげて作ります。出力例の行番号（`:6:3` など）は、この組み立て方での値です。
+
 実行は `--grep` で 1 つだけ選ぶと速いです。
 
 ```bash
@@ -46,8 +48,7 @@ npx e2e run tests/08-debugging/broken.e2e.ts --grep "^1\." --action-timeout 5000
 
 ### 1. ロケータが何にも一致しない
 
-```ts
-// tests/08-debugging/broken.e2e.ts
+```ts title="tests/08-debugging/broken.e2e.ts"
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -60,8 +61,8 @@ test.skip('1. a locator that matches nothing', async ({ app, screen }) => {
 ```text
  FAIL  |web| tests/08-debugging/broken.e2e.ts > 1. a locator that matches nothing
 LOCATOR_NOT_FOUND: locator matched no nodes within getByRole("button", name: "Create")
- ❯ tests/08-debugging/broken.e2e.ts:7:3
-      7|   await screen.getByRole('button', 'Create').tap();
+ ❯ tests/08-debugging/broken.e2e.ts:6:3
+      6|   await screen.getByRole('button', 'Create').tap();
        |   ^
  ❯ at https://testing-sandbox.…workers.dev/todos
  ❯ trace .e2e/results/broken-1-a-locator-that-matches-nothing-…/trace.md
@@ -107,8 +108,8 @@ test.skip('3. a read that races the app', async ({ app, screen }) => {
 
 ```text
 ASSERTION_FAILED: expected "0 remaining" to be "1 remaining"
- ❯ tests/08-debugging/broken.e2e.ts:22:16
-     22|   expect(text).toBe('1 remaining');
+ ❯ tests/08-debugging/broken.e2e.ts:19:16
+     19|   expect(text).toBe('1 remaining');
 ```
 
 **読み方**: 失敗した行は `expect(text)` ですが、原因はその 1 行上です。`textContent()` は 1 回読むだけで、アプリが更新する前の値を持ってきました。公開 URL への往復は数百ミリ秒かかるので、ローカルでは通るのに公開 URL では落ちる、という形で現れます（第 03 章）。
@@ -162,7 +163,7 @@ observed: text "0 remaining" (match count 1)
 
 Add を押したときの API が 500 を返していました。テストは正しく、アプリ側の問題です。**`observed` が最後まで同じ値で、App log にエラーがあるなら、テストではなくアプリを疑う**、が判断の順序です。
 
-**直し方**: ここでは `route` でわざと 500 にしているので、直すべきはテストではなくアプリです。`fixed.e2e.ts` の 4 番は「API が 4xx/5xx でないこと」を `waitForResponse` で明示的に確かめる書き方にしてあります。本物のアプリが落ちたときに、画面の文字ではなく API の状態で失敗するようになります。
+**直し方**: ここでは `route` でわざと 500 にしているので、直すべきはテストではなくアプリです。`fixed.e2e.ts` の 4 番は、Add の tap と組で `browser.waitForResponse({ method: 'POST', url: '**/api/todos' })` を待ち、POST の応答が 4xx/5xx でないことを明示的に確かめる書き方にしてあります。URL だけを渡すとメソッドを問わず一致するので、同じ URL への GET（`app.open` 時の一覧の読み込み）と区別できません。本物のアプリが落ちたときに、画面の文字ではなく API の状態で失敗するようになります。
 
 ### 5. モデルがゴールに到達できない
 
@@ -185,18 +186,18 @@ npx e2e run tests/08-debugging/broken.e2e.ts --grep "^5\." --debug
 
 ```text
 SEED_DATA_MISSING: agent.act failed: The Todos page loaded and shows an empty list with 0 remaining; no todo named "Nonexistent" is present to mark done.
- ❯ tests/08-debugging/broken.e2e.ts:41:3
+ ❯ tests/08-debugging/broken.e2e.ts:41:5
 
 [e2e debug] agent steps (execution order, model chatgpt.responses/gpt-6-luna)
   step                                                      total   model  observe  action  calls  tokens in/out      cached  cost
   agent.act "mark the todo named \"Nonexistent\" as done"  4582ms  4442ms    230ms     0ms      2        8590/70  60% (5120)     -
 ```
 
-**読み方**: `agent.act` の失敗には、モデルの説明がそのまま付きます。コードが `SEED_DATA_MISSING` なのは、モデルが「前提のデータが無い」と判断したからです（製品の不具合なら `ACTION_FAILED`、操作できない UI なら `AUTOMATION_UNSUPPORTED`、モデルが回答を拒否したなら `MODEL_REFUSED`）。同じゴールでも、モデルの判断で `ACTION_FAILED` になることがあります（Claude Code の ACP で 1 回実行したときは `ACTION_FAILED` でした）。どちらのコードでも直し方は同じで、ゴールの前提を先に作ります。`--debug` の表で、何回モデルを呼び、何トークン使ったかが分かります。各ステップの会話の記録（transcript）も `.e2e/results/<テスト>/attempt-1/` に保存されます。
+**読み方**: `agent.act` の失敗には、モデルの説明がそのまま付きます。コードが `SEED_DATA_MISSING` なのは、モデルが「前提のデータが無い」と判断したからです（製品の不具合なら `ACTION_FAILED`、操作できない UI なら `AUTOMATION_UNSUPPORTED`、モデルが回答を拒否したなら `MODEL_REFUSED`）。同じゴールでも、モデルの判断でコードが変わることがあります。手元で ChatGPT のサブスクリプションを使って 3 回実行したところ、2 回は `ASSERTION_FAILED`（ゴールを果たせないと判断した場合）、1 回は `SEED_DATA_MISSING` でした。Claude Code の ACP では `ACTION_FAILED` になったこともあります。どのコードでも直し方は同じで、ゴールの前提を先に作ります。`--debug` の表で、何回モデルを呼び、何トークン使ったかが分かります。各ステップの会話の記録（transcript）も `.e2e/results/<テスト>/attempt-1/` に保存されます。
 
-**直し方**: ゴールの前提を先に作ります。todo を追加してからマークするか、[第 11 章](/chapters/11-page-objects-and-visual/)の `seedTodos` のように API で用意します。
+**直し方**: ゴールの前提を先に作ります。todo を追加してからマークするか、[第 11 章](/chapters/11-page-objects-and-visual/)の `seedTodos` のように API で用意します。5 番には実行できる模範解答がありません。`fixed.e2e.ts` に入っているのは 1〜4 番だけで、5 番は `read-the-failure.md` に直し方の方針だけを書いています。
 
-モデルが**間違った操作**をしたときの直し方は、第 06 章の「ゴールの書き方」の順です。1. ゴールを画面の言葉に直す、2. `context` / `agentContext` で語彙を足す、3. `system` で振る舞いを変える。`--ai-trace` を付けると `.e2e/ai-trace.json` にモデルへの入力と出力が全部残ります（大きいので `npx unbox-ai runs .e2e/ai-trace.json` で読みます）。
+モデルが**間違った操作**をしたときの直し方は、第 06 章の「ゴールの書き方」の順です。1. ゴールを画面の言葉に直す、2. `context` / `agentContext` で語彙を足す、3. `system` で振る舞いを変える。`--ai-trace` を付けると `.e2e/ai-trace.json` にモデル呼び出しごとの入力と出力が残ります（入力は伏せ字処理済みで、画像はバイト数に置き換わります。リプレイしたステップはモデルを呼ばないので残りません）。大きいので `npx unbox-ai runs .e2e/ai-trace.json` で読みます。
 
 ### 6. ステップ実行と一時停止（`--step` / `screen.pause()` / MCP アタッチ）
 
@@ -208,13 +209,13 @@ e2e では、テストを 1 ステップずつ止めながら画面やログを�
 npx e2e run tests/08-debugging/fixed.e2e.ts --grep "^1\." --step --headed
 ```
 
-最初のステップを実行した後、次のステップの前で一時停止します。`--headed` を一緒に付けるとブラウザを目で見ながら進められます。
+最初のステップを実行した後、次のステップの前で一時停止します。`--headed` を一緒に付けるとブラウザを目で見ながら進められます。下の出力例の `fixed.e2e.ts:7` は、模範解答の `fixed.e2e.ts`（1 行目がコメント）での行番号です。自分で書いたファイルでは、行番号がずれることがあります。
 
 ```text
  ❯ |web| tests/08-debugging/fixed.e2e.ts 0/1
    └── 1. fixed: use the name on screen (k3f9)
        ✓ app.open "/todos" 412ms
-       ⏸ step 2  locator.fill "getByLabel("New todo")"  tests/08-debugging/fixed.e2e.ts:6
+       ⏸ step 2  locator.fill "getByLabel("New todo")"  tests/08-debugging/fixed.e2e.ts:7
 
 Paused (k3f9) at step 2
   press enter to run this step, press h to show help, press q to quit
@@ -290,7 +291,7 @@ e2e のエラーはすべてクラス（終了コードを決める）とコー�
 | `CANCELLED` | MCP の `open_session` 中断や `@e2e-dev/core` の `AbortSignal` によるキャンセル | infrastructure (3) |
 | `NODE_UNSUPPORTED` | 対応外の Node.js / Bun バージョン、または Bun で `e2e/runner` API を呼んだ | infrastructure (3) |
 
-全コードの詳細な引き方・対策は、このサイトの [エラーコード逆引き](/errors/)（`/errors/`）と公式の [Errors リファレンス](https://e2e.com/docs/reference/errors) にまとまっています。
+代表的なコードの原因と対処はこのサイトの [エラーコード逆引き](/errors/)（`/errors/`）に、全コードの一覧は公式の [Errors リファレンス](https://e2e.com/docs/reference/errors) にまとまっています。
 
 ### 直すときの道具
 
@@ -344,7 +345,7 @@ npx e2e run --last-failed --action-timeout 5000
 
 ## 自分の言葉で書き直す
 
-`broken.e2e.ts` の 1〜5 について、手元のメモに「失敗ブロックのどの行を見て」「`trace.md` のどこを見て」「何が原因と判断したか」を 1 行ずつ書いてから、自分で `fixed.e2e.ts` を書いて通してみてください。
+`broken.e2e.ts` の 1〜5 について、手元のメモに「失敗ブロックのどの行を見て」「`trace.md` のどこを見て」「何が原因と判断したか」を 1 行ずつ書いてから、自分で `fixed.e2e.ts` を書いて通してみてください。5 番は方針を考えるところまでで構いません（模範解答も方針の解説だけです）。
 
 答え合わせはページ下部の「模範解答を見る」（`read-the-failure.md` と `fixed.e2e.ts`）を確認してください。
 
