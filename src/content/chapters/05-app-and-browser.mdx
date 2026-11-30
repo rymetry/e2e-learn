@@ -184,7 +184,7 @@ test('wait for a response', async ({ app, browser, screen }) => {
 
 **観察ポイント**
 
-- `browser.route` は、ページが `/api/todos` を呼んだときに本物のサーバーの代わりに答えます。サーバーに todo を作らなくても「2 件ある画面」を作れるので、表示の確認が速く安定します。ページを開く**前**に登録します。
+- `browser.route` は、ページが `/api/todos` を呼んだときに本物のサーバーの代わりに答えます。サーバーに todo を作らなくても「2 件ある画面」を作れるので、表示の確認が速く安定します。ページを開く**前**に登録しておきましょう。
 - `route`・`waitForResponse`・`waitForURL` は Playwright 準拠の URL グロブルールで照合します。`*` はパスセグメント内、`**` は `/` をまたいで一致し、**`?` はワイルドカードではなくリテラル文字**（クエリ文字列をそのまま書ける）、`{a,b}` はいずれかに一致します。先頭が `*` や絶対 URL でない相対パス（例: `'/api/todos'`）は `app.url` 基準で解決され、空文字 `''` はすべての URL に一致します（一方 `expect(browser).toHaveURL()` は `*` や `{` をリテラルとして比較します）。さらに `route`・`unroute`・`waitForResponse` は `{ method: 'POST', url: '**/api/todos' }` のように HTTP メソッドで絞り込むパターンも受け取ります。`unroute` は URL で照合せず、登録時と同じパターン（同じ文字列、または同じメソッドと URL）で登録したルートを外します。
 - `waitForResponse` は「待ち始めてから」来たレスポンスを捕まえるので、クリックと同時に始める必要があります。`Promise.all([...])` で 2 つを同時に動かすのが定石です。
 - `response.json()` で中身を読めます。[第 10 章](/chapters/10-api-testing/)の API テストの入口です。

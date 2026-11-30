@@ -173,7 +173,7 @@ Claude Code で `my-e2e-hands-on/` を開き、こう頼みます。
 Write an e2e test for upgrading to the Pro plan on the billing page, signed in as alice. Write it while you walk the flow in the app with the e2e MCP server. Put it in tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts.
 ```
 
-エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足します。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` で通るまで直します。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`npx e2e run <ファイル>:<行> --step` で止めて `open_session { attach }` で画面を確認して直します。`session` を使うテストは `open_session { test }` では開けません（`SESSION_TEST_UNSUPPORTED`）。
+エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足します。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` で通るまで直します。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`npx e2e run <ファイル>:<行> --step` で止めて `open_session { attach }` で画面を確認してから直しましょう。`session` を使うテストは `open_session { test }` では開けません（`SESSION_TEST_UNSUPPORTED`）。
 
 できたテストを、**あなたが**レビューします。これが Part 1 で身に付けた力の使いどころです。
 

@@ -52,7 +52,7 @@ test('GET /api/todos starts empty and answers JSON', async ({ request }) => {
 
 **観察ポイント**
 
-- `request.get('/api/todos')` の相対パスは、ターゲットの `app.url` を基準に解決されます。公開 URL でもローカル（ポート `0` の自動割り当て含む）でも同じコードで動きます。なお、先頭 `/` はオリジン基準なので、`app.url` に `/shop` のようなベースパスがある場合は ``request.get(`${app.baseUrl}/api/todos`)`` と書きます。
+- `request.get('/api/todos')` の相対パスは、ターゲットの `app.url` を基準に解決されます。公開 URL でもローカル（ポート `0` の自動割り当て含む）でも同じコードで動きます。なお、先頭 `/` はオリジン基準なので、`app.url` に `/shop` のようなベースパスがある場合は ``request.get(`${app.baseUrl}/api/todos`)`` と書いてください。
 - `request` の各呼び出しは `GET /api/todos` のように**レポートや `trace.md` のステップとして記録**され、既定で `actionTimeout`（30 秒、`{ timeout }` で上書き可）が効きます。生の `fetch` と違い、応答待ちのまま止まり続けることがなく、失敗箇所がトレースにそのまま残ります。
 - **`expect(response).toBeOK()`** は 2xx ステータスであることを検査します。失敗するとステータスコードとオリジン・パスを表示してくれます。
 - `response` は `WebResponse` 型で、`response.headers` はすべて小文字キーのオブジェクト（`Record<string, string>`）です。`headers.get('content-type')` ではなく **`response.headers['content-type']`** で読みます。
@@ -336,7 +336,7 @@ expect(removed.status).toBe(204);
 
 ### 7. ブラウザなしで動かす
 
-ここまでのテストは Web ターゲットで動くので、API しか呼ばなくてもブラウザコンテキストが開きます。API だけの大きなスイートでは無駄なので、**エンジンなしのターゲット**を別 config に置きます。`e2e.api.config.ts` を作ります（`npx e2e init --engine none` が効くのは新しい config を作るときだけで、作られるのも `e2e.config.ts` なので、ここでは手で書きます）。テストファイルは、通常の config（`tests/**/*.e2e.ts`）に拾われない `tests-api/` に置きます。
+ここまでのテストは Web ターゲットで動くので、API しか呼ばなくてもブラウザコンテキストが開きます。API だけの大きなスイートでは無駄なので、**エンジンなしのターゲット**を別 config に置きましょう。`e2e.api.config.ts` を作ります（`npx e2e init --engine none` が効くのは新しい config を作るときだけで、作られるのも `e2e.config.ts` なので、ここでは手で書きます）。テストファイルは、通常の config（`tests/**/*.e2e.ts`）に拾われない `tests-api/` に置きます。
 
 ```ts
 // e2e.api.config.ts

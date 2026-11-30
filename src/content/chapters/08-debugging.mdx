@@ -193,7 +193,7 @@ SEED_DATA_MISSING: agent.act failed: The Todos page loaded and shows an empty li
   agent.act "mark the todo named \"Nonexistent\" as done"  4582ms  4442ms    230ms     0ms      2        8590/70  60% (5120)     -
 ```
 
-**読み方**: `agent.act` の失敗には、モデルの説明がそのまま付きます。コードが `SEED_DATA_MISSING` なのは、モデルが「前提のデータが無い」と判断したからです（製品の不具合なら `ACTION_FAILED`、操作できない UI なら `AUTOMATION_UNSUPPORTED`、モデルが回答を拒否したなら `MODEL_REFUSED`）。同じゴールでも、モデルの判断でコードが変わることがあります。手元で ChatGPT のサブスクリプションを使って 3 回実行したところ、2 回は `ASSERTION_FAILED`（ゴールを果たせないと判断した場合）、1 回は `SEED_DATA_MISSING` でした。Claude Code の ACP では `ACTION_FAILED` になったこともあります。どのコードでも直し方は同じで、ゴールの前提を先に作ります。`--debug` の表で、何回モデルを呼び、何トークン使ったかが分かります。各ステップの会話の記録（transcript）も `.e2e/results/<テスト>/attempt-1/` に保存されます。
+**読み方**: `agent.act` の失敗には、モデルの説明がそのまま付きます。コードが `SEED_DATA_MISSING` なのは、モデルが「前提のデータが無い」と判断したからです（製品の不具合なら `ACTION_FAILED`、操作できない UI なら `AUTOMATION_UNSUPPORTED`、モデルが回答を拒否したなら `MODEL_REFUSED`）。同じゴールでも、モデルの判断でコードが変わることがあります。手元で ChatGPT のサブスクリプションを使って 3 回実行したところ、2 回は `ASSERTION_FAILED`（ゴールを果たせないと判断した場合）、1 回は `SEED_DATA_MISSING` でした。Claude Code の ACP では `ACTION_FAILED` になったこともあります。どのコードでも直し方は同じで、ゴールの前提を先に作りましょう。`--debug` の表で、何回モデルを呼び、何トークン使ったかが分かります。各ステップの会話の記録（transcript）も `.e2e/results/<テスト>/attempt-1/` に保存されます。
 
 **直し方**: ゴールの前提を先に作ります。todo を追加してからマークするか、[第 11 章](/chapters/11-page-objects-and-visual/)の `seedTodos` のように API で用意します。5 番には実行できる模範解答がありません。`fixed.e2e.ts` に入っているのは 1〜4 番だけで、5 番は `read-the-failure.md` に直し方の方針だけを書いています。
 
