@@ -238,7 +238,7 @@ jobs:
         with:
           name: e2e-artifacts
           path: .e2e/results
-          include-hidden-files: true # .e2e は隠しディレクトリなので
+          include-hidden-files: true # .e2e の中のファイルは既定では上がらない
           retention-days: 7
 ```
 
@@ -248,7 +248,7 @@ jobs:
 - **ブラウザのインストール**。`npx e2e-web install chromium --with-deps` が、エンジンが要求する版の Chromium と OS のライブラリを入れます。
 - **タグの除外を Secrets の有無で切り替える**。`AI_GATEWAY_API_KEY` が無ければ `--exclude-tag agent` を足します。モデルなしでもテストがパスする構成を既定にしています。
 - **JUnit は config の出力先から上げる**。`--reporter list,junit` で選んでも、第 3 節の config 例にある `junit({ outputFile: 'reports/junit.xml' })` は設定を保ったまま使われるので、`junit.xml` は `.e2e/` ではなく `reports/` に出ます。config で `outputFile` を指定していなければ `.e2e/junit.xml` です。
-- **成果物を必ず上げる**。`if: ${{ !cancelled() }}` で、失敗したときも `.e2e/results`（`trace.md`、スクリーンショット）を残します。失敗の調査は第 08 章と同じ手順で、ダウンロードした `trace.md` を読みます。`.e2e` は名前が `.` で始まる隠しディレクトリで、upload-artifact はフォルダを展開するときにこれを飛ばします。そのため `include-hidden-files: true` を付けています（`npx e2e init --ci github-actions` が作るワークフローも同じ指定です）。
+- **成果物を必ず上げる**。`if: ${{ !cancelled() }}` で、失敗したときも `.e2e/results`（`trace.md`、スクリーンショット）を残します。失敗の調査は第 08 章と同じ手順で、ダウンロードした `trace.md` を読みます。upload-artifact は、`.` で始まるファイルと、`.` で始まるフォルダの中のファイルを隠しファイルとして扱い、既定では上げません。`.e2e/report.json` のように 1 つずつ指定したファイルも、`.e2e` の中にあるので対象になります。そのため、2 つのアップロードの両方に `include-hidden-files: true` を付けています（`npx e2e init --ci github-actions` が作るワークフローも同じ指定です）。
 
 ### 6. GitHub で動かす・Vercel Previews 連携（任意）
 
