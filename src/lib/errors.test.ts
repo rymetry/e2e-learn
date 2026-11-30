@@ -25,7 +25,7 @@ const RELEASE_LOCK = readJson<{ e2e: string }>(
 );
 
 function frontmatterValue(source: string, key: string): string {
-  const frontmatter = source.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
+  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
   const match = frontmatter.match(
     new RegExp(`^${key}:\\s*(["']?)(.*)\\1\\s*$`, 'm'),
   );

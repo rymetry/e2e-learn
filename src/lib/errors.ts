@@ -507,10 +507,10 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     code: 'RUNNER_BUSY',
     category: 'runtime',
     symptom:
-      '別の実行と重なり、`e2e/runner` の `run()` などは結果を返さずに例外を投げる。同じディレクトリで `e2e run --step` を重ねた場合は、後の方が終了コード 2 で終わる。',
+      '別の実行と重なり、`e2e/runner` の `run()` などは結果を返さずに例外を投げる。ターミナルなしで `e2e run --step` を始めたとき、同じディレクトリで別の実行が `--step` で操作中だと、後の方が終了コード 2 で終わる（ターミナルで始めた場合はキー操作が使え、この失敗にはならない）。',
     cause:
-      '同じプロセスで実行や探索を重ねた（`await` せずに次の `run()` を呼んだなど）、開いたままの host がある、または同じディレクトリで別の `--step` 実行が操作中だった。中断された実行がロックファイルを残した場合も起きる。',
-    fix: '`run()` と `explore()` は `await` して 1 つずつ呼び、開いた host は閉じる。`--step` の実行は `e2e run --step stop` で終える。ロックファイルが残っていれば、メッセージが示すファイルを消す。',
+      '同じプロセスで実行や探索を重ねた（`await` せずに次の `run()` を呼んだなど）、開いたままの host がある、または、ターミナルなしで `--step` を始めたり、ターミナルなしの実行が `screen.pause()` に達したりしたときに、同じディレクトリで別の実行が `--step` で操作中だった。中断された実行がロックファイルを残した場合も起きる。',
+    fix: '`run()` と `explore()` は `await` して 1 つずつ呼び、開いた host は閉じる。`--step` の実行は `e2e run --step stop` で終えるか、後の実行をターミナルで始める。ロックファイルが残っていれば、メッセージが示すファイルを消す。',
     chapterSlug: 'a1-appendix-tools-and-settings',
     chapterLabel: '付録 A プロジェクトツール、設定、runner API、エコシステム',
   },
