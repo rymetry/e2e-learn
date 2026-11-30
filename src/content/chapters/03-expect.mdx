@@ -18,7 +18,7 @@ solutionFiles:
 
 ## この章で分かること
 
-- `expect(ロケータ)` は**条件が成り立つまで読み直し続ける**。これが `sleep` を書かずに済む理由。
+- `expect(ロケータ)` が**条件が成り立つまで読み直し続ける**仕組み（`sleep` を書かずに済む理由）。
 - 「値を 1 回読む」（`textContent()`）と「成り立つまで待つ」（`expect`）の違い。
 - よく使うマッチャー（`toHaveText`、`toContainText`、`toHaveValue`、`toBeEmpty`、`toBeInViewport`、`toHaveCount`、`toBeChecked` など）、`.not`、タイムアウト、`expect.soft`、`expect.poll`、`expect(fn).toPass()`。
 
@@ -275,11 +275,11 @@ npx e2e run tests/03-expect
 
 `tests/03-expect/ambiguous-status.e2e.ts` を作り、次を満たすテストを書いてください。
 
-1. `/ambiguous` を開く。
-2. `status` が空であることを確認する（ヒント: `toBeEmpty()` または `toHaveText('')`）。
-3. Drafts 側の Delete を押す。
-4. `status` に "Deleted the draft" と出ることと、"published" という文字を**含まない**ことを確認する。
-5. `browser` の URL が `/ambiguous` のままであることを確認する。
+1. `/ambiguous` を開きます。
+2. `status` が空であることを確認します（ヒント: `toBeEmpty()` または `toHaveText('')`）。
+3. Drafts 側の Delete を押します。
+4. `status` に "Deleted the draft" と出ることと、"published" という文字を**含まない**ことを確認します。
+5. `browser` の URL が `/ambiguous` のままであることを確認します。
 
 `npx e2e run tests/03-expect` で全部通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
@@ -296,9 +296,9 @@ npx e2e run tests/03-expect
 
 ## まとめ
 
-- `await expect(ロケータ).マッチャー()` は成り立つまで読み直す（既定 5 秒）。`sleep` は書かない。
-- 読み取り（`textContent()` など）は 1 回きり。値のマッチャー `expect(値)` は待たない。
-- `toBeEmpty`、`toBeInViewport({ ratio })`、ARIA ウィジェット対応の `toHaveValue`、`expect.poll(..., { intervals })`、`expect(fn).toPass()` を使い分ける。
-- `.not` は否定が 1 秒続いて通る。`{ timeout }` で個別に伸ばし、`expect.soft` で失敗を溜められる。
+- `await expect(ロケータ).マッチャー()` は成り立つまで読み直します（既定 5 秒）。`sleep` は書きません。
+- 読み取り（`textContent()` など）は 1 回きりです。値のマッチャー `expect(値)` は待ちません。
+- `toBeEmpty`、`toBeInViewport({ ratio })`、ARIA ウィジェット対応の `toHaveValue`、`expect.poll(..., { intervals })`、`expect(fn).toPass()` を使い分けます。
+- `.not` は否定が 1 秒続くと通ります。`{ timeout }` で個別に伸ばし、`expect.soft` で失敗を溜められます。
 
 次の[第 04 章: テストの構造](/chapters/04-test-structure/)では、テストファイルの組み立て方（`describe`、フック、並列実行、オンデマンド評価のフィクスチャ、`platforms` 指定）を学びます。

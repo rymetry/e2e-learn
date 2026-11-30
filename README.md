@@ -2,7 +2,7 @@
 
 **e2e inc.** が提供するエージェント型 E2E テストフレームワーク `e2e` をゼロから実務レベルまで学べる日本語ハンズオンサイト（`rymetry/e2e-zero-to-hero`）。
 
-- **対象バージョン**: `e2e@0.25.0` / `@e2e-dev/web@0.17.0` / `@e2e-dev/github@0.4.7`
+- **対象バージョン**: `e2e@0.25.0` / `@e2e-dev/web@0.17.0`
 - **練習用アプリ**: Testing Sandbox（公開 URL: `https://testing-sandbox.rymetry.workers.dev/` / リポジトリ: `https://github.com/rymetry/testing-sandbox`）に対して手元からすぐテストを実行可能
 - **構成**: 環境セットアップ + Part 1（第 00〜14 章）+ 付録 A、エラーコード逆引き、リファレンス。Part 2（モバイル、第 15〜17 章）は準備中
 
@@ -50,7 +50,7 @@ pnpm release:diff
 src/
   content.config.ts       # Astro Content Collections（chapters スキーマ）
   content/chapters/       # 各章の MDX 本文（setup / 00〜14 / a1）
-  lib/                    # 純粋ロジック・エラーコード逆引きデータ・I/O 境界アダプタ（chapters / errors / progress-store / solutions）
+  lib/                    # 純粋ロジック・エラーコード逆引きデータ・I/O 境界アダプタ（chapters / errors / progress-store / solutions 等）
   layouts/                # BaseLayout / ChapterLayout
   components/             # Header / Footer / HeroStage / SolutionReveal / SearchModal 等
   pages/                  # /, /curriculum/, /chapters/[slug]/, /errors/, /reference/ 等
@@ -68,7 +68,7 @@ docs/                     # アーキテクチャ正本（overview.md）と設�
 - **Build command**: `pnpm build`
 - **Deploy command（本番 `main`）**: `pnpm exec wrangler deploy`
 - **Build variable**: `SITE_URL`（本番 URL を指定。未設定時は `https://e2e-zero-to-hero.rymetry.workers.dev`）
-- **API トークン**: この Worker 専用のビルドトークンを使い、他のプロジェクトと共有しない。
+- **API トークン**: この Worker 専用のビルドトークンを使い、他のプロジェクトと共有しません。
 - **プレビューブランチのビルド**: 無効
 
 プレビューのビルドは、依存のインストールスクリプトとビルドを、デプロイ用の API トークンがある Cloudflare 側の環境で実行します。`dependabot/*` ブランチだけを除外する設定は、2026-11-30 時点の Workers Builds の画面に見当たらなかったため、無効にしています（testing-sandbox と同じ判断）。

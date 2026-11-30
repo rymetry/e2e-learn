@@ -19,7 +19,7 @@ solutionFiles:
 
 ## この章で分かること
 
-- `agent.act('ゴール')` で、操作の手順ではなく**ゴール**を自然言語で渡し、モデルに画面を操作させる。
+- `agent.act('ゴール')` で、操作の手順ではなく**ゴール**を自然言語で渡して、モデルに画面を操作させる方法。
 - `act` の後に必ず `expect` で結果を**固定**する理由。1 ゴール 1 チェックの原則。
 - 画面について質問する `assert` / `waitFor` / `extract`。
 - モデルに語彙を教える `agentContext`、`context`、`system`。
@@ -244,11 +244,11 @@ describe('vocabulary for the agent', {
 
 ゴールの書き方の原則をまとめます。
 
-- **画面に出ている言葉を使う**。"Add" ボタンがあるなら "add"、"Upgrade to Pro" なら "upgrade to Pro"。
-- **1 ゴール = 1 つの結果**。結果が 2 つならゴールも 2 つ。
-- **値は `params`**。文章に埋めない。
-- **手順を書かない**。「スクロールして」「少し待って」は要らない。
-- **直後に `expect`**。モデルの判断ではなく画面の事実で固定する。
+- **画面に出ている言葉を使う**。"Add" ボタンがあるなら "add"、"Upgrade to Pro" なら "upgrade to Pro" と書きます。
+- **1 ゴール = 1 つの結果**。結果が 2 つなら、ゴールも 2 つに分けます。
+- **値は `params`**。文章には埋め込まずに渡します。
+- **手順を書かない**。「スクロールして」「少し待って」は要りません。
+- **直後に `expect`**。モデルの判断ではなく、画面の事実で固定します。
 
 ### 完成形
 
@@ -277,13 +277,13 @@ npx e2e run tests/06-agent-steps
 
 `tests/06-agent-steps/billing-agent.e2e.ts` を作り、次を満たすテストを書いてください。
 
-1. `{ tags: ['agent'] }` を付け、テストの冒頭で `/login` を開いて `alice` / `password123` でサインインする。ヘッダーに "Signed in as alice" が出るのを `expect` で待ってから `/settings/billing` を開き、`status` が "Current plan: Free" であることを確かめる。
-2. `agent.act` で Pro プランにアップグレードする（確認ダイアログが出ます。結果は「Pro になる」の 1 つなので 1 ゴールです）。
-3. `expect` で `status` に "Pro" が含まれることを固定する。
-4. `agent.assert` で「現在のプランとして Pro が表示されている」ことを判定する。
-5. アップグレードのボタンが消えたことを `expect(...).toBeHidden()` で確認する。
+1. `{ tags: ['agent'] }` を付け、テストの冒頭で `/login` を開いて `alice` / `password123` でサインインします。ヘッダーに "Signed in as alice" が出るのを `expect` で待ってから `/settings/billing` を開き、`status` が "Current plan: Free" であることを確かめます。
+2. `agent.act` で Pro プランにアップグレードします（確認ダイアログが出ます。結果は「Pro になる」の 1 つなので 1 ゴールです）。
+3. `expect` で `status` に "Pro" が含まれることを固定します。
+4. `agent.assert` で「現在のプランとして Pro が表示されている」ことを判定します。
+5. アップグレードのボタンが消えたことを `expect(...).toBeHidden()` で確認します。
 
-手順 1 で保存セッション（[第 09 章](/chapters/09-authentication/)の `session: 'alice'`）を使わないのは、このテストがプランを変えるからです。練習用アプリはプランをサーバー側に保存しているので、同じ保存セッションを使うテスト同士はプランも共有します。`session: 'alice'` で書くと、同じく `alice` でプランを上げる第 09 章の `billing.e2e.ts` と一緒に走ったとき、順序しだいでどちらかが失敗します。詳しくは第 09 章の「3. セッションを使う」で説明します。サインインの後は "Signed in as alice" を待ってから次のページを開いてください。待たずに `app.open` すると、サインインの処理と競合して失敗することがあります。
+手順 1 で保存セッション（[第 09 章](/chapters/09-authentication/)の `session: 'alice'`）を使わないのは、このテストがプランを変えるからです。練習用アプリはプランをサーバー側に保存しているので、同じ保存セッションを使うテスト同士ではプランも共有される仕組みです。`session: 'alice'` で書くと、同じく `alice` でプランを上げる第 09 章の `billing.e2e.ts` と一緒に走ったとき、順序しだいでどちらかが失敗します。詳しくは第 09 章の「3. セッションを使う」で説明します。サインインの後は "Signed in as alice" を待ってから次のページを開いてください。待たずに `app.open` すると、サインインの処理と競合して失敗することがあります。
 
 手順 5 を `agent.assert('there is no longer a button to upgrade')` と書くとどうなるかも試してみてください。無いことも `agent.assert` で聞けますし、通ることもあります（手元の実行では通りました）。ただ、画面に見えている範囲だけでは判断の材料が足りず、`ASSERTION_INCONCLUSIVE` になる場合があります。そのため結果が実行ごとに揺れやすく（flaky）、無いことを確かめるなら `expect(...).toBeHidden()` のほうが確実です。あることの読み取りは `assert`、無いことの確認は `expect` と使い分けてください。
 
@@ -302,9 +302,9 @@ npx e2e run tests/06-agent-steps
 
 ## まとめ
 
-- `act` はゴールを渡す。画面の言葉で、1 ゴール 1 結果、値は `params`、直後に `expect`。
-- `assert` / `waitFor` / `extract` は画面への質問。待つのは `waitFor` だけ。キャッシュに乗らない。
-- 語彙は `context` / `agentContext`、振る舞いは `system`。
-- 費用はトークンで見える。`act` 1 回で 2 万トークン前後。
+- `act` にはゴールを渡します。画面の言葉で書き、1 ゴール 1 結果にして、値は `params` で渡し、直後に `expect` を置くのが基本です。
+- `assert` / `waitFor` / `extract` は画面への質問です。待つのは `waitFor` だけで、どれもキャッシュには乗りません。
+- 語彙は `context` / `agentContext` で、振る舞いは `system` で伝えます。
+- 費用はトークン数で見えます。`act` 1 回で 2 万トークン前後が目安です。
 
 次の[第 07 章: リプレイキャッシュ](/chapters/07-replay-cache/)では、同じテストをもう一度走らせると何が起きるか（記録とリプレイ）と、費用の抑え方を扱います。

@@ -18,7 +18,7 @@ solutionFiles:
 
 ## この章で分かること
 
-- `app` フィクスチャ: ページを開く、戻る、ページを開き直す、状態を消す、スクリーンショットを撮る。
+- `app` フィクスチャ: ページを開く、戻る、ページを開き直す、状態を消す、スクリーンショットを撮る操作。
 - `browser` フィクスチャ: ページから値を読む、URL 指定で絞り込める `cookies()`、ビューポートとダークモード、API のモックとレスポンス待ち、ネイティブダイアログ・別タブ・iframe の操作。
 - config の `web()` オプションと、アプリを「どこで動かすか」（公開 URL / `APP_URL` / `APP_DIR`）の切り替え。
 
@@ -184,7 +184,7 @@ test('wait for a response', async ({ app, browser, screen }) => {
 
 **観察ポイント**
 
-- `browser.route` は、ページが `/api/todos` を呼んだときに本物のサーバーの代わりに答えます。サーバーに todo を作らなくても「2 件ある画面」を作れるので、表示の確認が速く安定します。ページを開く**前**に登録します。
+- `browser.route` は、ページが `/api/todos` を呼んだときに本物のサーバーの代わりに答えます。サーバーに todo を作らなくても「2 件ある画面」を作れるので、表示の確認が速く安定します。ページを開く**前**に登録してください。
 - `route`・`waitForResponse`・`waitForURL` は Playwright 準拠の URL グロブルールで照合します。`*` はパスセグメント内、`**` は `/` をまたいで一致し、**`?` はワイルドカードではなくリテラル文字**（クエリ文字列をそのまま書ける）、`{a,b}` はいずれかに一致します。先頭が `*` や絶対 URL でない相対パス（例: `'/api/todos'`）は `app.url` 基準で解決され、空文字 `''` はすべての URL に一致します（一方 `expect(browser).toHaveURL()` は `*` や `{` をリテラルとして比較します）。さらに `route`・`unroute`・`waitForResponse` は `{ method: 'POST', url: '**/api/todos' }` のように HTTP メソッドで絞り込むパターンも受け取ります。`unroute` は URL で照合せず、登録時と同じパターン（同じ文字列、または同じメソッドと URL）で登録したルートを外します。
 - `waitForResponse` は「待ち始めてから」来たレスポンスを捕まえるので、クリックと同時に始める必要があります。`Promise.all([...])` で 2 つを同時に動かすのが定石です。
 - `response.json()` で中身を読めます。[第 10 章](/chapters/10-api-testing/)の API テストの入口です。
@@ -315,10 +315,10 @@ npx e2e run tests/05-app-and-browser
 
 `tests/05-app-and-browser/mock-me.e2e.ts` を作り、次を満たすテストを書いてください。
 
-1. `browser.route` で `/api/me` が `{ username: 'alice' }` を返すようにする。
-2. `/` を開く。
-3. ログインしていないのに、ヘッダーに "Signed in as alice" と "Sign out" ボタンが出ていることを確認する。
-4. "Sign in" リンクが無いことを確認する（ヒント: `toHaveCount(0)`）。
+1. `browser.route` で `/api/me` が `{ username: 'alice' }` を返すようにします。
+2. `/` を開きます。
+3. ログインしていないのに、ヘッダーに "Signed in as alice" と "Sign out" ボタンが出ていることを確認します。
+4. "Sign in" リンクが無いことを確認します（ヒント: `toHaveCount(0)`）。
 
 `npx e2e run tests/05-app-and-browser` で全部通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
@@ -334,8 +334,8 @@ npx e2e run tests/05-app-and-browser
 
 ## まとめ
 
-- `app` は「開く・戻る・作り直す・消す・撮る」。`restart` は状態を残し、`clearState` は消す。
-- `browser` はページから読み（`evaluate`、URL 絞り込み対応の `cookies`）、環境を変え（`setViewport`、`emulateMedia`、`setNetwork`）、通信・ダイアログ・別タブ・iframe を扱う（`route`、`waitForResponse`、`onDialog`、`waitForPopup`、`frameLocator`）。
-- `web()` でブラウザの設定、`app` でテスト対象の場所。`APP_URL` / `APP_DIR` で切り替える。
+- `app` は「開く・戻る・作り直す・消す・撮る」といった操作を担当します。`restart` は状態を残し、`clearState` は消します。
+- `browser` はページから読み（`evaluate`、URL 絞り込み対応の `cookies`）、環境を変え（`setViewport`、`emulateMedia`、`setNetwork`）、通信・ダイアログ・別タブ・iframe を扱います（`route`、`waitForResponse`、`onDialog`、`waitForPopup`、`frameLocator`）。
+- `web()` でブラウザを設定し、`app` でテスト対象の場所を決めます。接続先は `APP_URL` / `APP_DIR` で切り替えられます。
 
 ここまでがモデルなしで書ける範囲です。次の[第 06 章: agent ステップ](/chapters/06-agent-steps/)から、自然言語でゴールを渡す `agent.act` を使います。使うプロバイダに合わせてモデル設定とサインインを準備しておきましょう。

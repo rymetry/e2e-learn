@@ -16,7 +16,7 @@ solutionFiles: []
 ## この章で分かること
 
 - `CI` 環境変数が何を変えるか（再試行、並列数、キャッシュのモード、`.only` の扱い）。
-- タグとフィルタ、シャードで「CI で走らせるもの」を選ぶ（`--tag`、`--exclude-tag`、`--grep`、`--target`、`--last-failed`、`--shard`）。
+- タグとフィルタ、シャードで「CI で走らせるもの」を選ぶ方法（`--tag`、`--exclude-tag`、`--grep`、`--target`、`--last-failed`、`--shard`）。
 - 最新レポーター群（`list`、`dot`、`line`、`json`、`junit`、`markdown`、`ctrf`、`@e2e-dev/github`、`@e2e-dev/html-reporter`）、stdout / stderr 分離、`e2e/reporters` ファクトリ、`e2e report`。
 - `e2e init --ci` によるワークフロー自動生成、GitHub Actions の書き方、Vercel Previews 連携。
 
@@ -244,11 +244,11 @@ jobs:
 
 **観察ポイント**
 
-- **アプリの起動が無い**。練習用アプリは公開 URL なので、config の既定のままで届きます。自分のアプリなら、ここで `app.command` で起動するか、ステージング／プレビューの `APP_URL` を渡します。
+- **アプリの起動なし**。練習用アプリは公開 URL なので、config の既定のままで届きます。自分のアプリなら、ここで `app.command` で起動するか、ステージング／プレビューの `APP_URL` を渡します。
 - **ブラウザのインストール**。`npx e2e-web install chromium --with-deps` が、エンジンが要求する版の Chromium と OS のライブラリを入れます。
-- **タグの除外を Secrets の有無で切り替える**。`AI_GATEWAY_API_KEY` が無ければ `--exclude-tag agent` を足します。モデルなしでもテストがパスする構成を既定にしています。
-- **JUnit は config の出力先から上げる**。`--reporter list,junit` で選んでも、第 3 節の config 例にある `junit({ outputFile: 'reports/junit.xml' })` は設定を保ったまま使われるので、`junit.xml` は `.e2e/` ではなく `reports/` に出ます。config で `outputFile` を指定していなければ `.e2e/junit.xml` です。
-- **成果物を必ず上げる**。`if: ${{ !cancelled() }}` で、失敗したときも `.e2e/results`（`trace.md`、スクリーンショット）を残します。失敗の調査は第 08 章と同じ手順で、ダウンロードした `trace.md` を読みます。upload-artifact は、`.` で始まるファイルと、`.` で始まるフォルダの中のファイルを隠しファイルとして扱い、既定では上げません。`.e2e/report.json` のように 1 つずつ指定したファイルも、`.e2e` の中にあるので対象になります。そのため、2 つのアップロードの両方に `include-hidden-files: true` を付けています（`npx e2e init --ci github-actions` が作るワークフローも同じ指定です）。
+- **Secrets の有無によるタグ除外の切り替え**。`AI_GATEWAY_API_KEY` が無ければ `--exclude-tag agent` を足します。モデルなしでもテストがパスする構成を既定にしています。
+- **config の出力先からの JUnit アップロード**。`--reporter list,junit` で選んでも、第 3 節の config 例にある `junit({ outputFile: 'reports/junit.xml' })` は設定を保ったまま使われるので、`junit.xml` は `.e2e/` ではなく `reports/` に出ます。config で `outputFile` を指定していなければ `.e2e/junit.xml` です。
+- **失敗時も含めた成果物のアップロード**。`if: ${{ !cancelled() }}` で、失敗したときも `.e2e/results`（`trace.md`、スクリーンショット）を残します。失敗の調査は第 08 章と同じ手順で、ダウンロードした `trace.md` を読みます。upload-artifact は、`.` で始まるファイルと、`.` で始まるフォルダの中のファイルを隠しファイルとして扱い、既定では上げません。`.e2e/report.json` のように 1 つずつ指定したファイルも、`.e2e` の中にあるので対象になります。そのため、2 つのアップロードの両方に `include-hidden-files: true` を付けています（`npx e2e init --ci github-actions` が作るワークフローも同じ指定です）。
 
 ### 6. GitHub で動かす・Vercel Previews 連携（任意）
 
@@ -299,9 +299,9 @@ jobs:
 
 ## まとめ
 
-- `CI=1` で再試行 1、並列 1、キャッシュ `read-only`、`.only` 禁止、`reuseExisting` 無視。
-- タグやシャードで CI の対象を選ぶ。`e2e list` で事前に確認する。シャードごとのレポートを 1 つに統合するコマンドは、0.25.0 にはまだない。
-- `--reporter list,json` の併用が可能になり、`dot`・`line`・`ctrf`・`htmlReporter()`（`npx e2e report`）など用途別のレポーターを選べる。
-- ワークフローは `e2e init --ci` で生成でき、GitHub Actions や Vercel Previews と連携できる。
+- `CI=1` にすると、再試行 1 回、並列 1、キャッシュ `read-only`、`.only` の禁止、`reuseExisting` の無視に切り替わります。
+- タグやシャードで CI の対象を選び、`e2e list` で事前に確かめます。シャードごとのレポートを 1 つに統合するコマンドは、0.25.0 にはまだありません。
+- `--reporter list,json` を併用できるようになり、`dot`・`line`・`ctrf`・`htmlReporter()`（`npx e2e report`）など用途に合ったレポーターを選べます。
+- ワークフローは `e2e init --ci` で生成でき、GitHub Actions や Vercel Previews とも連携できます。
 
 次の[第 13 章: explore](/chapters/13-explore/)では、テストを書かずにゴールだけ渡してアプリを探索させる `e2e explore` と、PR 差分を狙う `--changed-since` を扱います。

@@ -251,9 +251,9 @@ npx e2e run tests/01-setup-and-first-run/example.e2e.ts:4
 
 `tests/01-setup-and-first-run/todos-opens.e2e.ts` を新しく作り、次を満たすテストを書いてください。
 
-1. `/todos` を開く。
-2. URL が `/todos` になっていることを `expect(browser).toHaveURL('/todos')` で確認する。
-3. `body` が見えていることを確認する。
+1. `/todos` を開きます。
+2. URL が `/todos` になっていることを `expect(browser).toHaveURL('/todos')` で確認します。
+3. `body` が見えていることを確認します。
 
 `npx e2e run tests/01-setup-and-first-run` で 2 つのテストが通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
@@ -269,9 +269,9 @@ npx e2e run tests/01-setup-and-first-run/example.e2e.ts:4
 
 ## まとめ
 
-- プロジェクトは `package.json`（版の管理）、`e2e.config.ts`（どこで何をテストするか）、`tests/**/*.e2e.ts`（テスト本体）でできている。
-- `npx e2e run <ディレクトリ>` で章ごとに、`<ファイル>:<行>` でテスト 1 つだけ実行できる。
-- 結果は `.e2e/report.json`（機械向け）と `.e2e/results/<テスト>/trace.md`（人間向け）に残る。
-- 失敗ブロックは「エラーコード → アプリのログ → trace」の順に読み、行は `Failed` 行と trace.md の `Look at:` で確かめる。
+- プロジェクトは `package.json`（版の管理）、`e2e.config.ts`（どこで何をテストするか）、`tests/**/*.e2e.ts`（テスト本体）でできています。
+- `npx e2e run <ディレクトリ>` で章ごとに、`<ファイル>:<行>` でテスト 1 つだけ実行できます。
+- 結果は `.e2e/report.json`（機械向け）と `.e2e/results/<テスト>/trace.md`（人間向け）に残ります。
+- 失敗ブロックは「エラーコード → アプリのログ → trace」の順に読み、行は `Failed` 行と trace.md の `Look at:` で確かめます。
 
 次の[第 02 章: ロケータ](/chapters/02-locators/)では、`body` のような雑な指定ではなく、「"Add" というボタン」「"New todo" という入力欄」のように画面の部品を正確に指す方法を学びます。

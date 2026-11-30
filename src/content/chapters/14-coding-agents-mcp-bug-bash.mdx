@@ -21,7 +21,7 @@ solutionFiles:
 - `e2e init` が配置する**同梱 skill**（`.agents/skills/e2e/`）と `AGENTS.md` / `CLAUDE.md` への自動追記。
 - **`e2e mcp`**: 生きたアプリを見てロケータを試し、`run_code` で任意の JavaScript を実行し、`open_session` の `path` / `test` / `attach` を使い分ける仕組み。
 - **bug bash**: 複数の `e2e explore` を並列に走らせ、finding ごとに再現テストで証明させる運用。
-- エージェントが書いたテストを、第 02〜11 章で学んだ基準で**レビューして直す**。これが Part 1 の到達点です。
+- エージェントが書いたテストを、第 02〜11 章で学んだ基準で**レビューして直す**こと。これが Part 1 の到達点です。
 
 ## 前提
 
@@ -173,7 +173,7 @@ Claude Code で `my-e2e-hands-on/` を開き、こう頼みます。
 Write an e2e test for upgrading to the Pro plan on the billing page, signed in as alice. Write it while you walk the flow in the app with the e2e MCP server. Put it in tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts.
 ```
 
-エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足します。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` で通るまで直します。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`npx e2e run <ファイル>:<行> --step` で止めて `open_session { attach }` で画面を確認して直します。`session` を使うテストは `open_session { test }` では開けません（`SESSION_TEST_UNSUPPORTED`）。
+エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足していきます。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` を走らせ、通るまで修正する流れです。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`npx e2e run <ファイル>:<行> --step` で止めて `open_session { attach }` で画面を確認して直します。`session` を使うテストは `open_session { test }` では開けません（`SESSION_TEST_UNSUPPORTED`）。
 
 できたテストを、**あなたが**レビューします。これが Part 1 で身に付けた力の使いどころです。
 
@@ -203,20 +203,20 @@ Bug bash the todo list, sign-in and billing pages of this app.
 
 エージェントがすることは、`npx e2e guide bug-bash` の手順どおりです。
 
-1. アプリのルートを読む（ブランチなら差分も）。
-2. **charter**（観点）を 5〜10 個書く。1 文のゴール × 1 つの立場（初めてのユーザー、数字と文言、境界値や空文字などの入力、リロード後の状態、エラー経路）。
-3. charter ごとに `e2e explore` を、4 つ並列、`--agent`（ペルソナ）と `--output`（結果の置き場）を分けて走らせる。
-4. finding をマージし、原因が分かっているもの（探索の限界、ローカル環境、意図した設計、seed データ）を除く。
-5. 残った finding ごとに、**期待する振る舞いを assert する再現テスト**を書く（`tags: ['bugbash']`）。
-6. 再現テストを走らせ、報告された不具合で失敗したもの（最後の確認の `ASSERTION_FAILED`、または不具合そのもので失敗した `act`）だけを不具合として報告する。
-7. 報告は「確認した不具合」「ローカルで確かめられない本番のリスク」「却下した finding と理由」「warning」の順。
+1. アプリのルート（ブランチなら差分も）を読みます。
+2. **charter**（観点）を 5〜10 個書きます。1 文のゴール × 1 つの立場（初めてのユーザー、数字と文言、境界値や空文字などの入力、リロード後の状態、エラー経路）です。
+3. charter ごとに `e2e explore` を 4 つ並列で、`--agent`（ペルソナ）と `--output`（結果の置き場）を分けて走らせます。
+4. finding をマージし、原因が分かっているもの（探索の限界、ローカル環境、意図した設計、seed データ）を除きます。
+5. 残った finding ごとに、**期待する振る舞いを assert する再現テスト**を書きます（`tags: ['bugbash']`）。
+6. 再現テストを走らせ、報告された不具合で失敗したもの（最後の確認の `ASSERTION_FAILED`、または不具合そのもので失敗した `act`）だけを不具合として報告します。
+7. 報告は「確認した不具合」「ローカルで確かめられない本番のリスク」「却下した finding と理由」「warning」の順に並べます。
 
 第 13 章で手でやったことを、エージェントが並列に、証明付きでやる、と理解してください。
 
-bug bash の前に確かめることが 2 つあります。
+bug bash の前に押さえておく点が 2 つあります。
 
 - アプリが**同時に複数の探索者**を受けられるか。練習用アプリは訪問者ごとにセッションが分かれるので問題ありません。自分のアプリで `app.command` を使うなら `reuseExisting: true`、またはポート `0` で探索ごとに起動させます。
-- **公開されていて他人が使うアプリでは、データを変える探索をしない**。
+- **公開されていて他人が使うアプリでは、データを変える探索をしないでください**。
 
 再現テストは直るまで失敗するので、マージを止める通常の実行からは外します。
 
@@ -261,9 +261,9 @@ cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 
 ## 自分の言葉で書き直す
 
-1. Claude Code（または Codex / Cursor）に、第 3 節のプロンプトで billing のテストを書かせる。
-2. できたテストを上のレビュー表でチェックし、直す点を手元のメモに列挙する（無ければ「なし」と、その理由）。
-3. 直したテストを `tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts` として残し、`npx e2e run tests/14-coding-agents-mcp-bug-bash` で通す。
+1. Claude Code（または Codex / Cursor）に、第 3 節のプロンプトで billing のテストを書かせます。
+2. できたテストを上のレビュー表でチェックし、直す点を手元のメモに列挙します（無ければ「なし」と、その理由）。
+3. 直したテストを `tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts` として残し、`npx e2e run tests/14-coding-agents-mcp-bug-bash` で通します。
 
 ページ下部の「模範解答を見る」（`billing-by-agent.e2e.ts`）に、レビュー後の形の一例があります。プランを変えるテストなので、別名のセッション `alice-billing` を使っています。このセッションを保存する setup は、第 09 章「3. セッションを使う」の方法 2 のものをそのまま使ってください。ただし、1 回目の試行がプランを上げた後に失敗すると、再試行は Pro の状態から始まり、`Current plan: Free` の確認で落ちます（第 09 章の再試行の注意を参照）。再試行でも確実に通したいなら、方法 1 で書き直してみてください。
 
@@ -280,10 +280,10 @@ cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 
 ## まとめ
 
-- skill がエージェントの「教科書」。`e2e init` が配置し、`AGENTS.md` / `CLAUDE.md` に参照行も自動で追記する。
-- `e2e mcp` でエージェントは画面を見て、`locate` でロケータを試し、`run_code` で任意の JS を動かし、`Test line:` を受け取る（`run_tests` は廃止、テスト実行は `npx e2e run`）。
-- `open_session` は `path`、`test`、`attach`（停止中テストへのアタッチ）をサポートする。
-- bug bash は並列の探索 + 再現テストでの証明。確認した不具合だけを報告する。
-- エージェントが書いたテストは、第 02〜11 章の基準でレビューする。それができる人が、このフレームワークのエキスパートです。
+- skill はエージェントの「教科書」です。`e2e init` が配置し、`AGENTS.md` / `CLAUDE.md` に参照行も自動で追記します。
+- `e2e mcp` でエージェントは画面を見て、`locate` でロケータを試し、`run_code` で任意の JS を動かし、`Test line:` を受け取ります（`run_tests` は廃止され、テスト実行は `npx e2e run` で行います）。
+- `open_session` は `path`、`test`、`attach`（停止中テストへのアタッチ）に対応しています。
+- bug bash は、並列の探索と再現テストでの証明を組み合わせた運用です。確認した不具合だけを報告します。
+- エージェントが書いたテストは、第 02〜11 章の基準でレビューします。それができる人が、このフレームワークのエキスパートです。
 
 これで Part 1 は終わりです。残りの機能と最新エコシステム（プロジェクトツール、decision model、環境変数、telemetry、runner API、`@e2e-dev/core`、`@e2e-dev/desktop` など）は[付録 A](/chapters/a1-appendix-tools-and-settings/)で補います。モバイルアプリのテスト（Part 2、第 15〜17 章）は準備中です。
