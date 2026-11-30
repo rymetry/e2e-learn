@@ -224,7 +224,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     code: 'SESSION_TEST_UNSUPPORTED',
     category: 'config',
     symptom:
-      '`e2e mcp` の `open_session` に `test` を渡すと、テストを開けずに終了コード 2 で失敗する。',
+      '`e2e mcp` の `open_session` に `test` を渡すと、テストを開けず、ツールのエラーとして返る（MCP サーバーは動き続ける）。',
     cause:
       '選んだテストが、1 つだけでは実行できない種類だった。serial グループのメンバー、setup テストの `session` から始まるテスト、複数の agent で走るテストが当たる。',
     fix: '`npx e2e run <ファイル>:<行>` で実行する。途中の画面を見たいときは、`--step` で止めて `open_session { attach }` を使う。',
@@ -507,7 +507,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     code: 'RUNNER_BUSY',
     category: 'runtime',
     symptom:
-      '`e2e/runner` の `run()` や `e2e run --step` が、別の実行と重なって終了コード 2 で失敗する。',
+      '別の実行と重なり、`e2e/runner` の `run()` などは結果を返さずに例外を投げる。同じディレクトリで `e2e run --step` を重ねた場合は、後の方が終了コード 2 で終わる。',
     cause:
       '同じプロセスで実行や探索を重ねた（`await` せずに次の `run()` を呼んだなど）、開いたままの host がある、または同じディレクトリで別の `--step` 実行が操作中だった。中断された実行がロックファイルを残した場合も起きる。',
     fix: '`run()` と `explore()` は `await` して 1 つずつ呼び、開いた host は閉じる。`--step` の実行は `e2e run --step stop` で終える。ロックファイルが残っていれば、メッセージが示すファイルを消す。',

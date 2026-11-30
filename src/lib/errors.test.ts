@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { type ChapterPart, formatChapterDisplayTitle } from './chapter-utils';
 import {
   ERROR_ENTRIES,
   type ErrorCategory,
@@ -9,28 +10,27 @@ import {
 
 const CHAPTERS_DIR = new URL('../content/chapters/', import.meta.url);
 
-// 公式のエラーコード一覧。上流 docs/reference/errors.mdx の表から作り、リリース追従で更新する。
-const OFFICIAL_CODES: readonly string[] = JSON.parse(
-  readFileSync(
-    new URL('../../tracking/error-codes.json', import.meta.url),
-    'utf8',
-  ),
-).codes;
-
-function frontmatterValue(source: string, key: string): string {
-  const match = source.match(new RegExp(`^${key}: "(.*)"$`, 'm'));
-  if (!match) throw new Error(`frontmatter has no ${key}`);
-  return match[1];
+function readJson<T>(path: string): T {
+  return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 }
 
-// 逆引きページの「関連章」の表記。章の frontmatter から組み立てる。
-function chapterLabel(source: string): string {
-  const part = frontmatterValue(source, 'part');
-  const number = frontmatterValue(source, 'chapterNumber');
-  const title = frontmatterValue(source, 'title');
-  if (part === 'appendix') return `付録 ${number} ${title}`;
-  if (part === 'setup') return title;
-  return `第 ${number} 章 ${title}`;
+// 公式のエラーコード一覧と、そのうち逆引きに載せないと決めたコード。
+const ERROR_CODES = readJson<{
+  source: string;
+  codes: readonly string[];
+  notInReverseLookup: readonly string[];
+}>('../../tracking/error-codes.json');
+const RELEASE_LOCK = readJson<{ e2e: string }>(
+  '../../tracking/release.lock.json',
+);
+
+function frontmatterValue(source: string, key: string): string {
+  const frontmatter = source.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
+  const match = frontmatter.match(
+    new RegExp(`^${key}:\\s*(["']?)(.*)\\1\\s*$`, 'm'),
+  );
+  if (!match) throw new Error(`frontmatter has no ${key}`);
+  return match[2];
 }
 
 const CHAPTERS = readdirSync(CHAPTERS_DIR)
@@ -39,7 +39,15 @@ const CHAPTERS = readdirSync(CHAPTERS_DIR)
     const source = readFileSync(new URL(file, CHAPTERS_DIR), 'utf8');
     return {
       slug: file.replace(/\.mdx$/, ''),
-      label: chapterLabel(source),
+      // 逆引きページの「関連章」の表記。サイトの章タイトルと同じ規則で組み立てる。
+      label: formatChapterDisplayTitle(
+        {
+          part: frontmatterValue(source, 'part') as ChapterPart,
+          chapterNumber: frontmatterValue(source, 'chapterNumber'),
+          title: frontmatterValue(source, 'title'),
+        },
+        ' ',
+      ),
       source,
     };
   });
@@ -62,21 +70,25 @@ describe('ERROR_ENTRIES', () => {
     );
   });
 
-  it('uses only codes from the official error reference', () => {
-    expect(OFFICIAL_CODES.length).toBeGreaterThan(0);
-    expect(codes.filter((code) => !OFFICIAL_CODES.includes(code))).toEqual([]);
+  it('tracks the error codes of the e2e release the curriculum targets', () => {
+    expect(ERROR_CODES.source).toBe(
+      `${RELEASE_LOCK.e2e} docs/reference/errors.mdx`,
+    );
+  });
+
+  it('splits the official codes between the reverse lookup and the recorded omissions', () => {
+    expect(ERROR_CODES.codes.length).toBeGreaterThan(0);
+    expect([...codes, ...ERROR_CODES.notInReverseLookup].sort()).toEqual(
+      [...ERROR_CODES.codes].sort(),
+    );
   });
 
   it('lists every official error code the chapters mention', () => {
-    const mentioned = new Set(
-      CHAPTERS.flatMap(({ source }) =>
-        [...source.matchAll(/`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`/g)].map(
-          (match) => match[1],
-        ),
-      ).filter((token) => OFFICIAL_CODES.includes(token)),
+    const mentioned = ERROR_CODES.codes.filter((code) =>
+      CHAPTERS.some(({ source }) => new RegExp(`\\b${code}\\b`).test(source)),
     );
-    expect(mentioned.size).toBeGreaterThan(0);
-    expect([...mentioned].filter((code) => !codes.includes(code))).toEqual([]);
+    expect(mentioned.length).toBeGreaterThan(0);
+    expect(mentioned.filter((code) => !codes.includes(code))).toEqual([]);
   });
 
   it("links each entry to an existing chapter under that chapter's label", () => {

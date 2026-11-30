@@ -184,7 +184,7 @@ Write an e2e test for upgrading to the Pro plan on the billing page, signed in a
 | 構造 | 共通の準備は `beforeEach` かフィクスチャか。`describe` の本体が同期か。ターゲット絞り込みに廃止済みの `requires` ではなく `platforms` を使っているか | 04 |
 | ゴール | `act` は 1 ゴール 1 結果か。直後に `expect` があるか。値は `params` か。画面の言葉か | 06 |
 | キャッシュ | `act` の後の確認がロケータの `expect` か（値の `expect` では記録されない） | 07 |
-| 認証 | 状態を読むだけなら保存セッション（`session: 'alice'`）か。状態を変えるなら `sid` を分けているか（第 09 章の方法 1 か 2）。パスワードを文字列で書いていないか | 09 |
+| 認証 | 状態を読むだけなら保存セッション（`session: 'alice'`）か。ほかのテストと同じ状態を取り合うなら `sid` を分けているか（第 09 章の方法 1 か 2）。パスワードを文字列で書いていないか | 09 |
 | API 呼び出し | 生 `fetch` ではなく組み込みの `request` フィクスチャと `expect(res).toBeOK()` を使っているか | 10 |
 | タグ | モデルを使うなら `tags: ['agent']` が付いているか | 06, 12 |
 | 判定の分担 | 「無いこと」を `agent.assert` に聞いていないか。厳密に書けることを `assert` に任せていないか | 06 |
