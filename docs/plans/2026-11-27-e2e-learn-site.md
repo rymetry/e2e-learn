@@ -1,6 +1,6 @@
 # e2e Zero to Hero ハンズオンサイト構築 実装プラン
 
-> 2026-11-30 に、リポジトリ名・Worker 名・公開 URL を `e2e-zero-to-hero` へ変更した。本書は変更前の記録で、`e2e-learn` の表記は当時のまま残している。
+> 本書は 2026-11-27 時点の初期構築プランの記録である。2026-11-30 の改名（`e2e-learn` → `e2e-zero-to-hero`）に加え、ルーティング・ファイル配置・配色・Workers Builds のプレビュー運用などもその後の変更で更新されており、本文は当時の表記のまま残している。現行の構成・運用は `README.md` と `docs/architecture/overview.md` を参照すること。
 
 ## Goal Description
 
