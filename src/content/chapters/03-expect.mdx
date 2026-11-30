@@ -18,7 +18,7 @@ solutionFiles:
 
 ## この章で分かること
 
-- `expect(ロケータ)` は**条件が成り立つまで読み直し続けます**。これが `sleep` を書かずに済む理由です。
+- `expect(ロケータ)` が**条件が成り立つまで読み直し続ける**仕組み（`sleep` を書かずに済む理由）。
 - 「値を 1 回読む」（`textContent()`）と「成り立つまで待つ」（`expect`）の違い。
 - よく使うマッチャー（`toHaveText`、`toContainText`、`toHaveValue`、`toBeEmpty`、`toBeInViewport`、`toHaveCount`、`toBeChecked` など）、`.not`、タイムアウト、`expect.soft`、`expect.poll`、`expect(fn).toPass()`。
 
@@ -128,12 +128,12 @@ test('value, count and state matchers', async ({ app, screen }) => {
 
 | マッチャー | 対象 |
 | --- | --- |
-| `toHaveValue` | 入力欄の値です。文字のマッチャーと違い空白もそのまま比べます。Web では `slider`・`spinbutton`・`progressbar`・`meter`・`scrollbar` など ARIA ウィジェットの `aria-valuetext` / `aria-valuenow` や `<progress>` / `<meter>` の値も読めます |
+| `toHaveValue` | 入力欄の値。文字のマッチャーと違い空白もそのまま比べる。Web では `slider`・`spinbutton`・`progressbar`・`meter`・`scrollbar` など ARIA ウィジェットの `aria-valuetext` / `aria-valuenow` や `<progress>` / `<meter>` の値も読める |
 | `toBeEmpty` | 入力欄・テキストエリアの値が空、または通常要素のトリム後テキストが空（パスワード欄などセキュアフィールドでは `POLICY_DENIED`） |
 | `toHaveCount` | 一致した個数。**複数に一致してもよいマッチャーの代表** |
 | `toBeChecked` / `toBeSelected` / `toBeExpanded` / `toBeFocused` / `toBeEnabled` / `toBeDisabled` / `toBeEditable` | 状態 |
 | `toBeVisible` / `toBeHidden` / `toBeAttached` | 見えている / 消えた / 存在する（見えなくてもよい） |
-| `toBeInViewport({ ratio? })` | 要素がビューポート内にあるか（スクロールはしません）。`ratio`（`0`〜`1`）でビューポート内に入っている面積の割合を指定できます（例: `{ ratio: 0.5 }`）。他の要素に隠れているかは見ません |
+| `toBeInViewport({ ratio? })` | 要素がビューポート内にあるか（スクロールはしない）。`ratio`（`0`〜`1`）でビューポート内に入っている面積の割合を指定できる（例: `{ ratio: 0.5 }`）。他の要素に隠れているかは見ない |
 
 第 02 章の「操作はちょうど 1 つに一致」は、`expect` にも当てはまります。`toHaveCount` と、リスト形式の `toHaveText([...])`・`toContainText([...])` だけが複数一致を許す例外です。
 
@@ -277,9 +277,9 @@ npx e2e run tests/03-expect
 
 1. `/ambiguous` を開きます。
 2. `status` が空であることを確認します（ヒント: `toBeEmpty()` または `toHaveText('')`）。
-3. Drafts 側の Delete を押してください。
+3. Drafts 側の Delete を押します。
 4. `status` に "Deleted the draft" と出ることと、"published" という文字を**含まない**ことを確認します。
-5. `browser` の URL が `/ambiguous` のままであることも確かめましょう。
+5. `browser` の URL が `/ambiguous` のままであることを確認します。
 
 `npx e2e run tests/03-expect` で全部通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
@@ -287,18 +287,18 @@ npx e2e run tests/03-expect
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `ASSERTION_FAILED` で `observed: no node` | 待ち時間内に部品が出なかった。ロケータの間違いか、アプリが遅い | 第 02 章の手順でロケータを確認します。本当に遅いなら `{ timeout }` を指定してください |
-| `textContent()` で読んだ値が古い | 読み取りは値の変化を待たない | `expect(ロケータ).toHaveText(...)` に書き換えます |
-| `.not` が通るまで 1 秒かかる | 仕様。否定は 1 秒の継続を見る | そのままで大丈夫です |
-| `LOCATOR_AMBIGUOUS` が `expect` で出る | 複数に一致した | `toHaveCount` 以外は 1 つに絞ります |
-| `expect(await ...)` と `await expect(...)` の違いが分からない | 前者は値（待たない）、後者はロケータ（待つ） | 画面の確認には後者を使います |
-| `STEP_NOT_AWAITED` | `expect.poll` や `toPass()` の `await` を忘れた | 先頭に `await` を付けてください |
+| `ASSERTION_FAILED` で `observed: no node` | 待ち時間内に部品が出なかった。ロケータの間違いか、アプリが遅い | 第 02 章の手順でロケータを確認。本当に遅いなら `{ timeout }` |
+| `textContent()` で読んだ値が古い | 読み取りは値の変化を待たない | `expect(ロケータ).toHaveText(...)` に書き換える |
+| `.not` が通るまで 1 秒かかる | 仕様。否定は 1 秒の継続を見る | そのままでよい |
+| `LOCATOR_AMBIGUOUS` が `expect` で出る | 複数に一致した | `toHaveCount` 以外は 1 つに絞る |
+| `expect(await ...)` と `await expect(...)` の違いが分からない | 前者は値（待たない）、後者はロケータ（待つ） | 画面の確認は後者 |
+| `STEP_NOT_AWAITED` | `expect.poll` や `toPass()` の `await` を忘れた | 先頭に `await` を付ける |
 
 ## まとめ
 
 - `await expect(ロケータ).マッチャー()` は成り立つまで読み直します（既定 5 秒）。`sleep` は書きません。
 - 読み取り（`textContent()` など）は 1 回きりです。値のマッチャー `expect(値)` は待ちません。
-- `toBeEmpty`、`toBeInViewport({ ratio })`、ARIA ウィジェット対応の `toHaveValue`、`expect.poll(..., { intervals })`、`expect(fn).toPass()` を使い分けましょう。
+- `toBeEmpty`、`toBeInViewport({ ratio })`、ARIA ウィジェット対応の `toHaveValue`、`expect.poll(..., { intervals })`、`expect(fn).toPass()` を使い分けます。
 - `.not` は否定が 1 秒続くと通ります。`{ timeout }` で個別に伸ばし、`expect.soft` で失敗を溜められます。
 
 次の[第 04 章: テストの構造](/chapters/04-test-structure/)では、テストファイルの組み立て方（`describe`、フック、並列実行、オンデマンド評価のフィクスチャ、`platforms` 指定）を学びます。

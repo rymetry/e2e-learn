@@ -18,7 +18,7 @@ solutionFiles:
 
 ## この章で分かること
 
-- 画面の部品を「ロール（役割）と名前」で指す、という考え方。`body` のような雑な指定から卒業しましょう。
+- 画面の部品を「ロール（役割）と名前」で指す考え方（`body` のような雑な指定からの卒業）。
 - `getByRole` → `getByLabel` → `getByText` → `getByTestId` という優先順と、それぞれの使いどころ。
 - 一致が多すぎる（`LOCATOR_AMBIGUOUS`）、広すぎる、構文や引数が誤っている（`INVALID_LOCATOR`）といった失敗と、`filter` / `first` / `nth` / スコープで直す方法。
 - `blur()`、`tap({ count })`、インメモリ `setInputFiles({ name, mimeType, buffer })` など実践的なロケータ操作。
@@ -185,10 +185,10 @@ test('label, text and test id reach the same controls', async ({ app, screen }) 
 
 | 書き方 | 何を見るか | 使いどころ |
 | --- | --- | --- |
-| `getByRole(role, name)` | ロールと名前 | **第一選択**。ユーザーが見ている通りに指せます |
+| `getByRole(role, name)` | ロールと名前 | **第一選択**。ユーザーが見ている通りに指せる |
 | `getByLabel(text)` | フォーム部品のラベル | 入力欄。`getByRole('textbox', name)` とほぼ同じ |
 | `getByPlaceholder(text)` | 入力欄のプレースホルダ | ラベルが無い入力欄 |
-| `getByText(text)` | 見えている文字 | 見出しや文章の確認。ボタンには使いません（ロールで指せます） |
+| `getByText(text)` | 見えている文字 | 見出しや文章の確認。ボタンには使わない（ロールで指せる） |
 | `getByTestId(id)` | `data-testid` 属性 | **最後の手段**。ロールも名前も付けられない部品 |
 
 優先順がこうなっている理由は、上に行くほど「ユーザーが見ているもの」に近く、HTML を書き換えても壊れにくいからです。`getByTestId` はアプリ側の協力（属性を付ける）が要り、ユーザーには見えません。
@@ -369,7 +369,7 @@ npx e2e run tests/02-locators
 
 1. `/login` を開きます。
 2. ラベルで Username 欄と Password 欄を指して、`alice` と `wrong` を入れます。
-3. ロールと名前で Sign in ボタンを押してください。
+3. ロールと名前で Sign in ボタンを押します。
 4. `alert` ロールの部品に "Invalid username or password" と出ていることを確認します。
 
 ヒント: ヘッダーにも "Sign in" という**リンク**があります。ロールを `button` にすれば区別できます。`getByText('Sign in')` だとどうなるか試してみてください。
@@ -380,18 +380,18 @@ npx e2e run tests/02-locators
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `LOCATOR_AMBIGUOUS` | 一致が 2 つ以上 | `❯ on screen` 行を見て、スコープ・`filter`・test id で絞ります |
-| `LOCATOR_NOT_FOUND` | 一致が 0。名前の綴り、大文字小文字、ロールの間違い | `screen.debug()` でツリーを見て、出ている言葉をそのまま使ってください |
-| `INVALID_LOCATOR` | ロケータの引数不正（負の `nth`、`getBy*` の未知のオプション）や不正なセレクタ構文。`tap` など操作の未知のオプションは `INVALID_ARGUMENT` | エラーメッセージに示された引数・セレクタ構文を直します |
-| `toHaveCount` の数が多い | ロールだけで画面全体から探している | 一覧や領域にスコープします |
-| `getByText('Sign in')` が曖昧 | リンクとボタンの両方に同じ文字がある | `getByRole('button', 'Sign in')` のようにロールで指します |
-| `screen.debug()` が空に近い | 描画前に読んだ | 先に `expect(...).toBeVisible()` で待ちます |
+| `LOCATOR_AMBIGUOUS` | 一致が 2 つ以上 | `❯ on screen` 行を見て、スコープ・`filter`・test id で絞る |
+| `LOCATOR_NOT_FOUND` | 一致が 0。名前の綴り、大文字小文字、ロールの間違い | `screen.debug()` でツリーを見て、出ている言葉をそのまま使う |
+| `INVALID_LOCATOR` | ロケータの引数不正（負の `nth`、`getBy*` の未知のオプション）や不正なセレクタ構文。`tap` など操作の未知のオプションは `INVALID_ARGUMENT` | エラーメッセージに示された引数・セレクタ構文を直す |
+| `toHaveCount` の数が多い | ロールだけで画面全体から探している | 一覧や領域にスコープする |
+| `getByText('Sign in')` が曖昧 | リンクとボタンの両方に同じ文字がある | `getByRole('button', 'Sign in')` のようにロールで指す |
+| `screen.debug()` が空に近い | 描画前に読んだ | 先に `expect(...).toBeVisible()` で待つ |
 
 ## まとめ
 
 - 画面は「ロール "名前"」のツリーです。`screen.debug()` でいつでも見られます。
 - `getByRole(role, name)` が第一選択です。label → text → test id の順に落とします。
-- 操作はちょうど 1 つに一致させます。多すぎたら、スコープ、`filter`、`first` / `nth` で絞りましょう。引数やセレクタの誤りは `INVALID_LOCATOR` で弾かれます。
+- 操作はちょうど 1 つに一致させます。多すぎたらスコープ、`filter`、`first` / `nth` で絞ります。引数やセレクタの誤りは `INVALID_LOCATOR` で弾かれます。
 - `blur()`、`tap({ count })`、インメモリ `setInputFiles({ name, mimeType, buffer })` などの操作も揃っています。
 
 次の[第 03 章: expect](/chapters/03-expect/)では、この章で何気なく使った `expect` を掘り下げます。「アサーションは待つ」という仕組みが、なぜ `sleep` を書かずに済むのかの答えです。

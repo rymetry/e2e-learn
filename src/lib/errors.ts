@@ -96,7 +96,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     code: 'AUTH_CREDENTIAL_INVALID',
     category: 'setup',
     symptom:
-      '設定済みのユーザー資格情報でサインインを試みたがアプリ側に拒否されました。',
+      '設定済みのユーザー資格情報でサインインを試みても、アプリ側に拒否されます。',
     cause:
       'テスト用アカウントのメールアドレス・パスワードが誤っているか、アカウントが無効化されています。',
     fix: 'テスト環境で対象ユーザーがログイン可能か手動確認し、`credentials` の値またはシードデータを修正します。',
@@ -204,8 +204,8 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     symptom:
       '相対パスでの遷移や `request` の呼び出しが、終了コード 2 で失敗します。',
     cause:
-      'ターゲットが `app.url` を宣言していないのに、相対 URL を使いました。または `app.command` があるのに、起動を待つための `app.url` も `app.readyUrl` も無い場合です。',
-    fix: 'エンジンなしのターゲットでは、環境変数（`API_URL` など）から組み立てた絶対 URL を渡します。`app.command` を使うなら、`app.url` か `app.readyUrl` を書いてください。',
+      'ターゲットが `app.url` を宣言していないのに、相対 URL を使いました。または `app.command` があるのに、起動を待つための `app.url` も `app.readyUrl` もありません。',
+    fix: 'エンジンなしのターゲットでは、環境変数（`API_URL` など）から組み立てた絶対 URL を渡します。`app.command` を使うなら、`app.url` か `app.readyUrl` を書きます。',
     chapterSlug: '10-api-testing',
     chapterLabel: '第 10 章 API テスト',
   },
@@ -227,7 +227,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '`e2e mcp` の `open_session` に `test` を渡すと、テストを開けず、ツールのエラーとして返ります（MCP サーバーは動き続けます）。',
     cause:
       '選んだテストが、1 つだけでは実行できない種類でした。serial グループのメンバー、setup テストの `session` から始まるテスト、複数の agent で走るテストが当たります。',
-    fix: '`npx e2e run <ファイル>:<行>` で実行します。途中の画面を見たいときは、`--step` で止めて `open_session { attach }` を使ってください。',
+    fix: '`npx e2e run <ファイル>:<行>` で実行します。途中の画面を見たいときは、`--step` で止めて `open_session { attach }` を使います。',
     chapterSlug: '14-coding-agents-mcp-bug-bash',
     chapterLabel: '第 14 章 コーディングエージェント、MCP、bug bash',
   },
@@ -278,8 +278,8 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     symptom:
       '`--strict-cache`（または config の `cache.strict`）有効時にキャッシュリプレイが失敗し、モデル呼び出しなしで終了コード 2 で終わります。再試行はされません。',
     cause:
-      'UI 変更による対象要素の消失・曖昧化、ビューポート変更などで既存の記録がリプレイできなくなりました。または、記録が見つからないステップについて、同じステップの記録が別の鍵で残っています（e2e の更新、プロジェクト ID やアプリの識別、agent の context の変更で鍵が変わった）。新しい指示や `params` に変えたステップは一度も記録されていない扱いになり、このエラーにはならずライブで実行されます。',
-    fix: '`--strict-cache` を外し、config が `cache.strict` を設定していればそれも外して、`read-write` モードで再実行します。更新されたキャッシュファイルをコミットしてください。別の鍵で残った古い記録は、何も再生しないなら削除します。',
+      'UI 変更による対象要素の消失・曖昧化、ビューポート変更などで既存の記録がリプレイできなくなりました。または、記録が見つからないステップについて、同じステップの記録が別の鍵で残っています（e2e の更新、プロジェクト ID やアプリの識別、agent の context の変更で鍵が変わっています）。新しい指示や `params` に変えたステップは一度も記録されていない扱いになり、このエラーにはならずライブで実行されます。',
+    fix: '`--strict-cache` を外し、config が `cache.strict` を設定していればそれも外して、`read-write` モードで再実行し、更新されたキャッシュファイルをコミットします。別の鍵で残った古い記録は、何も再生しないなら削除します。',
     chapterSlug: '07-replay-cache',
     chapterLabel: '第 07 章 リプレイキャッシュ',
   },
@@ -513,7 +513,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
       '別の実行と重なり、`e2e/runner` の `run()` などは結果を返さずに例外を投げます。ターミナルなしで `e2e run --step` を始めたとき、同じディレクトリで別の実行が `--step` で操作中だと、後の方が終了コード 2 で終わります（ターミナルで始めた場合はキー操作が使え、この失敗にはなりません）。',
     cause:
       '同じプロセスで実行や探索を重ねた（`await` せずに次の `run()` を呼んだなど）、開いたままの host がある、または、ターミナルなしで `--step` を始めたり、ターミナルなしの実行が `screen.pause()` に達したりしたときに、同じディレクトリで別の実行が `--step` で操作中でした。中断された実行がロックファイルを残した場合も起きます。',
-    fix: '`run()` と `explore()` は `await` して 1 つずつ呼び、開いた host は閉じます。`--step` の実行は `e2e run --step stop` で終えるか、後の実行をターミナルで始めます。ロックファイルが残っていれば、メッセージが示すファイルを消してください。',
+    fix: '`run()` と `explore()` は `await` して 1 つずつ呼び、開いた host は閉じます。`--step` の実行は `e2e run --step stop` で終えるか、後の実行をターミナルで始めます。ロックファイルが残っていれば、メッセージが示すファイルを消します。',
     chapterSlug: 'a1-appendix-tools-and-settings',
     chapterLabel: '付録 A プロジェクトツール、設定、runner API、エコシステム',
   },
@@ -530,8 +530,7 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
   {
     code: 'CANCELLED',
     category: 'runtime',
-    symptom:
-      'MCP セッションやランナー操作がシグナル以外でキャンセルされました。',
+    symptom: 'MCP セッションやランナー操作がシグナル以外でキャンセルされます。',
     cause:
       'クライアント側のキャンセル、接続切断、MCP サーバー停止、または `AbortSignal` により中断されました。',
     fix: 'MCP クライアントの接続状態やタイムアウト設定を確認し、必要に応じてセッションを開き直します。',

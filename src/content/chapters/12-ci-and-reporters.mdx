@@ -244,11 +244,11 @@ jobs:
 
 **観察ポイント**
 
-- **アプリの起動はありません**。練習用アプリは公開 URL なので、config の既定のままで届きます。自分のアプリなら、ここで `app.command` で起動するか、ステージング／プレビューの `APP_URL` を渡します。
+- **アプリの起動なし**。練習用アプリは公開 URL なので、config の既定のままで届きます。自分のアプリなら、ここで `app.command` で起動するか、ステージング／プレビューの `APP_URL` を渡します。
 - **ブラウザのインストール**。`npx e2e-web install chromium --with-deps` が、エンジンが要求する版の Chromium と OS のライブラリを入れます。
-- **タグの除外を Secrets の有無で切り替えます**。`AI_GATEWAY_API_KEY` が無ければ `--exclude-tag agent` を足します。モデルなしでもテストがパスする構成を既定にしています。
-- **JUnit は config の出力先から上げます**。`--reporter list,junit` で選んでも、第 3 節の config 例にある `junit({ outputFile: 'reports/junit.xml' })` は設定を保ったまま使われるので、`junit.xml` は `.e2e/` ではなく `reports/` に出ます。config で `outputFile` を指定していなければ `.e2e/junit.xml` です。
-- **成果物は必ず上げます**。`if: ${{ !cancelled() }}` で、失敗したときも `.e2e/results`（`trace.md`、スクリーンショット）を残します。失敗の調査は第 08 章と同じ手順で、ダウンロードした `trace.md` を読みます。upload-artifact は、`.` で始まるファイルと、`.` で始まるフォルダの中のファイルを隠しファイルとして扱い、既定では上げません。`.e2e/report.json` のように 1 つずつ指定したファイルも、`.e2e` の中にあるので対象になります。そのため、2 つのアップロードの両方に `include-hidden-files: true` を付けています（`npx e2e init --ci github-actions` が作るワークフローも同じ指定です）。
+- **Secrets の有無によるタグ除外の切り替え**。`AI_GATEWAY_API_KEY` が無ければ `--exclude-tag agent` を足します。モデルなしでもテストがパスする構成を既定にしています。
+- **config の出力先からの JUnit アップロード**。`--reporter list,junit` で選んでも、第 3 節の config 例にある `junit({ outputFile: 'reports/junit.xml' })` は設定を保ったまま使われるので、`junit.xml` は `.e2e/` ではなく `reports/` に出ます。config で `outputFile` を指定していなければ `.e2e/junit.xml` です。
+- **失敗時も含めた成果物のアップロード**。`if: ${{ !cancelled() }}` で、失敗したときも `.e2e/results`（`trace.md`、スクリーンショット）を残します。失敗の調査は第 08 章と同じ手順で、ダウンロードした `trace.md` を読みます。upload-artifact は、`.` で始まるファイルと、`.` で始まるフォルダの中のファイルを隠しファイルとして扱い、既定では上げません。`.e2e/report.json` のように 1 つずつ指定したファイルも、`.e2e` の中にあるので対象になります。そのため、2 つのアップロードの両方に `include-hidden-files: true` を付けています（`npx e2e init --ci github-actions` が作るワークフローも同じ指定です）。
 
 ### 6. GitHub で動かす・Vercel Previews 連携（任意）
 
@@ -289,18 +289,18 @@ jobs:
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `ONLY_IN_CI` | `test.only` が残っている | 消します |
-| `INVALID_CONFIG`（reporters） | `list` と `dot` などインタラクティブレポーターを複数指定した、または `junit` を関数呼び出しせず渡した | インタラクティブは 1 つまでにします。ファクトリは `junit()` のように呼び出してください |
-| CI で `MODEL_UNAVAILABLE` / `MODEL_PROVIDER_FAILED` | キーが無いのに agent テストが選ばれた | `--exclude-tag agent` を付けるか、Secrets を登録します |
-| CI で `toHaveScreenshot` が失敗 | 基準画像が別 OS | `--exclude-tag visual` を付けるか、基準画像を CI 上で作ります |
-| `BROWSER_INSTALL_FAILED` | ブラウザのダウンロードやインストール自体が失敗した（ブラウザが無いだけなら自動でダウンロードされる） | ログで失敗の理由を確かめ、`npx e2e-web install chromium --with-deps` を別ステップで実行します |
-| `APP_ALREADY_RUNNING` | CI は `reuseExisting` を無視する | CI では自分で起動したプロセスを残さないようにします |
-| 失敗したのに成果物が無い | `if: ${{ !cancelled() }}` が無い | upload ステップに付けてください |
+| `ONLY_IN_CI` | `test.only` が残っている | 消す |
+| `INVALID_CONFIG`（reporters） | `list` と `dot` などインタラクティブレポーターを複数指定した、または `junit` を関数呼び出しせず渡した | インタラクティブは 1 つまで。ファクトリは `junit()` のように呼ぶ |
+| CI で `MODEL_UNAVAILABLE` / `MODEL_PROVIDER_FAILED` | キーが無いのに agent テストが選ばれた | `--exclude-tag agent`、または Secrets を登録 |
+| CI で `toHaveScreenshot` が失敗 | 基準画像が別 OS | `--exclude-tag visual`、または CI 上で作る |
+| `BROWSER_INSTALL_FAILED` | ブラウザのダウンロードやインストール自体が失敗した（ブラウザが無いだけなら自動でダウンロードされる） | ログで失敗の理由を確かめ、`npx e2e-web install chromium --with-deps` を別ステップで実行する |
+| `APP_ALREADY_RUNNING` | CI は `reuseExisting` を無視する | CI では自分で起動したプロセスを残さない |
+| 失敗したのに成果物が無い | `if: ${{ !cancelled() }}` が無い | upload ステップに付ける |
 
 ## まとめ
 
 - `CI=1` にすると、再試行 1 回、並列 1、キャッシュ `read-only`、`.only` の禁止、`reuseExisting` の無視に切り替わります。
-- タグやシャードで CI の対象を選び、`e2e list` で事前に確かめておきましょう。シャードごとのレポートを 1 つに統合するコマンドは、0.25.0 にはまだありません。
+- タグやシャードで CI の対象を選び、`e2e list` で事前に確かめます。シャードごとのレポートを 1 つに統合するコマンドは、0.25.0 にはまだありません。
 - `--reporter list,json` を併用できるようになり、`dot`・`line`・`ctrf`・`htmlReporter()`（`npx e2e report`）など用途に合ったレポーターを選べます。
 - ワークフローは `e2e init --ci` で生成でき、GitHub Actions や Vercel Previews とも連携できます。
 

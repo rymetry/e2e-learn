@@ -245,7 +245,7 @@ describe('vocabulary for the agent', {
 ゴールの書き方の原則をまとめます。
 
 - **画面に出ている言葉を使う**。"Add" ボタンがあるなら "add"、"Upgrade to Pro" なら "upgrade to Pro" と書きます。
-- **1 ゴール = 1 つの結果**。結果が 2 つなら、ゴールも 2 つに分けましょう。
+- **1 ゴール = 1 つの結果**。結果が 2 つなら、ゴールも 2 つに分けます。
 - **値は `params`**。文章には埋め込まずに渡します。
 - **手順を書かない**。「スクロールして」「少し待って」は要りません。
 - **直後に `expect`**。モデルの判断ではなく、画面の事実で固定します。
@@ -279,11 +279,11 @@ npx e2e run tests/06-agent-steps
 
 1. `{ tags: ['agent'] }` を付け、テストの冒頭で `/login` を開いて `alice` / `password123` でサインインします。ヘッダーに "Signed in as alice" が出るのを `expect` で待ってから `/settings/billing` を開き、`status` が "Current plan: Free" であることを確かめます。
 2. `agent.act` で Pro プランにアップグレードします（確認ダイアログが出ます。結果は「Pro になる」の 1 つなので 1 ゴールです）。
-3. `expect` で、`status` に "Pro" が含まれることを固定します。
-4. `agent.assert` で「現在のプランとして Pro が表示されている」ことを判定してください。
-5. アップグレードのボタンが消えたことを、`expect(...).toBeHidden()` で確認します。
+3. `expect` で `status` に "Pro" が含まれることを固定します。
+4. `agent.assert` で「現在のプランとして Pro が表示されている」ことを判定します。
+5. アップグレードのボタンが消えたことを `expect(...).toBeHidden()` で確認します。
 
-手順 1 で保存セッション（[第 09 章](/chapters/09-authentication/)の `session: 'alice'`）を使わないのは、このテストがプランを変えるからです。練習用アプリはプランをサーバー側に保存しているので、同じ保存セッションを使うテスト同士はプランも共有します。`session: 'alice'` で書くと、同じく `alice` でプランを上げる第 09 章の `billing.e2e.ts` と一緒に走ったとき、順序しだいでどちらかが失敗します。詳しくは第 09 章の「3. セッションを使う」で扱います。サインインの後は "Signed in as alice" を待ってから次のページを開いてください。待たずに `app.open` すると、サインインの処理と競合して失敗することがあります。
+手順 1 で保存セッション（[第 09 章](/chapters/09-authentication/)の `session: 'alice'`）を使わないのは、このテストがプランを変えるからです。練習用アプリはプランをサーバー側に保存しているので、同じ保存セッションを使うテスト同士ではプランも共有される仕組みです。`session: 'alice'` で書くと、同じく `alice` でプランを上げる第 09 章の `billing.e2e.ts` と一緒に走ったとき、順序しだいでどちらかが失敗します。詳しくは第 09 章の「3. セッションを使う」で説明します。サインインの後は "Signed in as alice" を待ってから次のページを開いてください。待たずに `app.open` すると、サインインの処理と競合して失敗することがあります。
 
 手順 5 を `agent.assert('there is no longer a button to upgrade')` と書くとどうなるかも試してみてください。無いことも `agent.assert` で聞けますし、通ることもあります（手元の実行では通りました）。ただ、画面に見えている範囲だけでは判断の材料が足りず、`ASSERTION_INCONCLUSIVE` になる場合があります。そのため結果が実行ごとに揺れやすく（flaky）、無いことを確かめるなら `expect(...).toBeHidden()` のほうが確実です。あることの読み取りは `assert`、無いことの確認は `expect` と使い分けてください。
 
@@ -293,16 +293,16 @@ npx e2e run tests/06-agent-steps
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `MODEL_PROVIDER_FAILED` | サブスクリプション未ログイン、または API キー未設定 | `npx e2e login openai`（利用プロバイダに合わせて `github-copilot` / `opencode-console` / `spacexsi`）または環境変数を確認します |
-| `MODEL_UNAVAILABLE` | config に `agents.default.model` が無い | `e2e.config.ts` にモデルを設定します |
-| `ACTION_FAILED` で `act` | モデルがゴールに達せなかった | ゴールの言葉を画面の言葉に直します。`--debug` で、何を見て何を試したかを確認してください（[第 08 章](/chapters/08-debugging/)） |
-| `ASSERTION_INCONCLUSIVE` | 画面に判断材料が無い | 先に `expect` で画面を整えます。画像が要るなら `vision: true` を使います |
-| `STEP_BUDGET_EXHAUSTED` / `STEP_TIMEOUT` | ゴールが大きすぎる | ゴールを分けます |
-| `act` が毎回遅い | 後に確認（`expect` など）が無くて記録されない | `act` の後に `expect` で結果を確かめます（[第 07 章](/chapters/07-replay-cache/)） |
+| `MODEL_PROVIDER_FAILED` | サブスクリプション未ログイン、または API キー未設定 | `npx e2e login openai`（利用プロバイダに合わせて `github-copilot` / `opencode-console` / `spacexsi`）または環境変数を確認 |
+| `MODEL_UNAVAILABLE` | config に `agents.default.model` が無い | `e2e.config.ts` にモデルを設定する |
+| `ACTION_FAILED` で `act` | モデルがゴールに達せなかった | ゴールの言葉を画面の言葉に直す。`--debug` で何を見て何を試したか確認（[第 08 章](/chapters/08-debugging/)） |
+| `ASSERTION_INCONCLUSIVE` | 画面に判断材料が無い | 先に `expect` で画面を整える。画像が要るなら `vision: true` |
+| `STEP_BUDGET_EXHAUSTED` / `STEP_TIMEOUT` | ゴールが大きすぎる | ゴールを分ける |
+| `act` が毎回遅い | 後に確認（`expect` など）が無くて記録されない | `act` の後に `expect` で結果を確かめる（[第 07 章](/chapters/07-replay-cache/)） |
 
 ## まとめ
 
-- `act` にはゴールを渡します。画面の言葉で、1 ゴール 1 結果、値は `params`、直後に `expect` が基本です。
+- `act` にはゴールを渡します。画面の言葉で書き、1 ゴール 1 結果、値は `params`、直後に `expect` を置くのが基本です。
 - `assert` / `waitFor` / `extract` は画面への質問です。待つのは `waitFor` だけで、どれもキャッシュには乗りません。
 - 語彙は `context` / `agentContext` で、振る舞いは `system` で伝えます。
 - 費用はトークン数で見えます。`act` 1 回で 2 万トークン前後が目安です。

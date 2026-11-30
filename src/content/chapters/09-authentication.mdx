@@ -18,9 +18,9 @@ solutionFiles:
 
 ## この章で分かること
 
-- ログインは **setup テストで 1 回だけ**行い、保存したセッションを他のテストが復元します。
-- `credentials` に宣言したパスワードは**ハンドル**として扱われ、テストコードから値を取り出せません。trace やレポートでは伏せ字になりますが、伏せ字にならない経路もあります。
-- パスワード以外の秘密情報（API キーなど）は `secrets` で扱います。環境変数での上書きや、関数プロバイダの使い分けも見ていきます。
+- **setup テストで 1 回だけ**ログインし、保存したセッションを他のテストで復元する仕組み。
+- `credentials` に宣言したパスワードを**ハンドル**として扱い、テストコードから値を取り出せないようにする仕組み（trace やレポートでの伏せ字と、伏せ字にならない経路）。
+- パスワード以外の秘密情報（API キーなど）を扱う `secrets` と、環境変数での上書き・関数プロバイダの使い分け。
 
 ## 前提
 
@@ -267,9 +267,9 @@ E2E_USER_ALICE_PASSWORD=wrongpass npx e2e run tests/09-authentication
 
 1. 保存セッションは使わず、`credentials.user('alice')` で自分でサインインしてから `/todos` を開きます（サインアウトが同じ `sid` を使う他のテストを巻き込むため。理由は「3. セッションを使う」の説明のとおり）。
 2. ヘッダーに "Signed in as alice" が出ていることを確認します。
-3. todo を 1 件追加してください。
+3. todo を 1 件追加します。
 4. "Sign out" ボタンを押し、ヘッダーが "Sign in" リンクに戻ることを確認します。
-5. `/settings/billing` を開くと `/login` に飛ぶことも確かめましょう。
+5. `/settings/billing` を開くと `/login` に飛ぶことを確認します。
 
 詰まったらページ下部の「模範解答を見る」（`todos-signed-in.e2e.ts`）を確認してください。
 
@@ -277,17 +277,17 @@ E2E_USER_ALICE_PASSWORD=wrongpass npx e2e run tests/09-authentication
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `INVALID_CONFIG` でパスワード | 環境変数が未設定か 6 文字未満 | 6 文字以上の値を設定します |
-| `SESSION_CONTRACT` | `sessions` の宣言と `session.save` が食い違う | 宣言した名前をちょうど 1 回ずつ save します |
-| `session: 'alice'` のテストが `skipped`（`setup-failed`） | setup テストが失敗した | setup の失敗ブロックを先に直してください |
-| `COLLECTION_ERROR`: setup が `describe` の中 | `test.setup` はトップレベル限定 | `describe` の外に出します |
-| `POLICY_DENIED` で `toHaveValue` | パスワード欄の値を読もうとした | 欄の値ではなく、サインインの結果を確認しましょう |
+| `INVALID_CONFIG` でパスワード | 環境変数が未設定か 6 文字未満 | 6 文字以上の値を設定する |
+| `SESSION_CONTRACT` | `sessions` の宣言と `session.save` が食い違う | 宣言した名前をちょうど 1 回ずつ save する |
+| `session: 'alice'` のテストが `skipped`（`setup-failed`） | setup テストが失敗した | setup の失敗ブロックを先に直す |
+| `COLLECTION_ERROR`: setup が `describe` の中 | `test.setup` はトップレベル限定 | `describe` の外に出す |
+| `POLICY_DENIED` で `toHaveValue` | パスワード欄の値を読もうとした | 欄の値ではなく、サインインの結果を確認する |
 
 ## まとめ
 
 - サインインは `test.setup` で 1 回行い、`session.save` の前に成功を確認します。
-- 使う側には `{ session: '名前' }` を付けます。ブラウザの cookie / localStorage / IndexedDB が復元されるので、最初に `app.open` してください。
+- 使う側には `{ session: '名前' }` を付けます。ブラウザの cookie / localStorage / IndexedDB が復元されるので、最初に `app.open` します。
 - `credentials.user(name).password` と `secrets.get(name)` はハンドルです。渡せるのは `fill`、エージェントステップの `params`、それを宣言したエンジンオプションの 3 つだけです。
-- スクリーンショットで隠れるのはパスワード欄だけです。テスト専用の値を使い、秘密の入力は setup に閉じ込めましょう（保存セッションを共有できないテストは例外です）。
+- スクリーンショットで隠れるのはパスワード欄だけです。テスト専用の値を使い、秘密の入力は setup に閉じ込めます（保存セッションを共有できないテストは例外です）。
 
 次の[第 10 章: API テスト](/chapters/10-api-testing/)では、組み込みの `request` フィクスチャと値のマッチャーで API を直接検査します。この章で作ったセッションを API 側でも使う方法も扱います。

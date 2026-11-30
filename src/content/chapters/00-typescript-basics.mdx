@@ -196,7 +196,7 @@ e2e のテストでは、型はほとんど自動で付きます。`{ app, brows
 
 1. `const user = { name: 'alice', plan: 'Free' }` から分割代入で `name` と `plan` を取り出します。
 2. `wait(300)` のような待つ関数を作り、`async` 関数の中で 2 回 `await` します。
-3. 最後に `` `${name} is on the ${plan} plan` `` を表示してください。
+3. 最後に `` `${name} is on the ${plan} plan` `` を表示します。
 
 `node basics/06-exercise.mjs` を実行して `alice is on the Free plan` が出れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
@@ -204,9 +204,9 @@ e2e のテストでは、型はほとんど自動で付きます。`{ app, brows
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `await is only valid in async functions` | `async` の無い関数の中で `await` した | その関数に `async` を付けます |
-| `Cannot read properties of undefined` | `undefined` の先をさらに読んだ（`todos[5].title` など。`todo.titel` のように無いキーを読むだけなら `undefined` になり、エラーは出ない） | 添字やキーの綴りを確認してください |
-| 待つはずの処理が一瞬で終わる | `await` の付け忘れ | 時間のかかる呼び出しに `await` を付けます |
+| `await is only valid in async functions` | `async` の無い関数の中で `await` した | その関数に `async` を付ける |
+| `Cannot read properties of undefined` | `undefined` の先をさらに読んだ（`todos[5].title` など。`todo.titel` のように無いキーを読むだけなら `undefined` になり、エラーは出ない） | 添字やキーの綴りを確認する |
+| 待つはずの処理が一瞬で終わる | `await` の付け忘れ | 時間のかかる呼び出しに `await` を付ける |
 
 ## まとめ
 

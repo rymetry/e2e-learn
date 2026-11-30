@@ -22,8 +22,8 @@ solutionFiles:
 ## この章で分かること
 
 - 1 つの画面のロケータと操作を**ページオブジェクト**（クラス）にまとめ、フィクスチャで配る方法。
-- テストデータは画面からではなく **`request` フィクスチャと `browser.cookies('/api/todos')` を使った API ヘルパーで用意**し、画面は確認に使う考え方。
-- `toHaveScreenshot` で画面の見た目を基準画像と比べる方法と、初回は必ず失敗する流れ、許容差、マスク。
+- テストデータを画面からではなく **`request` フィクスチャと `browser.cookies('/api/todos')` を使った API ヘルパーで用意**し、画面は確認に使う構成。
+- `toHaveScreenshot` による画面の見た目の比較（初回は必ず失敗する流れ、許容差、マスク）。
 
 ## 前提
 
@@ -269,9 +269,9 @@ Web ではアニメーションを止め、文字カーソルを隠してから�
 
 `tests/11-page-objects-and-visual/login-page.ts` に `/login` 画面のページオブジェクト `LoginPage` を書き、`tests/11-page-objects-and-visual/login-page.e2e.ts` で使ってください。
 
-1. `username`、`password`、`submit`、`error` の 4 つのロケータと、`signIn(username, password)` メソッド。`password` の型は `string | Secret`（第 09 章の `credentials.user('alice').password` を渡せるように）。
-2. テスト 1: 間違ったパスワードで `error` に "Invalid username or password"。
-3. テスト 2: `credentials.user('alice')` でサインインし、URL が `/todos` になる。
+1. `username`、`password`、`submit`、`error` の 4 つのロケータと、`signIn(username, password)` メソッドを用意します。`password` の型は `string | Secret` にします（第 09 章の `credentials.user('alice').password` を渡せるようにするためです）。
+2. テスト 1: 間違ったパスワードで `error` に "Invalid username or password" が表示されることを確認します。
+3. テスト 2: `credentials.user('alice')` でサインインし、URL が `/todos` になることを確認します。
 
 詰まったらページ下部の「模範解答を見る」（`login-page.ts` と `login-page.e2e.ts`）を確認してください。
 
@@ -279,18 +279,18 @@ Web ではアニメーションを止め、文字カーソルを隠してから�
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| ページオブジェクトのファイルがテストとして拾われる | ファイル名が `.e2e.ts` で終わっている | `.ts` にします |
-| `browser.cookies('/api/todos')` が空 | `app.open` 直後で、アプリがまだ cookie を発行していない | 画面の描画を `expect` で待ってから読みます |
-| `toHaveScreenshot` が 1 回目に失敗 | 仕様。基準画像が無い | 画像を確認してコミットし、もう一度実行します |
-| 同じ実行の中で 2 回目の比較も失敗 | 同じ実行で書いた基準とは比べない | 次の実行で比べてください |
-| 毎回わずかに違う | 動く部分がある | `mask` か `maxDiffPixelRatio` を使います |
-| CI で基準画像が無い | OS が違う | `--exclude-tag visual` で除外するか、CI 上で `--update-snapshots` を走らせます |
+| ページオブジェクトのファイルがテストとして拾われる | ファイル名が `.e2e.ts` で終わっている | `.ts` にする |
+| `browser.cookies('/api/todos')` が空 | `app.open` 直後で、アプリがまだ cookie を発行していない | 画面の描画を `expect` で待ってから読む |
+| `toHaveScreenshot` が 1 回目に失敗 | 仕様。基準画像が無い | 画像を確認してコミットし、もう一度実行 |
+| 同じ実行の中で 2 回目の比較も失敗 | 同じ実行で書いた基準とは比べない | 次の実行で比べる |
+| 毎回わずかに違う | 動く部分がある | `mask` か `maxDiffPixelRatio` を使う |
+| CI で基準画像が無い | OS が違う | `--exclude-tag visual` か CI 上で `--update-snapshots` |
 
 ## まとめ
 
 - ページオブジェクトは「1 画面のロケータと、毎回同じ手順で実行する定型操作」をまとめたものです。フィクスチャで配ります。
-- データは組み込みの `request` と `browser.cookies(url)` を使った API ヘルパーで用意し、画面は確認に使います。開いた直後に裏の状態を読むなら、描画を待ちましょう。
-- `toHaveScreenshot` は初回失敗 → 画像確認 → コミット → 以降は比較、という流れです。`-diff` / `-actual` / `-expected` で判断し、意図した変更なら `--update-snapshots` で更新してください。
+- データは組み込みの `request` と `browser.cookies(url)` を使った API ヘルパーで用意し、画面は確認に使います。開いた直後に裏の状態を読むなら、描画を待ちます。
+- `toHaveScreenshot` は初回失敗 → 画像確認 → コミット → 以降は比較、という流れです。`-diff` / `-actual` / `-expected` で判断し、意図した変更なら `--update-snapshots` で更新します。
 - 基準は OS ごとに持ちます。CI では除外するか、CI 上で作ります。
 
 次の[第 12 章: CI とレポーター](/chapters/12-ci-and-reporters/)では、これまでのテストを GitHub Actions などの CI で動かし、タグやシャードでの絞り込みと最新レポーター群を扱います。

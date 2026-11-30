@@ -173,7 +173,7 @@ Claude Code で `my-e2e-hands-on/` を開き、こう頼みます。
 Write an e2e test for upgrading to the Pro plan on the billing page, signed in as alice. Write it while you walk the flow in the app with the e2e MCP server. Put it in tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts.
 ```
 
-エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足します。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` で通るまで直します。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`npx e2e run <ファイル>:<行> --step` で止めて `open_session { attach }` で画面を確認してから直しましょう。`session` を使うテストは `open_session { test }` では開けません（`SESSION_TEST_UNSUPPORTED`）。
+エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足していきます。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` を走らせ、通るまで修正する流れです。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`npx e2e run <ファイル>:<行> --step` で止めて `open_session { attach }` で画面を確認して直します。`session` を使うテストは `open_session { test }` では開けません（`SESSION_TEST_UNSUPPORTED`）。
 
 できたテストを、**あなたが**レビューします。これが Part 1 で身に付けた力の使いどころです。
 
@@ -203,7 +203,7 @@ Bug bash the todo list, sign-in and billing pages of this app.
 
 エージェントがすることは、`npx e2e guide bug-bash` の手順どおりです。
 
-1. アプリのルートを読みます（ブランチなら差分も）。
+1. アプリのルート（ブランチなら差分も）を読みます。
 2. **charter**（観点）を 5〜10 個書きます。1 文のゴール × 1 つの立場（初めてのユーザー、数字と文言、境界値や空文字などの入力、リロード後の状態、エラー経路）です。
 3. charter ごとに `e2e explore` を 4 つ並列で、`--agent`（ペルソナ）と `--output`（結果の置き場）を分けて走らせます。
 4. finding をマージし、原因が分かっているもの（探索の限界、ローカル環境、意図した設計、seed データ）を除きます。
@@ -213,7 +213,7 @@ Bug bash the todo list, sign-in and billing pages of this app.
 
 第 13 章で手でやったことを、エージェントが並列に、証明付きでやる、と理解してください。
 
-bug bash の前に確かめることが 2 つあります。
+bug bash の前に押さえておく点が 2 つあります。
 
 - アプリが**同時に複数の探索者**を受けられるか。練習用アプリは訪問者ごとにセッションが分かれるので問題ありません。自分のアプリで `app.command` を使うなら `reuseExisting: true`、またはポート `0` で探索ごとに起動させます。
 - **公開されていて他人が使うアプリでは、データを変える探索をしないでください**。
@@ -263,7 +263,7 @@ cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 
 1. Claude Code（または Codex / Cursor）に、第 3 節のプロンプトで billing のテストを書かせます。
 2. できたテストを上のレビュー表でチェックし、直す点を手元のメモに列挙します（無ければ「なし」と、その理由）。
-3. 直したテストを `tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts` として残し、`npx e2e run tests/14-coding-agents-mcp-bug-bash` で通しましょう。
+3. 直したテストを `tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts` として残し、`npx e2e run tests/14-coding-agents-mcp-bug-bash` で通します。
 
 ページ下部の「模範解答を見る」（`billing-by-agent.e2e.ts`）に、レビュー後の形の一例があります。プランを変えるテストなので、別名のセッション `alice-billing` を使っています。このセッションを保存する setup は、第 09 章「3. セッションを使う」の方法 2 のものをそのまま使ってください。ただし、1 回目の試行がプランを上げた後に失敗すると、再試行は Pro の状態から始まり、`Current plan: Free` の確認で落ちます（第 09 章の再試行の注意を参照）。再試行でも確実に通したいなら、方法 1 で書き直してみてください。
 
@@ -271,12 +271,12 @@ cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| エージェントが `run_tests` を呼ぼうとして失敗する | `run_tests` は `e2e@0.24.0` で削除された | `npx e2e upgrade` で古い skill を更新し、テスト実行は `npx e2e run` を使います |
-| Claude Code に `mcp__e2e__*` が出ない | `.mcp.json` のあるディレクトリで起動していない、または承認していない | プロジェクトルートで起動し、MCP サーバーの承認に答えます |
-| `open_session` が `CONFIG_NOT_FOUND` | config のないディレクトリで `engine` を指定していない | プロジェクトルートで開くか、`open_session { engine: "@e2e-dev/web", app: { url: "..." } }` を使ってください |
-| `APP_ALREADY_RUNNING` でテスト実行 | セッションが起動したアプリと、テストが起動するアプリが衝突 | `reuseExisting: true` またはポート `0` を使います |
-| `run_code` の操作順序が崩れる | `await` を付けずに複数ステップを書いた | すべての非同期ステップに `await` を付けます |
-| エージェントが `sleep` を書く | skill を読んでいない | `AGENTS.md` / `CLAUDE.md` の 1 行を確認し、skill を読むよう指示してください |
+| エージェントが `run_tests` を呼ぼうとして失敗する | `run_tests` は `e2e@0.24.0` で削除された | `npx e2e upgrade` で古い skill を更新し、テスト実行は `npx e2e run` を使う |
+| Claude Code に `mcp__e2e__*` が出ない | `.mcp.json` のあるディレクトリで起動していない、または承認していない | プロジェクトルートで起動し、MCP サーバーの承認に答える |
+| `open_session` が `CONFIG_NOT_FOUND` | config のないディレクトリで `engine` を指定していない | プロジェクトルートで開くか、`open_session { engine: "@e2e-dev/web", app: { url: "..." } }` を使う |
+| `APP_ALREADY_RUNNING` でテスト実行 | セッションが起動したアプリと、テストが起動するアプリが衝突 | `reuseExisting: true` またはポート `0` を使う |
+| `run_code` の操作順序が崩れる | `await` を付けずに複数ステップを書いた | すべての非同期ステップに `await` を付ける |
+| エージェントが `sleep` を書く | skill を読んでいない | `AGENTS.md` / `CLAUDE.md` の 1 行を確認し、skill を読むよう指示 |
 
 ## まとめ
 
@@ -284,6 +284,6 @@ cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 - `e2e mcp` でエージェントは画面を見て、`locate` でロケータを試し、`run_code` で任意の JS を動かし、`Test line:` を受け取ります（`run_tests` は廃止され、テスト実行は `npx e2e run` で行います）。
 - `open_session` は `path`、`test`、`attach`（停止中テストへのアタッチ）に対応しています。
 - bug bash は、並列の探索と再現テストでの証明を組み合わせた運用です。確認した不具合だけを報告します。
-- エージェントが書いたテストは、第 02〜11 章の基準でレビューしましょう。それができる人が、このフレームワークのエキスパートです。
+- エージェントが書いたテストは、第 02〜11 章の基準でレビューします。それができる人が、このフレームワークのエキスパートです。
 
 これで Part 1 は終わりです。残りの機能と最新エコシステム（プロジェクトツール、decision model、環境変数、telemetry、runner API、`@e2e-dev/core`、`@e2e-dev/desktop` など）は[付録 A](/chapters/a1-appendix-tools-and-settings/)で補います。モバイルアプリのテスト（Part 2、第 15〜17 章）は準備中です。
