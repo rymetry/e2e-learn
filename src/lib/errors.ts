@@ -114,6 +114,17 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     chapterLabel: '第 09 章 認証と秘密情報',
   },
   {
+    code: 'SESSION_CONTRACT',
+    category: 'setup',
+    symptom:
+      'setup テストが失敗し、そのセッションを使うテストが `setup-failed` としてスキップされる。',
+    cause:
+      'setup テストが、`sessions` で宣言した名前を保存せずに終わった、同じ名前を 2 回保存した、または宣言していない名前を保存した。',
+    fix: '`sessions` に宣言した名前を、本体でちょうど 1 回ずつ `session.save()` する。',
+    chapterSlug: '09-authentication',
+    chapterLabel: '第 09 章 認証と秘密情報',
+  },
+  {
     code: 'SESSION_UNAVAILABLE',
     category: 'setup',
     symptom: '認証済みセッションを前提とするテストが実行前に失敗する。',
@@ -188,6 +199,39 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     chapterLabel: '第 08 章 デバッグ',
   },
   {
+    code: 'APP_URL_REQUIRED',
+    category: 'config',
+    symptom:
+      '相対パスでの遷移や `request` の呼び出しが、終了コード 2 で失敗する。',
+    cause:
+      'ターゲットが `app.url` を宣言していないのに、相対 URL を使った。または `app.command` があるのに、起動を待つための `app.url` も `app.readyUrl` も無い。',
+    fix: 'エンジンなしのターゲットでは、環境変数（`API_URL` など）から組み立てた絶対 URL を渡す。`app.command` を使うなら、`app.url` か `app.readyUrl` を書く。',
+    chapterSlug: '10-api-testing',
+    chapterLabel: '第 10 章 API テスト',
+  },
+  {
+    code: 'INVALID_CHANGED_SINCE',
+    category: 'config',
+    symptom:
+      '`--changed-since` を付けた実行や `e2e explore` が、始まる前に終了コード 2 で失敗する。',
+    cause:
+      '指定した ref がチェックアウトのコミットを指していない、または HEAD と履歴を共有していない（浅いクローンなど）。git リポジトリでない、git が無い、値が空や `-` で始まる場合も同じ。',
+    fix: 'CI の checkout に `fetch-depth: 0` を付けて履歴を取り、ref の名前（`origin/main` など）を確かめる。',
+    chapterSlug: '13-explore',
+    chapterLabel: '第 13 章 explore',
+  },
+  {
+    code: 'SESSION_TEST_UNSUPPORTED',
+    category: 'config',
+    symptom:
+      '`e2e mcp` の `open_session` に `test` を渡すと、テストを開けずに終了コード 2 で失敗する。',
+    cause:
+      '選んだテストが、1 つだけでは実行できない種類だった。serial グループのメンバー、setup テストの `session` から始まるテスト、複数の agent で走るテストが当たる。',
+    fix: '`npx e2e run <ファイル>:<行>` で実行する。途中の画面を見たいときは、`--step` で止めて `open_session { attach }` を使う。',
+    chapterSlug: '14-coding-agents-mcp-bug-bash',
+    chapterLabel: '第 14 章 コーディングエージェント、MCP、bug bash',
+  },
+  {
     code: 'COLLECTION_ERROR',
     category: 'config',
     symptom: 'テストファイルの収集段階で構文・登録ルール違反として失敗する。',
@@ -247,6 +291,17 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     cause:
       '不正な CSS セレクタ、`xpath=` や `text=/(/` などの構文誤り、またはロケータ引数バリデーション違反がある。',
     fix: 'ロール・ラベルベースのロケータ（`screen.getByRole` / `screen.getByLabel`）を優先し、セレクタ構文の括弧や引用符を確認する。',
+    chapterSlug: '02-locators',
+    chapterLabel: '第 02 章 ロケータ',
+  },
+  {
+    code: 'INVALID_ARGUMENT',
+    category: 'locator',
+    symptom:
+      '`tap` などの操作や API の呼び出しが、引数の検証で拒否されて失敗する。',
+    cause:
+      'テストコードが渡した引数を受け付けられなかった（`tap({ force: true })` のような未知のオプションなど）。',
+    fix: 'エラーメッセージが示す引数を、リファレンスどおりの形に直す。ロケータの引数の誤りは `INVALID_LOCATOR` になる。',
     chapterSlug: '02-locators',
     chapterLabel: '第 02 章 ロケータ',
   },
@@ -447,6 +502,17 @@ export const ERROR_ENTRIES: readonly ErrorEntry[] = [
     fix: 'デバッグ用の `screen.pause()` をテストコードから削除して再実行する。',
     chapterSlug: '08-debugging',
     chapterLabel: '第 08 章 デバッグ',
+  },
+  {
+    code: 'RUNNER_BUSY',
+    category: 'runtime',
+    symptom:
+      '`e2e/runner` の `run()` や `e2e run --step` が、別の実行と重なって終了コード 2 で失敗する。',
+    cause:
+      '同じプロセスで実行や探索を重ねた（`await` せずに次の `run()` を呼んだなど）、開いたままの host がある、または同じディレクトリで別の `--step` 実行が操作中だった。中断された実行がロックファイルを残した場合も起きる。',
+    fix: '`run()` と `explore()` は `await` して 1 つずつ呼び、開いた host は閉じる。`--step` の実行は `e2e run --step stop` で終える。ロックファイルが残っていれば、メッセージが示すファイルを消す。',
+    chapterSlug: 'a1-appendix-tools-and-settings',
+    chapterLabel: '付録 A プロジェクトツール、設定、runner API、エコシステム',
   },
   {
     code: 'APP_NOT_OPEN',

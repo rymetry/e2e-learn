@@ -221,7 +221,7 @@ APP_UNREACHABLE: nothing answered at http://localhost:3999/ (ERR_CONNECTION_REFU
 
 **観察ポイント**: 失敗ブロックは上から順に読みます。
 
-1. **エラーコードとメッセージ**: `APP_UNREACHABLE: …`。コードは大文字の固定の名前で、メッセージに直し方の候補まで書いてあります（全コードの一覧は[エラーコード逆引き](/errors/)にあります）。
+1. **エラーコードとメッセージ**: `APP_UNREACHABLE: …`。コードは大文字の固定の名前で、メッセージに直し方の候補まで書いてあります（代表的なコードの原因と対処は[エラーコード逆引き](/errors/)に、全コードの一覧は公式の [Errors リファレンス](https://e2e.com/docs/reference/errors)にあります）。
 2. **アプリ側のログ**: `❯ app 1 error logged`。アプリ側で起きたエラー（コンソールエラー、未捕捉の例外、失敗したリクエスト、5xx 応答）の数です。その下に中身が並び、ここではアプリに接続できなかったことが分かります。
 3. **記録の場所**: `❯ trace …/trace.md`。開くと、失敗した行を指す `Look at:`（ここでは `example.e2e.ts:5`、`app.open` の行）、アプリのログ（`## App log`）、失敗した瞬間の画面（`## Screen at failure`）とスクリーンショットがあります。
 4. **どのテストか**: 末尾の `Failed` 行の `example.e2e.ts:4` は、失敗したテストの `test(` の行です。このアプリに届かない失敗では、失敗ブロックにコード片は出ません。行は `Failed` 行と trace.md の `Look at:` で確かめます。

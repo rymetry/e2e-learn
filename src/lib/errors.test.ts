@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ERROR_ENTRIES,
@@ -6,25 +7,47 @@ import {
   filterErrorEntries,
 } from './errors';
 
-const VALID_CHAPTER_SLUGS = new Set([
-  '01-setup-and-first-run',
-  '02-locators',
-  '03-expect',
-  '04-test-structure',
-  '06-agent-steps',
-  '07-replay-cache',
-  '08-debugging',
-  '09-authentication',
-  '10-api-testing',
-  '11-page-objects-and-visual',
-  '12-ci-and-reporters',
-]);
+const CHAPTERS_DIR = new URL('../content/chapters/', import.meta.url);
+
+// 公式のエラーコード一覧。上流 docs/reference/errors.mdx の表から作り、リリース追従で更新する。
+const OFFICIAL_CODES: readonly string[] = JSON.parse(
+  readFileSync(
+    new URL('../../tracking/error-codes.json', import.meta.url),
+    'utf8',
+  ),
+).codes;
+
+function frontmatterValue(source: string, key: string): string {
+  const match = source.match(new RegExp(`^${key}: "(.*)"$`, 'm'));
+  if (!match) throw new Error(`frontmatter has no ${key}`);
+  return match[1];
+}
+
+// 逆引きページの「関連章」の表記。章の frontmatter から組み立てる。
+function chapterLabel(source: string): string {
+  const part = frontmatterValue(source, 'part');
+  const number = frontmatterValue(source, 'chapterNumber');
+  const title = frontmatterValue(source, 'title');
+  if (part === 'appendix') return `付録 ${number} ${title}`;
+  if (part === 'setup') return title;
+  return `第 ${number} 章 ${title}`;
+}
+
+const CHAPTERS = readdirSync(CHAPTERS_DIR)
+  .filter((file) => file.endsWith('.mdx'))
+  .map((file) => {
+    const source = readFileSync(new URL(file, CHAPTERS_DIR), 'utf8');
+    return {
+      slug: file.replace(/\.mdx$/, ''),
+      label: chapterLabel(source),
+      source,
+    };
+  });
 
 describe('ERROR_ENTRIES', () => {
-  it('contains unique e2e error codes covering all categories', () => {
-    expect(ERROR_ENTRIES.length).toBeGreaterThan(20);
+  const codes = ERROR_ENTRIES.map((entry) => entry.code);
 
-    const codes = ERROR_ENTRIES.map((entry) => entry.code);
+  it('contains unique error codes covering all categories', () => {
     expect(new Set(codes).size).toBe(codes.length);
 
     const categories = new Set(ERROR_ENTRIES.map((entry) => entry.category));
@@ -37,42 +60,39 @@ describe('ERROR_ENTRIES', () => {
         'config',
       ]),
     );
+  });
 
-    for (const requiredCode of [
-      'NO_TESTS',
-      'APP_UNREACHABLE',
-      'INVALID_CONFIG',
-      'COLLECTION_ERROR',
-      'NODE_UNSUPPORTED',
-      'INVALID_LOCATOR',
-      'LOCATOR_AMBIGUOUS',
-      'LOCATOR_NOT_FOUND',
-      'ASSERTION_FAILED',
-      'STEP_NOT_AWAITED',
-      'MODEL_UNAVAILABLE',
-      'MODEL_PROVIDER_FAILED',
-      'MODEL_REFUSED',
-      'ACTION_FAILED',
-      'ASSERTION_INCONCLUSIVE',
-      'STEP_BUDGET_EXHAUSTED',
-      'STEP_TIMEOUT',
-      'REPLAY_STALE',
-      'CANCELLED',
-      'TYPESCRIPT_COMPILER_UNAVAILABLE',
-      'IMAGE_CODEC_UNAVAILABLE',
-      'SEED_DATA_MISSING',
-      'AUTOMATION_UNSUPPORTED',
-      'NO_LAST_RUN',
-    ]) {
-      expect(codes).toContain(requiredCode);
+  it('uses only codes from the official error reference', () => {
+    expect(OFFICIAL_CODES.length).toBeGreaterThan(0);
+    expect(codes.filter((code) => !OFFICIAL_CODES.includes(code))).toEqual([]);
+  });
+
+  it('lists every official error code the chapters mention', () => {
+    const mentioned = new Set(
+      CHAPTERS.flatMap(({ source }) =>
+        [...source.matchAll(/`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`/g)].map(
+          (match) => match[1],
+        ),
+      ).filter((token) => OFFICIAL_CODES.includes(token)),
+    );
+    expect(mentioned.size).toBeGreaterThan(0);
+    expect([...mentioned].filter((code) => !codes.includes(code))).toEqual([]);
+  });
+
+  it("links each entry to an existing chapter under that chapter's label", () => {
+    expect(CHAPTERS.length).toBeGreaterThan(0);
+
+    for (const entry of ERROR_ENTRIES) {
+      const chapter = CHAPTERS.find((item) => item.slug === entry.chapterSlug);
+      expect(chapter, entry.code).toBeDefined();
+      expect(entry.chapterLabel, entry.code).toBe(chapter?.label);
     }
   });
 
-  it('uses valid chapter slugs, non-empty fields, and no em-dashes or spaced en-dashes', () => {
+  it('has non-empty fields without em-dashes or spaced en-dashes', () => {
     expect(ERROR_ENTRIES.length).toBeGreaterThan(0);
 
     for (const entry of ERROR_ENTRIES) {
-      expect(VALID_CHAPTER_SLUGS.has(entry.chapterSlug)).toBe(true);
       for (const value of [
         entry.code,
         entry.symptom,
