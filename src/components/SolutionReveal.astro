@@ -11,10 +11,10 @@ const instanceId = `solution-${Math.random().toString(36).slice(2, 8)}`;
 ---
 
 {files.length > 0 && (
-  <section class="solution-reveal" aria-label="模範解答" data-pagefind-ignore data-solution-reveal>
+  <section class="solution-reveal" aria-label="解答例" data-pagefind-ignore data-solution-reveal>
     <details class="solution-details">
       <summary class="solution-summary">
-        <span class="solution-summary-title">模範解答を見る</span>
+        <span class="solution-summary-title">解答例を見る</span>
         <span class="solution-summary-meta tabular-nums">
           {files.length === 1 ? files[0].filename : `${files.length} ファイル`}
         </span>
@@ -22,7 +22,7 @@ const instanceId = `solution-${Math.random().toString(36).slice(2, 8)}`;
 
       <div class="solution-body">
         {files.length > 1 && (
-          <div class="solution-tabs" role="tablist" aria-label="模範解答ファイル一覧">
+          <div class="solution-tabs" role="tablist" aria-label="解答例ファイル一覧">
             {files.map((file, idx) => (
               <button
                 type="button"

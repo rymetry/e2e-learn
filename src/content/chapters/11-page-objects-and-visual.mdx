@@ -30,7 +30,7 @@ solutionFiles:
 - [第 10 章](/chapters/10-api-testing/)までを終えていること。
 - モデルは不要です。
 
-## 一緒に書く
+## 一緒にやってみる
 
 ### 1. ページオブジェクトを書く
 
@@ -121,7 +121,7 @@ export const test = base.extend<{
 
 `todosPage` はページオブジェクトを、`seedTodos` は「組み込みの `request` で todo を作る関数」を渡します。`request.post` を使っているので、データ投入の呼び出しも `trace.md` にステップとして残り、`actionTimeout` が適用されます。また、フィクスチャはオンデマンド実行（第 04 章）なので、`seedTodos` を使わないテストでは初期化すら走りません。
 
-### 3. 使う
+### 3. テストから使う
 
 `tests/11-page-objects-and-visual/todos-page.e2e.ts` を作ります。
 
@@ -252,20 +252,20 @@ await expect(screen).toHaveScreenshot('dashboard.png', {
 
 Web ではアニメーションを止め、文字カーソルを隠してから撮るので、それらは気にしなくて済みます。
 
-### 6. CI では
+### 6. CI での基準画像の扱い
 
 基準画像は OS ごとなので、Mac で作った `-darwin.png` は Linux の CI では使えません。選択肢は 2 つです。
 
 - CI では `--exclude-tag visual` で除外します（第 12 章はこちら）。
 - CI 上で `--update-snapshots` を走らせて `-linux.png` を作り、成果物としてダウンロードしてコミットします。
 
-## 読む
+## 参考ドキュメント
 
 - [Page objects](https://e2e.com/docs/page-object-model)（公式ドキュメント）: 全部。「Where agent goals fit」が重要です。
 - [Visual comparison](https://e2e.com/docs/visual-testing)（公式ドキュメント）: 全部。
 - [expect リファレンス](https://e2e.com/docs/reference/expect): 「Screenshot matchers」。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `tests/11-page-objects-and-visual/login-page.ts` に `/login` 画面のページオブジェクト `LoginPage` を書き、`tests/11-page-objects-and-visual/login-page.e2e.ts` で使ってください。
 
@@ -273,7 +273,7 @@ Web ではアニメーションを止め、文字カーソルを隠してから�
 2. テスト 1: 間違ったパスワードで `error` に "Invalid username or password" が表示されることを確認します。
 3. テスト 2: `credentials.user('alice')` でサインインし、URL が `/todos` になることを確認します。
 
-詰まったらページ下部の「模範解答を見る」（`login-page.ts` と `login-page.e2e.ts`）を確認してください。
+詰まったらページ下部の「解答例を見る」（`login-page.ts` と `login-page.e2e.ts`）を確認してください。
 
 ## よくある失敗
 
@@ -293,4 +293,4 @@ Web ではアニメーションを止め、文字カーソルを隠してから�
 - `toHaveScreenshot` は初回失敗 → 画像確認 → コミット → 以降は比較、という流れです。`-diff` / `-actual` / `-expected` で判断し、意図した変更なら `--update-snapshots` で更新します。
 - 基準は OS ごとに持ちます。CI では除外するか、CI 上で作ります。
 
-次の[第 12 章: CI とレポーター](/chapters/12-ci-and-reporters/)では、これまでのテストを GitHub Actions などの CI で動かし、タグやシャードでの絞り込みと最新レポーター群を扱います。
+次の[第 12 章: CI とレポーター](/chapters/12-ci-and-reporters/)では、これまでのテストを GitHub Actions などの CI で動かし、タグやシャードでの絞り込みと各種レポーターを扱います。

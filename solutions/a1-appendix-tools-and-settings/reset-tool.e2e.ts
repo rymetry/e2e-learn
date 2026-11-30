@@ -1,4 +1,4 @@
-// 付録 A「自分の言葉で書き直す」の解答例: reset_session ツール（e2e.config.ts）で、agent にセッションを初期化させる。
+// 付録 A「自分でやってみる」の解答例: reset_session ツール（e2e.config.ts）で、agent にセッションを初期化させる。
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 

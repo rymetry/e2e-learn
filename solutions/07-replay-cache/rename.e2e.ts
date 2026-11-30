@@ -1,4 +1,4 @@
-// 第 07 章「自分の言葉で書き直す」の解答例。テスト名や title を変えて走らせ、cache の mode を見比べる。
+// 第 07 章「自分でやってみる」の解答例。テスト名や title を変えて走らせ、cache の mode を見比べる。
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 

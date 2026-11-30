@@ -1,4 +1,4 @@
-// 付録 A「一緒に書く」の runner API サンプル（scripts/run-from-code.mjs）。
+// 付録 A「一緒にやってみる」の runner API サンプル（scripts/run-from-code.mjs）。
 // 実行: node scripts/run-from-code.mjs（Node.js が必要。Bun では NODE_UNSUPPORTED になる）
 import { list, run } from 'e2e/runner';
 

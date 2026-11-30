@@ -56,7 +56,7 @@ src/
   pages/                  # /, /curriculum/, /chapters/[slug]/, /errors/, /reference/ 等
   styles/                 # Tailwind CSS v4 デザイントークン（Daylight Slate / Marine Ink）
   assets/                 # 最適化対象の画像アセット（スクリーンショット等）
-solutions/                # 各章の模範解答コード（src/ 外・ビルド時 raw 読込）
+solutions/                # 各章の解答例コード（src/ 外・ビルド時 raw 読込）
 tracking/                 # 上流 e2e リリース追従（release.lock.json / docs-map.json / error-codes.json）
 scripts/                  # release-diff.mjs（リリース差分レポート生成）
 public/                   # _headers / _redirects / favicon.svg / ogp.png 等の静的アセット

@@ -27,7 +27,7 @@ solutionFiles:
 - [第 09 章](/chapters/09-authentication/)を終えていること（セッションを使う節で `alice` のセッションを使います）。
 - モデルは不要です。
 
-## 一緒に書く
+## 一緒にやってみる
 
 ### 1. `request` フィクスチャで API を呼んで形を検査する
 
@@ -378,14 +378,14 @@ npx e2e run --config e2e.api.config.ts
 - API だけのテストを `tests/` の下に置くと、通常の `npx e2e run` でも Web ターゲットで動きます。そこでは `app.baseUrl` が定義されているので、このテストは `expect(app.baseUrl).toBeUndefined()` で失敗します。`tests-api/` のように通常の config の `tests` に入らない場所に置きます。
 - ブラウザを起動しないため、数十〜百ミリ秒程度で終わります。
 
-## 読む
+## 参考ドキュメント
 
 - [API](https://e2e.com/docs/api-testing)（公式ドキュメント）: 全部。
 - [request リファレンス](https://e2e.com/docs/reference/request): メソッド、`json`/`body`/`redirect` オプション、`WebResponse`、エラー一覧。
 - [expect リファレンス](https://e2e.com/docs/reference/expect): `toBeOK`、「Value matchers」「Asymmetric matchers」「Polling a value」。
 - [Browser リファレンス](https://e2e.com/docs/reference/web): `browser.cookies(url)` の節。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `tests/10-api-testing/reset.e2e.ts` を作り、組み込みの `request` フィクスチャを使って次を満たすテストを書いてください。
 
@@ -394,7 +394,7 @@ npx e2e run --config e2e.api.config.ts
 3. `GET /api/todos` の結果を `toMatchSchema(z.array(Todo))` で検査し、`done` が `true` の件数が 1 であることを確認します。
 4. `POST /api/reset` が `204` を返し、その後の `GET /api/todos` が空配列であることを確認します。
 
-詰まったらページ下部の「模範解答を見る」（`reset.e2e.ts`）を確認してください。
+詰まったらページ下部の「解答例を見る」（`reset.e2e.ts`）を確認してください。
 
 ## よくある失敗
 

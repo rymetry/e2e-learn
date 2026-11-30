@@ -23,7 +23,7 @@ solutionFiles:
 
 - このサイトのテストコードに出てくる構文は 5 種類しかありません。それを「読める」ようになります。
 - 言語の全体像は扱いません。ここで出てこない構文は、必要になった章で説明します。
-- TypeScript を少し触ったことがある人は、最後の「自分の言葉で書き直す」だけ解いて次へ進んでも構いません。
+- TypeScript を少し触ったことがある方は、最後の「自分でやってみる」だけ試して次へ進んでも構いません。
 
 ## 前提
 
@@ -38,7 +38,7 @@ solutionFiles:
 mkdir -p basics
 ```
 
-## 一緒に書く
+## 一緒にやってみる
 
 環境セットアップで動かしたテストや[第 01 章](/chapters/01-setup-and-first-run/)のテストは、こんな形をしています。今は読めなくて構いません。この章で 5 つの構文を押さえると、1 行ずつ意味が分かるようになります。
 
@@ -186,11 +186,11 @@ function add(a: number, b: number): number { return a + b; }
 
 e2e のテストでは、型はほとんど自動で付きます。`{ app, browser }` と書けば、`app` に何ができるかエディタが教えてくれます。自分で型を書くのは、[第 04 章](/chapters/04-test-structure/)で自作フィクスチャを作るときと、[第 10 章](/chapters/10-api-testing/)で API の形を宣言するときくらいです。
 
-## 読む
+## 参考ドキュメント
 
 この章に対応する e2e のドキュメントはありません。TypeScript そのものを体系的に知りたくなったら、公式ハンドブックの [TypeScript for JavaScript Programmers](https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html) が短くてよい入口です。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `basics/06-exercise.mjs` を作り、次を満たすコードを書いてください。
 
@@ -198,7 +198,7 @@ e2e のテストでは、型はほとんど自動で付きます。`{ app, brows
 2. `wait(300)` のような待つ関数を作り、`async` 関数の中で 2 回 `await` します。
 3. 最後に `` `${name} is on the ${plan} plan` `` を表示します。
 
-`node basics/06-exercise.mjs` を実行して `alice is on the Free plan` が出れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
+`node basics/06-exercise.mjs` を実行して `alice is on the Free plan` が出れば合格です。詰まったらページ下部の「解答例を見る」を開いて確認してください。
 
 ## よくある失敗
 

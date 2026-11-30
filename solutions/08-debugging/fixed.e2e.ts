@@ -1,4 +1,4 @@
-// 第 08 章「一緒に書く」の修正版テスト（fixed.e2e.ts）。
+// 第 08 章「一緒にやってみる」の修正版テスト（fixed.e2e.ts）。
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 

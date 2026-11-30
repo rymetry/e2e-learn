@@ -1,4 +1,4 @@
-// 第 11 章「自分の言葉で書き直す」の解答例（ページオブジェクト）。自分で書いてから見ること。
+// 第 11 章「自分でやってみる」の解答例（ページオブジェクト）。自分で書いてから見ること。
 import type { Locator, Screen, Secret } from 'e2e';
 
 export class LoginPage {

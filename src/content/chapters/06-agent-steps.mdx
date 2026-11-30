@@ -57,7 +57,7 @@ npx e2e login openai
 npm install -D ai @ai-sdk/openai
 ```
 
-## 一緒に書く
+## 一緒にやってみる
 
 ### 1. モデルの設定を確認する
 
@@ -265,7 +265,7 @@ npx e2e run tests/06-agent-steps
 
 初回は 17 回のモデル呼び出し、約 63,000 トークンです。`Cache 4 missed` は「4 つの `act` に使える記録が無く、モデルが最初から実行した」という意味で、「今回記録した」という意味ではありません。記録が保存されるかどうかは、`act` の後に続く確認が通ったかなどで決まります。保存されなかった `act` があれば、同じ行に `not saved` の件数が出ます。もう一度実行してみてください。[第 07 章](/chapters/07-replay-cache/)の話が先に見えます。
 
-## 読む
+## 参考ドキュメント
 
 - [Agent steps ガイド](https://e2e.com/docs/agent-steps): モデルが何を見て、何ができて、どう終わるか。
 - [agent リファレンス](https://e2e.com/docs/reference/agent): 「agent.act」「agent.assert」「agent.waitFor」「agent.extract」「Budgets」。
@@ -273,7 +273,7 @@ npx e2e run tests/06-agent-steps
 - [Subscriptions](https://e2e.com/docs/subscriptions) と [Models](https://e2e.com/docs/models): 各種サブスクリプション（`openai`、`github-copilot`、`opencode-console`、`spacexsi`）や API プロバイダの設定。
 - オフライン参照・CLI 補足: `node_modules/e2e/docs/reference/agent.mdx` や `npx e2e guide agent` も参照できます。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `tests/06-agent-steps/billing-agent.e2e.ts` を作り、次を満たすテストを書いてください。
 
@@ -287,7 +287,7 @@ npx e2e run tests/06-agent-steps
 
 手順 5 を `agent.assert('there is no longer a button to upgrade')` と書くとどうなるかも試してみてください。無いことも `agent.assert` で聞けますし、通ることもあります（手元の実行では通りました）。ただ、画面に見えている範囲だけでは判断の材料が足りず、`ASSERTION_INCONCLUSIVE` になる場合があります。そのため結果が実行ごとに揺れやすく（flaky）、無いことを確かめるなら `expect(...).toBeHidden()` のほうが確実です。あることの読み取りは `assert`、無いことの確認は `expect` と使い分けてください。
 
-詰まったらページ下部の「模範解答を見る」を開いて確認してください。
+詰まったらページ下部の「解答例を見る」を開いて確認してください。
 
 ## よくある失敗
 

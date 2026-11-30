@@ -27,7 +27,7 @@ solutionFiles:
 - [第 05 章](/chapters/05-app-and-browser/)までを終えていること。
 - モデルは不要です（第 06〜08 章を飛ばしてもこの章は進められます）。
 
-## 一緒に書く
+## 一緒にやってみる
 
 ### 1. アカウントを config に宣言する
 
@@ -141,7 +141,7 @@ npx e2e run tests/09-authentication
 
 そこでこの教材では、**ほかのテストと同じ状態を取り合うテストは、保存セッションを共有しない**ことにしています。これは e2e の決まりではなく、上の公式の仕様と練習用アプリの作りから導いた指針です。上の `billing.e2e.ts` と[第 10 章](/chapters/10-api-testing/)の `signed-in-api.e2e.ts` は、どちらも `session: 'alice'` のまま状態を変えています。再試行の無い実行でそれでも通るのは、変える状態（プランと todo）が重ならず、同じファイルの中では順に走るからです（再試行のときの注意は、方法 2 の後に書いています）。状態を読むだけのテストも、これまでどおり `session: 'alice'` で構いません。`sid` を分ける方法は 2 つあります。
 
-**方法 1: テストの中で自分でサインインする。** テストは新しいブラウザコンテキストで始まるので、`sid` も新しくなります。章末の演習の模範解答もこの形です。
+**方法 1: テストの中で自分でサインインする。** テストは新しいブラウザコンテキストで始まるので、`sid` も新しくなります。章末の演習の解答例もこの形です。
 
 ```ts
 import { test } from '@e2e-dev/web';
@@ -162,7 +162,7 @@ test('upgrades to Pro on its own sid', async ({ app, screen }) => {
 });
 ```
 
-**方法 2: 別の名前のセッションを保存する setup を足す。** setup ごとにサインインし直すので、`sid` が分かれます。セッション名は `/^[A-Za-z0-9_.-]{1,128}$/` に合えば自由に付けられます（[test リファレンス](https://e2e.com/docs/reference/test)の `sessions`）。1 つの名前を宣言できる setup は 1 つだけなので、`alice` の setup とは別に作ります。[第 14 章](/chapters/14-coding-agents-mcp-bug-bash/)の模範解答はこの形を使います。
+**方法 2: 別の名前のセッションを保存する setup を足す。** setup ごとにサインインし直すので、`sid` が分かれます。セッション名は `/^[A-Za-z0-9_.-]{1,128}$/` に合えば自由に付けられます（[test リファレンス](https://e2e.com/docs/reference/test)の `sessions`）。1 つの名前を宣言できる setup は 1 つだけなので、`alice` の setup とは別に作ります。[第 14 章](/chapters/14-coding-agents-mcp-bug-bash/)の解答例はこの形を使います。
 
 ```ts title="tests/09-authentication/billing.setup.e2e.ts"
 import { test } from '@e2e-dev/web';
@@ -191,7 +191,7 @@ test.setup('sign in as alice for billing', { sessions: ['alice-billing'] }, asyn
 
 セッションは 1 回の実行の間だけ有効で、メモリ上の鍵で暗号化されてディスクに置かれ、終了時に消されます。別の実行に持ち越されることはありません。
 
-### 4. 値はどこに出ないか
+### 4. 値はどこで伏せられるか
 
 `trace.md` の setup テストの Steps を見てください。
 
@@ -253,7 +253,7 @@ E2E_USER_ALICE_PASSWORD=wrongpass npx e2e run tests/09-authentication
 
 これを実行すると setup テストが「サインインできたことの確認」で失敗し、`session: 'alice'` のテストは `setup-failed` としてスキップされます。`session.save()` の前に確認を置く理由がここで分かります。
 
-## 読む
+## 参考ドキュメント
 
 - [Authentication](https://e2e.com/docs/authentication)（公式ドキュメント）: 全部。
 - [test リファレンス](https://e2e.com/docs/reference/test): `test.setup`、`session`、`sessions` の節。
@@ -261,7 +261,7 @@ E2E_USER_ALICE_PASSWORD=wrongpass npx e2e run tests/09-authentication
 - [Security リファレンス](https://e2e.com/docs/reference/security): 「Secret fills」「Screenshots after a secret fill」「Sessions」。
 - オフライン補足: `npx e2e guide writing-tests` の「Sign-in sessions」。
 
-## 自分の言葉で書き直す
+## 自分でやってみる
 
 `tests/09-authentication/todos-signed-in.e2e.ts` を作り、次を満たすテストを書いてください。
 
@@ -271,7 +271,7 @@ E2E_USER_ALICE_PASSWORD=wrongpass npx e2e run tests/09-authentication
 4. "Sign out" ボタンを押し、ヘッダーが "Sign in" リンクに戻ることを確認します。
 5. `/settings/billing` を開くと `/login` に飛ぶことを確認します。
 
-詰まったらページ下部の「模範解答を見る」（`todos-signed-in.e2e.ts`）を確認してください。
+詰まったらページ下部の「解答例を見る」（`todos-signed-in.e2e.ts`）を確認してください。
 
 ## よくある失敗
 

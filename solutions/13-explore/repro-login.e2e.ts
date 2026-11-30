@@ -1,4 +1,4 @@
-// 第 13 章「自分の言葉で書き直す」の解答例。サインインフォームの探索で出やすい finding の再現テスト。
+// 第 13 章「自分でやってみる」の解答例。サインインフォームの探索で出やすい finding の再現テスト。
 // finding はモデル次第で変わるので、自分の finding で書くこと。
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
