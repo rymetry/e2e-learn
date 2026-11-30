@@ -35,8 +35,7 @@ solutionFiles:
 
 練習用アプリの `/slow` は、2 秒後に "Loaded" という見出しが出るページです。
 
-```ts
-// tests/03-expect/expect.e2e.ts
+```ts title="tests/03-expect/expect.e2e.ts"
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -97,7 +96,7 @@ test('text matchers: exact, contained, pattern', async ({ app, screen }) => {
 
 | マッチャー | 通る条件 |
 | --- | --- |
-| `toHaveText('1 remaining')` | 文字が完全に一致（前後の空白と連続する空白は無視） |
+| `toHaveText('1 remaining')` | 文字が完全に一致（前後の空白は無視し、連続する空白は 1 つにまとめて比べる） |
 | `toContainText('remaining')` | その文字を含む |
 | `toHaveText(/^\d+ remaining$/)` | 正規表現に一致 |
 | `.not.toHaveText(...)` | 一致**しない**状態が 1 秒続く |
@@ -134,7 +133,7 @@ test('value, count and state matchers', async ({ app, screen }) => {
 | `toHaveCount` | 一致した個数。**複数に一致してもよいマッチャーの代表** |
 | `toBeChecked` / `toBeSelected` / `toBeExpanded` / `toBeFocused` / `toBeEnabled` / `toBeDisabled` / `toBeEditable` | 状態 |
 | `toBeVisible` / `toBeHidden` / `toBeAttached` | 見えている / 消えた / 存在する（見えなくてもよい） |
-| `toBeInViewport({ ratio? })` | 要素がビューポート内にあるか（スクロールはしない）。`ratio`（`0`〜`1`）で見えている面積比を指定できる（例: `{ ratio: 0.5 }`） |
+| `toBeInViewport({ ratio? })` | 要素がビューポート内にあるか（スクロールはしない）。`ratio`（`0`〜`1`）でビューポート内に入っている面積の割合を指定できる（例: `{ ratio: 0.5 }`）。他の要素に隠れているかは見ない |
 
 第 02 章の「操作はちょうど 1 つに一致」は、`expect` にも当てはまります。`toHaveCount` と、リスト形式の `toHaveText([...])`・`toContainText([...])` だけが複数一致を許す例外です。
 

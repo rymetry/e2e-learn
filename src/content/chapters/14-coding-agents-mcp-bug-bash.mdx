@@ -60,7 +60,7 @@ End-to-end tests use e2e; read .agents/skills/e2e/SKILL.md before writing or run
 
 ### 2. MCP サーバーでアプリを「見せる」
 
-`.mcp.json` が Claude Code に `e2e mcp` を登録しています（Cursor なら `.cursor/mcp.json`、Codex なら `.codex/config.toml`、OpenCode なら `opencode.json`）。
+`.mcp.json` が Claude Code に `e2e mcp` を登録しています（`e2e init` は Cursor 用の `.cursor/mcp.json`、Codex 用の `.codex/config.toml` も書けます。OpenCode は `opencode.json` の `mcp` に自分で登録します）。
 
 ```json
 { "mcpServers": { "e2e": { "command": "npx", "args": ["e2e", "mcp"] } } }
@@ -132,7 +132,7 @@ call {tool: "test_lines"}
 | オプション | 例 | 用途 |
 | --- | --- | --- |
 | `path` | `open_session { path: "/settings/billing" }` | ルートではなく指定パスを直接開いて開始する（`test` とは併用不可） |
-| `test` | `open_session { test: "tests/09-authentication/billing.e2e.ts:13" }` | 1 テストを実行し、失敗した画面（または終了時点）でセッションを引き継ぐ |
+| `test` | `open_session { test: "tests/09-authentication/billing.e2e.ts:24" }` | 1 テストを実行し、失敗した画面（または終了時点）でセッションを引き継ぐ。`session` 付き・serial グループ・複数 agent のテストは `SESSION_TEST_UNSUPPORTED` になる |
 | `attach` | `open_session { attach: "k3f9" }` | 第 08 章の `screen.pause()` や `e2e run --step` で停止中のテストにアタッチする（`attach` だけを渡す。`close_session` でテストを停止したままデタッチ） |
 | `engine` + `app` | `open_session { engine: "@e2e-dev/web", app: { url: "http://localhost:3000" } }` | config がまだ無いディレクトリで画面だけ確認する |
 
@@ -151,7 +151,7 @@ return names.length;
 
 **`run_code` の重要ルール**
 
-- **スコープ内のオブジェクト**: テスト本体と同じ `screen`、`app`、`expect`、`credentials`、`secrets`、`services`、`console`、およびエンジンのフィクスチャ（`browser` または `device`。ただし `attach` セッションではエンジンフィクスチャなし）が使えます。
+- **スコープ内のオブジェクト**: テスト本体と同じ `screen`、`app`、`expect`、`credentials`、`secrets`、`console`、およびエンジンのフィクスチャ（`browser` または `device`。ただし `attach` セッションではエンジンフィクスチャなし）が使えます。
 - **変数・ループ・`try/catch`・`return`・`console.log`**: 通常の async 関数本体として動き、`return` した JSON 値と `console.log` の出力がエージェントへ返ります。
 - **`await` が必須**: `await` を付けない行は並列に走り出して順序が崩れます。非同期の操作や `expect` には必ず `await` を付けます。
 - **`test_lines` への自動追加**: 成功した行（単なる読み取りを除く）はそのまま `test_lines` のドラフトに加わります。
@@ -165,7 +165,7 @@ Claude Code で `my-e2e-hands-on/` を開き、こう頼みます。
 Write an e2e test for upgrading to the Pro plan on the billing page, signed in as alice. Write it while you walk the flow in the app with the e2e MCP server. Put it in tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts.
 ```
 
-エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足します。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` で通るまで直します。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`open_session { test: "<ファイル>:<行>" }` や `--step` + `open_session { attach }` で画面を確認して直します。
+エージェントは skill を読み、テストファイルを作ってから `open_session` で画面を歩き、操作ごとの `Test line:` や `run_code` で確かめた `expect` を書き足します。書けたら `npx e2e run tests/14-coding-agents-mcp-bug-bash/billing-by-agent.e2e.ts:<行> --action-timeout 5000` で通るまで直します。失敗すれば、第 08 章と同じく失敗ブロックと `trace.md` を読むか、`npx e2e run <ファイル>:<行> --step` で止めて `open_session { attach }` で画面を確認して直します。`session: 'alice'` のテストは `open_session { test }` では開けません（`SESSION_TEST_UNSUPPORTED`）。
 
 できたテストを、**あなたが**レビューします。これが Part 1 で身に付けた力の使いどころです。
 
@@ -200,7 +200,7 @@ Bug bash the todo list, sign-in and billing pages of this app.
 3. charter ごとに `e2e explore` を、4 つ並列、`--agent`（ペルソナ）と `--output`（結果の置き場）を分けて走らせる。
 4. finding をマージし、原因が分かっているもの（探索の限界、ローカル環境、意図した設計、seed データ）を除く。
 5. 残った finding ごとに、**期待する振る舞いを assert する再現テスト**を書く（`tags: ['bugbash']`）。
-6. 再現テストを走らせ、`ASSERTION_FAILED` になったものだけを不具合として報告する。
+6. 再現テストを走らせ、報告された不具合で失敗したもの（最後の確認の `ASSERTION_FAILED`、または不具合そのもので失敗した `act`）だけを不具合として報告する。
 7. 報告は「確認した不具合」「ローカルで確かめられない本番のリスク」「却下した finding と理由」「warning」の順。
 
 第 13 章で手でやったことを、エージェントが並列に、証明付きでやる、と理解してください。
@@ -230,7 +230,16 @@ claude plugin install e2e@e2e
 # Codex
 codex plugin marketplace add e2e-inc/e2e
 codex plugin add e2e@e2e
+
+# Cursor（ローカルのプラグインフォルダに置く）
+repo=$(mktemp -d)
+git clone --depth 1 https://github.com/e2e-inc/e2e "$repo"
+mkdir -p ~/.cursor/plugins/local
+rm -rf ~/.cursor/plugins/local/e2e
+cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
 ```
+
+入れたら新しいセッションを始めます。Cursor では **Developer: Reload Window** を実行します。
 
 `e2e`、`create-verification-skill`、`migrate-to-e2e` の 3 つの skill が入ります。`create-verification-skill` は「このアプリの変更を確認する手順」を skill として書き出すもの、`migrate-to-e2e` は Playwright など既存スイートからの段階的移行です。詳しくは [Coding agents](https://e2e.com/docs/coding-agents) を読んでください。
 
@@ -269,4 +278,4 @@ codex plugin add e2e@e2e
 - bug bash は並列の探索 + 再現テストでの証明。確認した不具合だけを報告する。
 - エージェントが書いたテストは、第 02〜11 章の基準でレビューする。それができる人が、このフレームワークのエキスパートです。
 
-これで Part 1 は終わりです。残りの機能と最新エコシステム（プロジェクトツール、decision model、環境変数、telemetry、runner API、`@e2e-dev/core`、`@e2e-dev/desktop`、`services` など）は[付録 A](/chapters/a1-appendix-tools-and-settings/)で補います。モバイルアプリのテスト（Part 2、第 15〜17 章）は準備中です。
+これで Part 1 は終わりです。残りの機能と最新エコシステム（プロジェクトツール、decision model、環境変数、telemetry、runner API、`@e2e-dev/core`、`@e2e-dev/desktop` など）は[付録 A](/chapters/a1-appendix-tools-and-settings/)で補います。モバイルアプリのテスト（Part 2、第 15〜17 章）は準備中です。

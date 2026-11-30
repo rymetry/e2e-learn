@@ -162,7 +162,7 @@ observed: text "0 remaining" (match count 1)
 
 Add を押したときの API が 500 を返していました。テストは正しく、アプリ側の問題です。**`observed` が最後まで同じ値で、App log にエラーがあるなら、テストではなくアプリを疑う**、が判断の順序です。
 
-**直し方**: ここでは `route` でわざと 500 にしているので、直すべきはテストではなくアプリです。`fixed.e2e.ts` の 4 番は「API が 4xx/5xx でないこと」を `waitForResponse` で明示的に確かめる書き方にしてあります。本物のアプリが落ちたときに、画面の文字ではなく API の状態で失敗するようになります。
+**直し方**: ここでは `route` でわざと 500 にしているので、直すべきはテストではなくアプリです。`fixed.e2e.ts` の 4 番は、Add の tap と組で `browser.waitForResponse({ method: 'POST', url: '**/api/todos' })` を待ち、POST の応答が 4xx/5xx でないことを明示的に確かめる書き方にしてあります。URL だけを渡すとメソッドを問わず一致するので、同じ URL への GET（`app.open` 時の一覧の読み込み）と区別できません。本物のアプリが落ちたときに、画面の文字ではなく API の状態で失敗するようになります。
 
 ### 5. モデルがゴールに到達できない
 
@@ -196,7 +196,7 @@ SEED_DATA_MISSING: agent.act failed: The Todos page loaded and shows an empty li
 
 **直し方**: ゴールの前提を先に作ります。todo を追加してからマークするか、[第 11 章](/chapters/11-page-objects-and-visual/)の `seedTodos` のように API で用意します。
 
-モデルが**間違った操作**をしたときの直し方は、第 06 章の「ゴールの書き方」の順です。1. ゴールを画面の言葉に直す、2. `context` / `agentContext` で語彙を足す、3. `system` で振る舞いを変える。`--ai-trace` を付けると `.e2e/ai-trace.json` にモデルへの入力と出力が全部残ります（大きいので `npx unbox-ai runs .e2e/ai-trace.json` で読みます）。
+モデルが**間違った操作**をしたときの直し方は、第 06 章の「ゴールの書き方」の順です。1. ゴールを画面の言葉に直す、2. `context` / `agentContext` で語彙を足す、3. `system` で振る舞いを変える。`--ai-trace` を付けると `.e2e/ai-trace.json` にモデル呼び出しごとの入力と出力が残ります（入力は伏せ字処理済みで、画像はバイト数に置き換わります。リプレイしたステップはモデルを呼ばないので残りません）。大きいので `npx unbox-ai runs .e2e/ai-trace.json` で読みます。
 
 ### 6. ステップ実行と一時停止（`--step` / `screen.pause()` / MCP アタッチ）
 
@@ -214,7 +214,7 @@ npx e2e run tests/08-debugging/fixed.e2e.ts --grep "^1\." --step --headed
  ❯ |web| tests/08-debugging/fixed.e2e.ts 0/1
    └── 1. fixed: use the name on screen (k3f9)
        ✓ app.open "/todos" 412ms
-       ⏸ step 2  locator.fill "getByLabel("New todo")"  tests/08-debugging/fixed.e2e.ts:6
+       ⏸ step 2  locator.fill "getByLabel("New todo")"  tests/08-debugging/fixed.e2e.ts:7
 
 Paused (k3f9) at step 2
   press enter to run this step, press h to show help, press q to quit
@@ -290,7 +290,7 @@ e2e のエラーはすべてクラス（終了コードを決める）とコー�
 | `CANCELLED` | MCP の `open_session` 中断や `@e2e-dev/core` の `AbortSignal` によるキャンセル | infrastructure (3) |
 | `NODE_UNSUPPORTED` | 対応外の Node.js / Bun バージョン、または Bun で `e2e/runner` API を呼んだ | infrastructure (3) |
 
-全コードの詳細な引き方・対策は、このサイトの [エラーコード逆引き](/errors/)（`/errors/`）と公式の [Errors リファレンス](https://e2e.com/docs/reference/errors) にまとまっています。
+代表的なコードの原因と対処はこのサイトの [エラーコード逆引き](/errors/)（`/errors/`）に、全コードの一覧は公式の [Errors リファレンス](https://e2e.com/docs/reference/errors) にまとまっています。
 
 ### 直すときの道具
 

@@ -72,7 +72,7 @@ npx e2e run tests/04-test-structure/structure.e2e.ts
 - `describe('todos page', ...)` でまとめると、テスト名が `todos page > starts empty` のように階層になります。
 - `beforeEach` は各テストの**前に毎回**動きます。2 つのテストから `app.open('/todos')` が消えました。
 - `afterEach` は各テストの**後に毎回**、失敗しても動きます。`app.screenshot('after')` の画像は `.e2e/results/<テスト>/attempt-1/screenshots/001-after.png` に残り、`trace.md` からリンクされます。
-- `beforeAll` / `afterAll` はスイートの開始・終了ごとに 1 回動き、**worker スコープのフィクスチャ**（組み込みの `platform` や `services`、および後述の自作 worker フィクスチャ）を受け取れます。Web ターゲットでは `app`・`screen`・`browser` はテストごとに作り直される test スコープなので、`beforeAll` で受け取ろうとすると `COLLECTION_ERROR` になります。UI の準備は `beforeEach` に置きます（モバイルターゲットでは `device` / `app` / `screen` も worker スコープです）。
+- `beforeAll` / `afterAll` はスイートの開始・終了ごとに 1 回動き、**worker スコープのフィクスチャ**（組み込みの `platform` と、後述の自作 worker フィクスチャ）を受け取れます。Web ターゲットでは `app`・`screen`・`browser` はテストごとに作り直される test スコープなので、`beforeAll` で受け取ろうとすると `COLLECTION_ERROR` になります。UI の準備は `beforeEach` に置きます（モバイルターゲットでは `device` / `app` / `screen` も worker スコープです）。
 - `console.log` の出力は `stdout | |web| ファイル > テスト名` という見出しの下に出ます。
 
 `import` の行を見てください。`describe` や `beforeEach` も `@e2e-dev/web` から借りています。`e2e` からも借りられますが、`browser` フィクスチャを型付きで使うには `@e2e-dev/web` の方が要ります。
@@ -116,7 +116,7 @@ npx e2e run tests/04-test-structure/structure.e2e.ts
 | オプション / API | 意味 | 既定・補足 |
 | --- | --- | --- |
 | `tags: ['smoke']` | 絞り込み用のラベル。`describe` に付けると中の全テストに付く | なし |
-| `timeout: 30_000` | `beforeEach` と本体を合わせた制限時間（ミリ秒） | 120 秒 |
+| `timeout: 30_000` | フィクスチャのセットアップ、`beforeEach`、本体を合わせた制限時間（ミリ秒） | 120 秒 |
 | `retries: 2` | 失敗したときの再試行回数 | 0（CI では 1） |
 | `platforms: ['web']` | このテストを実行するプラットフォーム。他ターゲットではスキップ | 全ターゲット（旧 `requires` オプションは廃止され `COLLECTION_ERROR`） |
 | `skip: '理由'` / `test.skip(...)` | 登録時点または実行時にスキップ | 実行時形式は前提確認を最初のステップ前に置く |
@@ -140,7 +140,7 @@ npx e2e run tests/04-test-structure --tag smoke
 
 ### 3. 順番に続ける `serial` と、ファイル内並列の `parallel`
 
-既定では、**同じファイル内のテストは 1 つのワーカー上で宣言順に**動き、複数ファイルがあるときに別ワーカーへ並列配分されます。各テストは新しいブラウザコンテキストで始まるため互いに独立しています。
+既定では、**同じファイル内のテストは 1 つのワーカー上で宣言順に**動き、複数ファイルがあるときに別ワーカーへ並列配分されます（CI の既定は `workers: 1` なので、ファイル同士も順に動きます）。各テストは新しいブラウザコンテキストで始まるため互いに独立しています。
 
 「前のテストの続きから」画面状態を引き継ぎたいときだけ `serial: true` を使います。
 
@@ -298,7 +298,7 @@ npx e2e run tests/04-test-structure
 
 ```text
  ✓ |web| tests/04-test-structure/fixtures.e2e.ts (3 tests)
- ✓ |web| tests/04-test-structure/structure.e2e.ts (10 tests | 3 skipped)
+ ✓ |web| tests/04-test-structure/structure.e2e.ts (12 tests | 3 skipped)
 ```
 
 ## 読む

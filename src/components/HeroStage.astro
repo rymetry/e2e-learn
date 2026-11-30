@@ -54,15 +54,15 @@ test('adds a todo item', async ({ app, screen }) => {
     screen.getByRole('checkbox', { name: 'Buy milk' }),
   ).toBeVisible();
 });`,
-    terminalTitle: '実行結果',
+    terminalTitle: '実行結果（出力例）',
     terminalLines: [
       [
         { text: '$ ', kind: 'muted' },
         { text: 'npx e2e run tests/02-locators/todo.e2e.ts', kind: 'primary' },
       ],
       [
-        { text: 'RUN', kind: 'accent' },
-        { text: '  e2e · targets: web', kind: 'muted' },
+        { text: ' RUN ', kind: 'accent' },
+        { text: ' e2e v0.25.0', kind: 'muted' },
       ],
       [
         { text: ' ✓ ', kind: 'pass' },
@@ -71,11 +71,14 @@ test('adds a todo item', async ({ app, screen }) => {
         { text: '(1 test) 920ms', kind: 'muted' },
       ],
       [
-        { text: 'Tests', kind: 'muted' },
-        { text: '  ', kind: 'muted' },
+        { text: ' Test Files  ', kind: 'muted' },
         { text: '1 passed', kind: 'pass' },
-        { text: ' (1) · ', kind: 'muted' },
-        { text: 'model: none · 0 tokens', kind: 'strong' },
+        { text: ' (1)', kind: 'muted' },
+      ],
+      [
+        { text: '      Tests  ', kind: 'muted' },
+        { text: '1 passed', kind: 'pass' },
+        { text: ' (1)', kind: 'muted' },
       ],
     ],
     traceTitle: 'trace.md (抜粋)',
@@ -119,12 +122,8 @@ test('adds a todo item', async ({ app, screen }) => {
         { text: 'npx e2e run tests/07-replay-cache/todo-agent.e2e.ts', kind: 'primary' },
       ],
       [
-        { text: 'RUN', kind: 'accent' },
-        { text: '  e2e · targets: web · cache: record', kind: 'muted' },
-      ],
-      [
-        { text: '[agent]', kind: 'agent' },
-        { text: ' act: fill \'New todo\' -> tap button \'Add\'', kind: 'primary' },
+        { text: ' RUN ', kind: 'accent' },
+        { text: ' e2e v0.25.0', kind: 'muted' },
       ],
       [
         { text: ' ✓ ', kind: 'pass' },
@@ -133,11 +132,22 @@ test('adds a todo item', async ({ app, screen }) => {
         { text: '(1 test) 3.4s', kind: 'muted' },
       ],
       [
-        { text: 'Tests', kind: 'muted' },
-        { text: '  ', kind: 'muted' },
+        { text: ' Test Files  ', kind: 'muted' },
         { text: '1 passed', kind: 'pass' },
-        { text: ' (1) · ', kind: 'muted' },
-        { text: 'cache: saved (.e2e/cache/)', kind: 'strong' },
+        { text: ' (1)', kind: 'muted' },
+      ],
+      [
+        { text: '      Tests  ', kind: 'muted' },
+        { text: '1 passed', kind: 'pass' },
+        { text: ' (1)', kind: 'muted' },
+      ],
+      [
+        { text: '         AI  ', kind: 'muted' },
+        { text: '8.2k tokens · 3 model calls', kind: 'agent' },
+      ],
+      [
+        { text: '      Cache  ', kind: 'muted' },
+        { text: '1 missed', kind: 'strong' },
       ],
     ],
     traceTitle: 'trace.md（初回記録時の出力例）',
@@ -174,12 +184,8 @@ test('adds a todo item', async ({ app, screen }) => {
         },
       ],
       [
-        { text: 'RUN', kind: 'accent' },
-        { text: '  e2e · targets: web · strict-cache', kind: 'muted' },
-      ],
-      [
-        { text: '[cache]', kind: 'accent' },
-        { text: ' hit: 2 recorded actions replayed (0 LLM calls)', kind: 'primary' },
+        { text: ' RUN ', kind: 'accent' },
+        { text: ' e2e v0.25.0', kind: 'muted' },
       ],
       [
         { text: ' ✓ ', kind: 'pass' },
@@ -188,11 +194,18 @@ test('adds a todo item', async ({ app, screen }) => {
         { text: '(1 test) 880ms', kind: 'muted' },
       ],
       [
-        { text: 'Tests', kind: 'muted' },
-        { text: '  ', kind: 'muted' },
+        { text: ' Test Files  ', kind: 'muted' },
         { text: '1 passed', kind: 'pass' },
-        { text: ' (1) · ', kind: 'muted' },
-        { text: 'cache: hit · 0 tokens', kind: 'strong' },
+        { text: ' (1)', kind: 'muted' },
+      ],
+      [
+        { text: '      Tests  ', kind: 'muted' },
+        { text: '1 passed', kind: 'pass' },
+        { text: ' (1)', kind: 'muted' },
+      ],
+      [
+        { text: '      Cache  ', kind: 'muted' },
+        { text: '1 replayed', kind: 'pass' },
       ],
     ],
     traceTitle: 'trace.md（キャッシュヒット時の出力例）',

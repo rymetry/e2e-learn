@@ -48,8 +48,8 @@ npx e2e --version     # 0.25.0
 ```json
 {
   "devDependencies": {
-    "e2e": "0.25.0",
-    "@e2e-dev/web": "0.17.0"
+    "e2e": "^0.25.0",
+    "@e2e-dev/web": "^0.17.0"
   }
 }
 ```
@@ -61,7 +61,7 @@ npx e2e --version     # 0.25.0
 
 - **エンジン**: Web（Playwright）、Mobile（iOS/Android）、またはなし（API テストのみ等）。
 - **モデル**: サブスクリプション、API ゲートウェイ、または AI なしで始めるための **Skip for now**。
-- **フレームワーク自動検出**: Next.js アプリ（`package.json` に `next` があるプロジェクト）では、`app.url` に `http://localhost:<port>`、`app.command` に `dev`（CI では本番ビルドの `start`）を自動で書き込みます。
+- **フレームワーク自動検出**: Next.js アプリ（`package.json` に `next` があるプロジェクト）では、`app.url` に `http://localhost:<port>`、`app.command` に `dev` を自動で書き込みます（`build` と `start` が同じポートで揃っていれば、CI では本番ビルドの `start`）。
 - **コーディングエージェント連携**: `.agents/skills/e2e/` や `.claude/skills/e2e/` へスキルを配置し、`AGENTS.md` / `CLAUDE.md` にスキル参照行を自動追記します。MCP 設定や CI ワークフロー（GitHub Actions / GitLab CI）の生成も選べます。
 
 ### 2. 設定ファイルを読む
@@ -87,8 +87,7 @@ export default defineConfig({
 
 `tests/01-setup-and-first-run/example.e2e.ts` を作ります。中身は `e2e init` が生成する最小の雛形と同じです。
 
-```ts
-// tests/01-setup-and-first-run/example.e2e.ts
+```ts title="tests/01-setup-and-first-run/example.e2e.ts"
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -155,7 +154,7 @@ node -e "const r=require('./.e2e/report.json').run; console.log(r.summary); cons
 [ [ 'app opens', 'passed' ] ]
 ```
 
-`run.summary` が件数、`run.results` がテストごとの結果です。`report.json` は実行のたびに上書きされます。
+`run.summary` が件数、`run.results` がテストごとの結果です。`report.json` はテストまで進んだ実行のたびに上書きされます。
 
 **`.e2e/results/<テスト名-ハッシュ>/trace.md`**: テスト 1 つ分の人間向けの記録です。
 
@@ -179,7 +178,7 @@ Ran on: browser `chromium 159.0.8154.6` · user agent `…`
 
 **観察ポイント**
 
-- `## Steps` にテストの 1 行ごとの結果が、ファイル名と行番号付きで並びます。
+- `## Steps` にテストの 1 行ごとの結果が、ファイル名と行番号付きで並びます（実際のファイルでは、所要時間とファイル名の間の区切りが `-` ではなく長いダッシュです）。
 - `screen: 84 nodes`（数値はページ内容や描画タイミングで変わります）は、開いた画面を e2e が約 84 個の部品として見ている、という意味です。[第 02 章](/chapters/02-locators/)で、この部品（ロール）がロケータの土台になります。
 - 通ったテストの `trace.md` が書かれているのは、config の `trace: 'on'` のおかげです。既定（`retain-on-failure`）では失敗したときだけ書かれます。
 
@@ -215,7 +214,7 @@ APP_UNREACHABLE: nothing answered at http://localhost:3999/ (ERR_CONNECTION_REFU
 
 1. **エラーコードとメッセージ**: `APP_UNREACHABLE: …`。コードは大文字の固定の名前で、メッセージに直し方の候補まで書いてあります（全コードの一覧は[エラーコード逆引き](/errors/)にあります）。
 2. **どの行か**: `❯ ファイル:行:列` と、その行を `^` で指したコード片。
-3. **アプリ側のログ**: `❯ app 1 error logged`。ブラウザのコンソールに出たエラーの数です。
+3. **アプリ側のログ**: `❯ app 1 error logged`。アプリ側で起きたエラー（コンソールエラー、未捕捉の例外、失敗したリクエスト、5xx 応答）の数です。
 4. **記録の場所**: `❯ trace …/trace.md`。開くと、失敗した瞬間の画面（`## Screen at failure`）とスクリーンショットへのリンクがあります。
 
 失敗のたびにこの 4 つを見る癖を付けると、[第 08 章](/chapters/08-debugging/)のデバッグが楽になります。
@@ -236,7 +235,7 @@ npx e2e run tests/01-setup-and-first-run/example.e2e.ts:4
 
 - [Quickstart](https://e2e.com/docs/quickstart): 「Set up manually」の節。`e2e init` が何を置くか。
 - [Core concepts](https://e2e.com/docs/core-concepts): 全体像。ゴール（agent）、アサーション、ロケータの関係。この章では流し読みで構いません。
-- [CLI リファレンス](https://e2e.com/docs/reference/cli): `e2e init` と `e2e run` の引数（「Selection」の節を中心に）。
+- [CLI リファレンス](https://e2e.com/docs/reference/cli): `e2e init` と `e2e run` の引数（「Positional arguments」の節を中心に）。
 - オフライン参照・CLI 補足: 同じドキュメントは `node_modules/e2e/docs/` にも同梱されており、`npx e2e guide running` で同梱スキルの実行ガイドを端末から直接読めます（`npx e2e guide` でトピック一覧）。
 
 ## 自分の言葉で書き直す
@@ -257,7 +256,7 @@ npx e2e run tests/01-setup-and-first-run/example.e2e.ts:4
 | `APP_UNREACHABLE` | `APP_URL` の指す先にアプリがいない | URL を確認する。公開 URL なら `APP_URL` を外す |
 | `NODE_UNSUPPORTED` | Node.js のバージョンが古い | Node.js 24.8 以上（または 22.22.3 以上）へ上げる |
 | `MODEL_UNAVAILABLE` | `agent` フィクスチャを使ったのにモデルが未設定 | この章では `agent` を使わない。[第 06 章](/chapters/06-agent-steps/)で設定する |
-| `:行番号` を付けたのに別のテストが走る | 上の行を編集して行番号がずれた | `test(` の行番号を数え直す |
+| `:行番号` を付けたら `NO_TESTS` になる | 指定した行が `test(` の行でない（上の行を編集してずれた） | `test(` の行番号を数え直す。`NO_TESTS` のメッセージにテストのある行が出る |
 
 ## まとめ
 

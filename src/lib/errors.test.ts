@@ -60,6 +60,9 @@ describe('ERROR_ENTRIES', () => {
       'CANCELLED',
       'TYPESCRIPT_COMPILER_UNAVAILABLE',
       'IMAGE_CODEC_UNAVAILABLE',
+      'SEED_DATA_MISSING',
+      'AUTOMATION_UNSUPPORTED',
+      'NO_LAST_RUN',
     ]) {
       expect(codes).toContain(requiredCode);
     }

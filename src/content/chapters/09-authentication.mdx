@@ -19,7 +19,7 @@ solutionFiles:
 ## この章で分かること
 
 - ログインは **setup テストで 1 回だけ**行い、保存したセッションを他のテストが復元する。
-- `credentials` に宣言したパスワードは**ハンドル**として扱われ、テストコードにもログにも値が出ない。
+- `credentials` に宣言したパスワードは**ハンドル**として扱われ、テストコードから値を取り出せない。trace やレポートでは伏せ字になるが、伏せ字にならない経路もある。
 - パスワード以外の秘密情報（API キーなど）は `secrets`。環境変数での上書きや関数プロバイダの使い分け。
 
 ## 前提
@@ -46,7 +46,7 @@ solutionFiles:
     alice: { username: 'alice', password: process.env.ALICE_PASSWORD ?? '' },
 ```
 
-config の読み込み時にパスワードが検査され、6 文字未満（未設定を含む）だと `INVALID_CONFIG` で止まります。「設定し忘れたまま走る」ことがありません。また、`password`（および `secrets` の各項目）は文字列だけでなく `() => vault.read(...)` のような関数も受け付け、環境変数に平文を置かずに秘密ストアから実行時取得することもできます。
+config の読み込み時にパスワードが検査され、6 文字未満（未設定を含む）だと `INVALID_CONFIG` で止まります。「設定し忘れたまま走る」ことがありません。また、`password`（および `secrets` の各項目）は文字列だけでなく `() => vault.read(...)` のような関数も受け付け、環境変数に平文を置かずに秘密ストアから実行時取得することもできます。ただし、関数で返した値が伏せ字になるのは最初の fill 以降です。アプリが fill の前に値を表示しうるなら、文字列で書きます。
 
 ### 2. setup テストでサインインして保存する
 
@@ -63,7 +63,7 @@ test.setup('sign in as alice', { sessions: ['alice'] }, async ({ app, screen, se
 
   await app.open('/login');
   await screen.getByLabel('Username').fill(alice.username);
-  await screen.getByLabel('Password').fill(alice.password); // Secret: 値はログにも trace にも残らない
+  await screen.getByLabel('Password').fill(alice.password); // Secret: trace やレポートでは伏せ字になる
   await screen.getByRole('button', 'Sign in').tap();
 
   // save の前に、サインインできたことを必ず確かめる
@@ -77,15 +77,14 @@ test.setup('sign in as alice', { sessions: ['alice'] }, async ({ app, screen, se
 **観察ポイント**
 
 - `test.setup` は `test` の特別な形で、`sessions: ['alice']` で「`alice` という名前のセッションを保存する」と宣言し、本体で `session.save('alice')` を必ず 1 回呼びます。宣言と保存が食い違うと `SESSION_CONTRACT` で失敗します。
-- `credentials.user('alice')` が返す `password` は文字列ではなく **`Secret`** です。`.value` のような取り出し口はありません。渡せる先は `fill(...)` と、第 06 章の `agent.act` の `params` だけです。
+- `credentials.user('alice')` が返す `password` は文字列ではなく **`Secret`** です。`.value` のような取り出し口はありません。渡せる先は `fill(...)`、第 06 章のエージェントステップ（`agent.act` や `agent.assert` など）の `params`、それを宣言したエンジンオプション（5 節）の 3 つだけです。
 - `session.save()` は「サインインできたか」を検査しません。保存の前に URL やヘッダーの文字で必ず確認してください。失敗したまま保存すると、依存する全テストが分かりにくい形で失敗します。
 
 ### 3. セッションを使う
 
 `tests/09-authentication/billing.e2e.ts` を作ります。
 
-```ts
-// tests/09-authentication/billing.e2e.ts
+```ts title="tests/09-authentication/billing.e2e.ts"
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -143,7 +142,7 @@ npx e2e run tests/09-authentication
    - fill textbox "Password"
 ```
 
-Username の fill は値が追えますが、Password の fill に値はありません。`Secret` を `fill` した時点から、その値は trace、レポート、モデルへの入力のどこに出ても `<secret:alice.password>` に置き換えられます。
+Username の fill は値が追えますが、Password の fill に値はありません。config に文字列で書いた値は最初から、関数で返した値は最初の fill 以降、モデルへのテキスト入力、trace、レポート、コンソール出力に出ると `<secret:alice.password>` に置き換えられます。
 
 第 06 章で学ぶ `agent.act` に渡す場合も同じです。
 
@@ -155,10 +154,11 @@ await agent.act('sign in with the given credentials', {
 
 モデルが見るのは「`password` という名前の秘密がある」ことだけで、値はランナーがパスワード欄に入れます。モデルが選んだ欄がパスワード欄でなければ拒否されます。
 
-注意点が 2 つあります。
+ただし、置き換えが効かない経路があります。主なものは次のとおりです。詳しくは公式の Security ガイドの「[What can still leak](https://e2e.com/docs/security#what-can-still-leak)」を読んでください。
 
 - スクリーンショットで隠されるのはパスワード欄だけです。秘密を fill した後もスクリーンショットはモデルに渡るので、パスワードの表示切り替えなどで値が別の場所に出たり、普通の入力欄に秘密を入れたりすると、その値はモデルのプロバイダにも届きます。テストには本番で使わない専用の値を使ってください。
 - 置き換えは「同じ文字列」にしか効きません。アプリが値を加工して表示する（末尾 4 桁だけ出す等）と、その部分は残ります。秘密の入力は setup テストに閉じ込め、結果だけを確認する形にしてください。サインアウトのように保存セッションを共有できないテストだけは、パスワード欄への `fill` をそのテストの中で行います（演習を参照）。
+- 動画は何も隠さず、テキスト以外のダウンロードは届いたまま残ります。アプリの標準出力・標準エラーをそのまま書く `command.log` と、サインインでアプリが cookie に入れた値も置き換えの対象外です。秘密を入力したテストの成果物は、共有する前に確認してください。
 
 ### 5. パスワード以外の秘密: `secrets`
 
@@ -177,7 +177,7 @@ import { secrets } from 'e2e';
 await screen.getByLabel('API token').fill(secrets.get('api-token'));
 ```
 
-`secrets.get()` は `credentials` のパスワードと同じハンドルを返します。`credentials` と `secrets` は別の名前空間なので、`secrets.get('alice')` でパスワードは取れません。また、`web({ basicAuth: { username: 'staging', password: secrets.get('staging-password') } })` のように、対応するエンジンオプションにも `secrets.get()` を渡せます。
+`secrets.get()` は `credentials` のパスワードと同じ種類のハンドル（`Secret`）を返します。`credentials` と `secrets` は別の名前空間なので、`secrets.get('alice')` でパスワードは取れません。また、`web({ basicAuth: { username: 'staging', password: secrets.get('staging-password') } })` のように、対応するエンジンオプションにも `secrets.get()` を渡せます。
 
 ### 6. 実行ごとに上書きする
 
@@ -229,7 +229,7 @@ E2E_USER_ALICE_PASSWORD=wrongpass npx e2e run tests/09-authentication
 
 - サインインは `test.setup` で 1 回。`session.save` の前に成功を確認する。
 - 使う側は `{ session: '名前' }`。ブラウザの cookie / localStorage / IndexedDB が復元されるので、最初に `app.open` する。
-- `credentials.user(name).password` と `secrets.get(name)` はハンドル。`fill` や `agent.act` の `params`（および対応するエンジンオプション）にだけ渡せる。
+- `credentials.user(name).password` と `secrets.get(name)` はハンドル。渡せるのは `fill`、エージェントステップの `params`、それを宣言したエンジンオプションの 3 つだけ。
 - スクリーンショットで隠れるのはパスワード欄だけ。テスト専用の値を使い、秘密の入力は setup に閉じ込める（保存セッションを共有できないテストは例外）。
 
 次の[第 10 章: API テスト](/chapters/10-api-testing/)では、組み込みの `request` フィクスチャと値のマッチャーで API を直接検査します。この章で作ったセッションを API 側でも使う方法も扱います。

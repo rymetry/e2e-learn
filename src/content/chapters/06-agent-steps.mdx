@@ -96,8 +96,7 @@ export default defineConfig({
 
 `tests/06-agent-steps/agent.e2e.ts` を作ります。モデルを使うテストには `agent` タグを付けます（[第 12 章](/chapters/12-ci-and-reporters/)で CI から除外するためです）。`zod` がまだ入っていなければ `npm install -D zod` を実行してください。
 
-```ts
-// tests/06-agent-steps/agent.e2e.ts
+```ts title="tests/06-agent-steps/agent.e2e.ts"
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { z } from 'zod';
@@ -148,7 +147,7 @@ modelCalls: 4 actions: 2 cache: { mode: 'missed', reason: 'no-entry', ... }
 
 モデルが見ているのは[第 02 章](/chapters/02-locators/)の「ロールと名前のツリー」です。HTML も cookie も見ていません。だからモデルも `textbox "New todo"`、`button "Add"` という言葉で操作しています。
 
-**なぜ `act` の後に `expect` を書くのか**。`act` が「できた」と言っても、それはモデルの判断です。`expect` は画面の事実です。この `expect` が通ったときに初めて、`act` の操作が**記録**されます（[第 07 章](/chapters/07-replay-cache/)）。`expect` の無い `act` は毎回モデルを呼びます。
+**なぜ `act` の後に `expect` を書くのか**。`act` が「できた」と言っても、それはモデルの判断です。`expect` は画面の事実です。`act` の後に続くこのような確認が通ると、attempt の終わりに `act` の操作が**記録**されます（[第 07 章](/chapters/07-replay-cache/)）。後に確認が 1 つも無い `act` は毎回モデルを呼びます。
 
 ### 3. 2 つのゴールは 2 回の `act`
 
@@ -297,13 +296,13 @@ npx e2e run tests/06-agent-steps
 | `ACTION_FAILED` で `act` | モデルがゴールに達せなかった | ゴールの言葉を画面の言葉に直す。`--debug` で何を見て何を試したか確認（[第 08 章](/chapters/08-debugging/)） |
 | `ASSERTION_INCONCLUSIVE` | 画面に判断材料が無い | 先に `expect` で画面を整える。画像が要るなら `vision: true` |
 | `STEP_BUDGET_EXHAUSTED` / `STEP_TIMEOUT` | ゴールが大きすぎる | ゴールを分ける |
-| `act` が毎回遅い | `expect` が無くて記録されない | 直後に `expect` を置く（[第 07 章](/chapters/07-replay-cache/)） |
+| `act` が毎回遅い | 後に確認（`expect` など）が無くて記録されない | `act` の後に `expect` で結果を確かめる（[第 07 章](/chapters/07-replay-cache/)） |
 
 ## まとめ
 
 - `act` はゴールを渡す。画面の言葉で、1 ゴール 1 結果、値は `params`、直後に `expect`。
 - `assert` / `waitFor` / `extract` は画面への質問。待つのは `waitFor` だけ。キャッシュに乗らない。
 - 語彙は `context` / `agentContext`、振る舞いは `system`。
-- 費用はトークンで見える。`act` 1 回で数万トークン。
+- 費用はトークンで見える。`act` 1 回で 2 万トークン前後。
 
 次の[第 07 章: リプレイキャッシュ](/chapters/07-replay-cache/)では、同じテストをもう一度走らせると何が起きるか（記録とリプレイ）と、費用の抑え方を扱います。

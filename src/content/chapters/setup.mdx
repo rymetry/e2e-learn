@@ -21,13 +21,13 @@ prerequisites:
 ```bash title="ターミナル"
 mkdir my-e2e-hands-on
 cd my-e2e-hands-on
-npx e2e@latest init
+npx e2e@0.25.0 init
 ```
 
 ウィザードに答えずに作るには、次のようにフラグで指定します。`--yes` は残りの項目を既定にし、`--gateway none` はモデルを設定しません。`--yes` では依存関係をインストールしないので、あとで `npm install` を実行します。
 
 ```bash title="ターミナル"
-npx e2e@latest init --yes --engine web --gateway none
+npx e2e@0.25.0 init --yes --engine web --gateway none
 npm install
 ```
 
@@ -104,7 +104,7 @@ APP_DIR=../testing-sandbox npx e2e run tests/smoke.e2e.ts
 次のように `1 passed` が表示され、最初のテストが成功すれば初期セットアップは完了です。
 
 ```text title="期待される出力"
- RUN  e2e /path/to/my-e2e-hands-on
+ RUN  e2e v0.25.0 /path/to/my-e2e-hands-on
       run 01a185cd-... · targets: web
 
  ✓ |web| tests/smoke.e2e.ts (1 test) 954ms
@@ -112,13 +112,14 @@ APP_DIR=../testing-sandbox npx e2e run tests/smoke.e2e.ts
 
  Test Files  1 passed (1)
       Tests  1 passed (1)
+   Start at  12:56:44
    Duration  1.45s
      Traces  .e2e/results/ (1 page, trace.md in each test's directory)
 ```
 
 ## 第 06 章以降で使う AI モデル認証（この時点では設定不要）
 
-第 06 章（AI Agent ステップ）に進むタイミングで、サブスクリプションログインまたは `AI_GATEWAY_API_KEY` のどちらかを設定します。第 05 章までの範囲では未設定のままで問題ありません。
+第 06 章（AI Agent ステップ）に進むタイミングで、サブスクリプションログインまたは `AI_GATEWAY_API_KEY` のどちらかを設定します。あわせて `e2e.config.ts` の `agents.default.model` にモデルを書く必要があります（無いと `MODEL_UNAVAILABLE` になります。書き方は第 06 章で扱います）。第 05 章までの範囲では未設定のままで問題ありません。
 
 ```bash title="第 06 章以降での認証設定"
 # 方法 1: サブスクリプション認証（openai / github-copilot / opencode-console / spacexsi）

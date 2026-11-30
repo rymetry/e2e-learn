@@ -142,7 +142,7 @@ npx e2e run tests/13-explore
 npx e2e explore --session alice --max-steps 3 --timeout 180000 'Explore the billing settings and report anything off'
 ```
 
-`--session alice` を付けると、第 09 章の setup テストだけを先に走らせてセッションを復元し、サインイン済みの状態から探索します。setup がパスワードを `fill` しているので、スクリーンショットのパスワード欄はマスクされます（第 09 章）。
+`--session alice` を付けると、第 09 章の setup テストだけを先に走らせてセッションを復元し、サインイン済みの状態から探索します。スクリーンショットのパスワード欄はマスクされます。これは secure field だからで、`fill` したかどうかとは関係ありません。アプリがほかの場所に表示した値は、そのままモデルに届きます。
 
 ### 5. PR の差分だけを狙って探索する（`--changed-since`）
 
@@ -154,9 +154,9 @@ npx e2e explore --changed-since origin/main --max-steps 4
 
 **仕組みと挙動**
 
-- プランナーは `origin/main` とのマージベース以降の**コミットメッセージと差分（diff）**を読み、変更が影響し得る画面だけにステップを使います。GitHub PR や GitLab MR 上では、**PR のタイトルと本文（description）**も自動で読みます。
+- プランナーは `origin/main` とのマージベース以降の**コミットメッセージと差分（diff）**を読み、変更が影響し得る画面だけにステップを使います。GitHub の `pull_request` ジョブや GitLab の MR パイプラインでは、**PR のタイトルと本文（description）**も自動で読みます。
 - **変更が原因になり得る不具合だけ**を `issue`（終了コード 1）として扱い、無関係な既存画面の指摘は `warning`（終了コード 0）に落とすため、PR に関係ないノイズで落ちにくくなります。
-- ゴールを省略して実行したとき、作業ツリーがクリーンで変更がユーザーから見えないもの（ドキュメントのみ・テストのみの PR など）と判断されると、探索自体をスキップして成功終了します（`report.json` の `run.explore.ended` が `'skipped'` になります）。
+- ゴールを省略して実行したとき、作業ツリーがクリーンで変更がユーザーから見えないもの（ドキュメントのみ・テストのみの PR など）と判断されると、探索自体をスキップして成功終了します（`report.json` の `run.explore.ended` が `'skipped'` になります）。スキップするのは差分全体を読めたときだけで、大きな差分やバイナリファイルを含むときはスキップしません。
 
 GitHub Actions で PR レビュー補助として組み込む例です。
 
@@ -173,7 +173,7 @@ jobs:
     # issue が出ると終了コード 1 になるため、マージゲートではなくレビュー補助として動かす
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # ベースブランチとの差分計算に履歴が必要
       # ... npm ci、npx e2e-web install chromium --with-deps など
@@ -184,7 +184,7 @@ jobs:
 ```
 
 - `fetch-depth: 0` が無いと浅いクローンでマージベースが取れず `INVALID_CHANGED_SINCE` で失敗します。
-- `@e2e-dev/github` を設定していれば、finding がそのまま PR コメントに投稿されます。
+- config の `reporters` に `github()` を入れていれば、finding が専用の PR コメントに投稿されます（`@e2e-dev/github` のインストールは第 12 章）。
 - **セキュリティ注意**: `pull_request_target` では絶対に実行しないでください。Secrets を保持した状態で fork 側が書いた diff や PR 本文をモデルに読ませることになります。
 
 ### 6. そのほかのオプション
