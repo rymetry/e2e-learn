@@ -276,9 +276,9 @@ const app = process.env.APP_DIR
 
 | 方法 | コマンド | 何が起きるか |
 | --- | --- | --- |
-| 公開 URL（既定） | `npx e2e run …` | 何も起動しない |
-| 別の場所 | `APP_URL=http://localhost:3000 npx e2e run …` | その URL に向く。アプリは自分で起動しておく |
-| ランナーが起動 | `APP_DIR=../testing-sandbox npx e2e run …` | `cwd` で `npm run dev` を起動し、`url` が答えるまで待ってからテストする。終わったら止める |
+| 公開 URL（既定） | `npx e2e run …` | 何も起動しません |
+| 別の場所 | `APP_URL=http://localhost:3000 npx e2e run …` | その URL に向きます。アプリは自分で起動しておきます |
+| ランナーが起動 | `APP_DIR=../testing-sandbox npx e2e run …` | `cwd` で `npm run dev` を起動し、`url` が答えるまで待ってからテストします。終わったら止めます |
 
 手元で `APP_DIR` を試す場合は、`my-e2e-hands-on/` にいるまま隣のディレクトリへ Testing Sandbox のリポジトリを clone して依存を入れておきます。[環境セットアップ](/chapters/setup/)で `../testing-sandbox` を準備済みなら、次の 2 行は不要です（同じ場所へもう一度 clone すると失敗します）。Testing Sandbox の起動には Node.js 24.8 以上が必要です。
 
@@ -315,10 +315,10 @@ npx e2e run tests/05-app-and-browser
 
 `tests/05-app-and-browser/mock-me.e2e.ts` を作り、次を満たすテストを書いてください。
 
-1. `browser.route` で `/api/me` が `{ username: 'alice' }` を返すようにする。
-2. `/` を開く。
-3. ログインしていないのに、ヘッダーに "Signed in as alice" と "Sign out" ボタンが出ていることを確認する。
-4. "Sign in" リンクが無いことを確認する（ヒント: `toHaveCount(0)`）。
+1. `browser.route` で、`/api/me` が `{ username: 'alice' }` を返すようにします。
+2. `/` を開きます。
+3. ログインしていないのに、ヘッダーに "Signed in as alice" と "Sign out" ボタンが出ていることを確認します。
+4. "Sign in" リンクが無いことも確認してください（ヒント: `toHaveCount(0)`）。
 
 `npx e2e run tests/05-app-and-browser` で全部通れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
@@ -326,16 +326,16 @@ npx e2e run tests/05-app-and-browser
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `browser.title()` や `url()` が古い値 | 読み取りは待たない | `expect(browser).toHaveTitle` / `toHaveURL` で待つ |
-| `route` が効かない | ページを開いた後に登録した | `app.open` の前に `browser.route` |
-| `waitForResponse` が時間切れ | 待ち始める前にレスポンスが来た | `Promise.all` でクリックと同時に始める |
-| `evaluate` で `ReferenceError` | ページ側で動く関数からテストの変数を参照した | 値は第 2 引数で渡す |
-| `APP_UNREACHABLE` が `APP_DIR` で出る | `cwd` が違う、`npm install` していない、60 秒で起動しない | `.e2e/logs/app.log` を見る。必要なら `startupTimeout` を伸ばす |
+| `browser.title()` や `url()` が古い値 | 読み取りは待たない | `expect(browser).toHaveTitle` / `toHaveURL` で待ちます |
+| `route` が効かない | ページを開いた後に登録した | `app.open` の前に `browser.route` を呼びます |
+| `waitForResponse` が時間切れ | 待ち始める前にレスポンスが来た | `Promise.all` でクリックと同時に待ち始めてください |
+| `evaluate` で `ReferenceError` | ページ側で動く関数からテストの変数を参照した | 値は第 2 引数で渡します |
+| `APP_UNREACHABLE` が `APP_DIR` で出る | `cwd` が違う、`npm install` していない、60 秒で起動しない | `.e2e/logs/app.log` を見てください。必要なら `startupTimeout` を伸ばします |
 
 ## まとめ
 
-- `app` は「開く・戻る・作り直す・消す・撮る」。`restart` は状態を残し、`clearState` は消す。
-- `browser` はページから読み（`evaluate`、URL 絞り込み対応の `cookies`）、環境を変え（`setViewport`、`emulateMedia`、`setNetwork`）、通信・ダイアログ・別タブ・iframe を扱う（`route`、`waitForResponse`、`onDialog`、`waitForPopup`、`frameLocator`）。
-- `web()` でブラウザの設定、`app` でテスト対象の場所。`APP_URL` / `APP_DIR` で切り替える。
+- `app` は「開く・戻る・作り直す・消す・撮る」を受け持ちます。`restart` は状態を残し、`clearState` は消します。
+- `browser` はページから読み（`evaluate`、URL 絞り込み対応の `cookies`）、環境を変え（`setViewport`、`emulateMedia`、`setNetwork`）、通信・ダイアログ・別タブ・iframe を扱います（`route`、`waitForResponse`、`onDialog`、`waitForPopup`、`frameLocator`）。
+- `web()` でブラウザを設定し、`app` でテスト対象の場所を決めます。場所は `APP_URL` / `APP_DIR` で切り替えられます。
 
 ここまでがモデルなしで書ける範囲です。次の[第 06 章: agent ステップ](/chapters/06-agent-steps/)から、自然言語でゴールを渡す `agent.act` を使います。使うプロバイダに合わせてモデル設定とサインインを準備しておきましょう。

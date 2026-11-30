@@ -18,9 +18,9 @@ solutionFiles:
 
 ## この章で分かること
 
-- `describe` でテストをまとめ、`beforeEach` / `afterEach` / `beforeAll` / `afterAll` で共通の準備と後片付けをする。
+- `describe` でテストをまとめ、`beforeEach` / `afterEach` / `beforeAll` / `afterAll` で共通の準備と後片付けをする方法。
 - テストのオプションと API: `tags`、`timeout`、`platforms`、`skip`、`fixme`、`todo`、`setTimeout` / `slow`、`serial`、`parallel`（ファイル内並列実行）。
-- `test.extend` で**自分の道具（フィクスチャ）**を作る。オンデマンド実行、`auto: true`、厳格な分割代入、worker スコープの仕組みを理解する。
+- `test.extend` で**自分の道具（フィクスチャ）**を作る方法と、オンデマンド実行、`auto: true`、厳格な分割代入、worker スコープの仕組み。
 
 ## 前提
 
@@ -115,14 +115,14 @@ npx e2e run tests/04-test-structure/structure.e2e.ts
 
 | オプション / API | 意味 | 既定・補足 |
 | --- | --- | --- |
-| `tags: ['smoke']` | 絞り込み用のラベル。`describe` に付けると中の全テストに付く | なし |
+| `tags: ['smoke']` | 絞り込み用のラベル。`describe` に付けると中の全テストに付きます | なし |
 | `timeout: 30_000` | フィクスチャのセットアップ、`beforeEach`、本体を合わせた制限時間（ミリ秒） | 120 秒 |
 | `retries: 2` | 失敗したときの再試行回数 | 0（CI では 1） |
 | `platforms: ['web']` | このテストを実行するプラットフォーム。他ターゲットではスキップ | 全ターゲット（旧 `requires` オプションは廃止され `COLLECTION_ERROR`） |
-| `skip: '理由'` / `test.skip(...)` | 登録時点または実行時にスキップ | 実行時形式は前提確認を最初のステップ前に置く |
+| `skip: '理由'` / `test.skip(...)` | 登録時点または実行時にスキップ | 実行時形式では、前提の確認を最初のステップより前に置きます |
 | `test.fixme(...)` | 既知不具合としてスキップ（`skip.cause: 'fixme'`） | 登録形式・実行時条件形式の両対応 |
-| `test.todo('タイトル')` | 未実装テストのプレースホルダ（`skip.cause: 'todo'`） | 本体は渡せない（渡すと `COLLECTION_ERROR`） |
-| `test.setTimeout(ms)` / `test.slow()` | 実行中のテスト（または `beforeEach` / `beforeAll`）のタイムアウトを変更・3 倍にする | `afterEach` や後片付けからは呼べない |
+| `test.todo('タイトル')` | 未実装テストのプレースホルダ（`skip.cause: 'todo'`） | 本体は渡せません（渡すと `COLLECTION_ERROR`） |
+| `test.setTimeout(ms)` / `test.slow()` | 実行中のテスト（または `beforeEach` / `beforeAll`）のタイムアウトを変更・3 倍にする | `afterEach` や後片付けからは呼べません |
 
 タグで絞って実行してみます。
 
@@ -311,10 +311,10 @@ npx e2e run tests/04-test-structure
 
 `tests/04-test-structure/ambiguous.e2e.ts` を作り、次を満たすテストを書いてください。
 
-1. `describe('ambiguous page', { tags: ['ambiguous'] }, ...)` でまとめ、`beforeEach` で `/ambiguous` を開く。
-2. テスト 1: Drafts 側の Delete を押し、`status` が "Deleted the draft" になる。
-3. テスト 2: Published 側の Delete を押し、`status` が "Deleted the published post" になる。
-4. `afterEach` でスクリーンショットを撮る。
+1. `describe('ambiguous page', { tags: ['ambiguous'] }, ...)` でまとめ、`beforeEach` で `/ambiguous` を開きます。
+2. テスト 1: Drafts 側の Delete を押し、`status` が "Deleted the draft" になることを確かめます。
+3. テスト 2: Published 側の Delete を押し、`status` が "Deleted the published post" になることを確かめます。
+4. `afterEach` でスクリーンショットを撮ってください。
 
 `npx e2e run tests/04-test-structure --tag ambiguous` で 2 つだけ走れば合格です。詰まったらページ下部の「模範解答を見る」を開いて確認してください。
 
@@ -322,18 +322,18 @@ npx e2e run tests/04-test-structure
 
 | 症状 | 原因 | 直し方 |
 | --- | --- | --- |
-| `COLLECTION_ERROR`（分割代入エラー） | `async (fixtures) => {}`、`(_, use)`、`{ app, ...rest }` と書いた | 必ず分割代入で書く。引数不要なら `async ({}, use) => {}` |
-| `COLLECTION_ERROR`（`describe` の本体） | `describe(..., async () => {})` と書いた | `describe` の本体は同期。`async` を外す |
-| `COLLECTION_ERROR`（`beforeAll` や worker フィクスチャ） | Web で test スコープの `app` / `screen` / `browser` を `beforeAll` に書いた | UI 準備は `beforeEach` か test フィクスチャに移す |
-| `COLLECTION_ERROR`（未知のオプションキー `requires`） | 旧バージョンの `{ requires: ['browser'] }` を書いた | `{ platforms: ['web'] }` に書き換える |
-| 自作フィクスチャが動かない | テストの引数で分割代入しておらず、`auto: true` も付いていない | テスト引数に書くか、`[fn, { auto: true }]` にする |
-| `TEST_SETUP_FAILED`: `use` が呼ばれていない | フィクスチャ関数が `await use(...)` を通らずに終わった | 必ず 1 回だけ `await use(...)` を呼ぶ |
-| `serial` の 2 つ目以降が `skipped` | 前のメンバーが失敗した | 最初の失敗を直す。再試行はグループ単位 |
+| `COLLECTION_ERROR`（分割代入エラー） | `async (fixtures) => {}`、`(_, use)`、`{ app, ...rest }` と書いた | 必ず分割代入で書きます。引数が要らないなら `async ({}, use) => {}` にします |
+| `COLLECTION_ERROR`（`describe` の本体） | `describe(..., async () => {})` と書いた | `describe` の本体は同期です。`async` を外してください |
+| `COLLECTION_ERROR`（`beforeAll` や worker フィクスチャ） | Web で test スコープの `app` / `screen` / `browser` を `beforeAll` に書いた | UI の準備は `beforeEach` か test フィクスチャに移します |
+| `COLLECTION_ERROR`（未知のオプションキー `requires`） | 旧バージョンの `{ requires: ['browser'] }` を書いた | `{ platforms: ['web'] }` に書き換えてください |
+| 自作フィクスチャが動かない | テストの引数で分割代入しておらず、`auto: true` も付いていない | テストの引数に書くか、`[fn, { auto: true }]` にします |
+| `TEST_SETUP_FAILED`: `use` が呼ばれていない | フィクスチャ関数が `await use(...)` を通らずに終わった | 必ず 1 回だけ `await use(...)` を呼んでください |
+| `serial` の 2 つ目以降が `skipped` | 前のメンバーが失敗した | 最初の失敗を直します。再試行はグループ単位です |
 
 ## まとめ
 
-- `describe` でまとめ、`beforeEach` / `afterEach` で毎回の準備と片付け。`beforeAll` / `afterAll` は `platform` や worker フィクスチャを受け取る。
-- `tags`、`platforms`、`timeout`、`test.skip` / `test.fixme` / `test.todo`、`test.setTimeout` / `test.slow`、`serial` / `parallel` を使い分ける。
-- `test.extend` のフィクスチャは**オンデマンド実行**かつ**厳格な分割代入**が必須。常時実行は `{ auto: true }`、ワーカー共有は `{ scope: 'worker' }`、引数不要は `({}, use)`。
+- `describe` でまとめ、`beforeEach` / `afterEach` で毎回の準備と片付けをします。`beforeAll` / `afterAll` は `platform` や worker フィクスチャを受け取ります。
+- `tags`、`platforms`、`timeout`、`test.skip` / `test.fixme` / `test.todo`、`test.setTimeout` / `test.slow`、`serial` / `parallel` を使い分けましょう。
+- `test.extend` のフィクスチャは**オンデマンド実行**で、**厳格な分割代入**が必須です。常時実行は `{ auto: true }`、ワーカー共有は `{ scope: 'worker' }`、引数が要らないときは `({}, use)` と書きます。
 
 次の[第 05 章: app と browser](/chapters/05-app-and-browser/)では、`app` と `browser` という 2 つのフィクスチャを掘り下げ、ブラウザの設定と、アプリを「どこで動かすか」の切り替えを扱います。
